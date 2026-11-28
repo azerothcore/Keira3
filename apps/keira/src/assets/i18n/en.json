@@ -432,7 +432,8 @@
       "CONDITIONS_TOOLTIP": "{{count}} availability condition(s) — click to open them in the Conditions editor"
     },
     "PREVIEW": {
-      "PLAYER_LEVEL": "Player level"
+      "PLAYER_LEVEL": "Player level",
+      "NO_XP_AT_MAX_LEVEL": "No experience at the max level, the quest gives money instead"
     }
   },
   "GAMEOBJECT": {
