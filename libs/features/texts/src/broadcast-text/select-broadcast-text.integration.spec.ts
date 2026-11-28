@@ -63,14 +63,12 @@ describe(`${SelectBroadcastTextComponent.name} integration tests`, () => {
 
     broadcast.setInputValue(broadcast.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`broadcast_text\` WHERE (ID = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`broadcast_text\` WHERE (ID = ${value})`);
     broadcast.expectNewEntityFree();
 
     broadcast.clickElement(broadcast.selectNewBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith([expectedRoute]);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
     broadcast.expectTopBarCreatingNew(value);
   });
 
@@ -83,8 +81,7 @@ describe(`${SelectBroadcastTextComponent.name} integration tests`, () => {
 
     broadcast.setInputValue(broadcast.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`broadcast_text\` WHERE (ID = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`broadcast_text\` WHERE (ID = ${value})`);
     broadcast.expectEntityAlreadyInUse();
   });
 
@@ -109,8 +106,7 @@ describe(`${SelectBroadcastTextComponent.name} integration tests`, () => {
 
       broadcast.clickElement(broadcast.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -123,8 +119,7 @@ describe(`${SelectBroadcastTextComponent.name} integration tests`, () => {
 
     broadcast.clickElement(broadcast.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy.mock.calls.at(-1)?.[0]).toContain("`MaleText` LIKE '%Hello%'");
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith("SELECT * FROM `broadcast_text` WHERE (`MaleText` LIKE '%Hello%') LIMIT 50");
   });
 
   it('searching and selecting an existing entity from the datatable should correctly work', () => {
@@ -146,17 +141,16 @@ describe(`${SelectBroadcastTextComponent.name} integration tests`, () => {
 
     broadcast.clickElement(broadcast.getDatatableCell(0, 0));
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith([expectedRoute]);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
     // TODO: check this
     // Note: this is different than in other editors
     // expect(broadcast.topBar.innerText).toContain(`Editing: broadcast_text (${results[0].ID})`);
   });
 
-  it('clicking a result row should call handlerService.select with (false, id, name)', () => {
-    const { broadcast, querySpy } = setup();
+  it('clicking a result row should select the entry with its name and open the editor', () => {
+    const { broadcast, querySpy, navigateSpy } = setup();
     const handlerService = TestBed.inject(BroadcastTextHandlerService);
-    const selectSpy = vi.spyOn(handlerService, 'select').mockImplementation(() => undefined);
+    const selectSpy = vi.spyOn(handlerService, 'select');
 
     const results = [{ ID: 1, MaleText: 'Hello' }];
     querySpy.mockClear();
@@ -165,7 +159,9 @@ describe(`${SelectBroadcastTextComponent.name} integration tests`, () => {
     broadcast.clickElement(broadcast.searchBtn);
     broadcast.clickElement(broadcast.getDatatableCell(0, 0));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(false, '1', 'Hello');
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, '1', 'Hello');
+    expect(handlerService.selected).toBe('1');
+    expect(handlerService.selectedName).toBe('Hello');
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
   });
 });

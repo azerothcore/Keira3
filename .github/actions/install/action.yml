@@ -30,8 +30,12 @@ runs:
           ~/Library/Caches/electron-builder
           ~/AppData/Local/electron/Cache
           ~/AppData/Local/electron-builder/Cache
-        key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-        restore-keys: electron-${{ runner.os }}-
+        # Keyed per workflow and job: an exact hit never saves, so a job that only downloads the Electron binary
+        # would otherwise freeze a shared entry without the electron-builder tools the build jobs need.
+        key: electron-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-${{ hashFiles('package-lock.json') }}
+        restore-keys: |
+          electron-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
+          electron-${{ runner.os }}-
     - name: npm ci
       shell: bash
       run: npm ci --include=optional

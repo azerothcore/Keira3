@@ -430,6 +430,10 @@
       "BAND_ANY": "Una de estas ({{group}})",
       "BAND_ALL": "Todas estas ({{group}})",
       "CONDITIONS_TOOLTIP": "{{count}} condición(es) de disponibilidad — clic para abrirlas en el editor de Condiciones"
+    },
+    "PREVIEW": {
+      "PLAYER_LEVEL": "Nivel del jugador",
+      "NO_XP_AT_MAX_LEVEL": "Sin experiencia en el nivel máximo, la misión da dinero en su lugar"
     }
   },
   "GAMEOBJECT": {
@@ -616,6 +620,10 @@
     }
   },
   "GOSSIP": {
+    "SELECT": {
+      "SEARCH_TEXT0_0": "Text0_0 (texto masculino)",
+      "SEARCH_TEXT0_1": "Text0_1 (texto femenino)"
+    },
     "GOSSIP_MENU": {
       "TEXT_ID_TOOLTIP": "El Identificador de npc_text.ID para la Ventana de Texto de la Criatura que desea que se muestre inicialmente al jugador. También es en éste mismo campo en dónde se le asigna a la Criatura aquél texto que debe de decir en la parte superior del Menú de Opciones cuando es mostrado por primera vez (Ya sea un saludo o lo que sea)."
     },
@@ -810,6 +818,9 @@
       "PHASE": "Usar 0 para todas las fases",
       "CHANCE": "Esta es la probabilidad de que ocurra el evento como porcentaje de 0 a 100. Ejemplo: Si deseas que el evento ocurra casi la mitad de las veces, entonces coloca el valor 50.",
       "TIMED_ACTIONLISTS": "Todos los smart_scripts que tengan source_type = 9 y entryorguid entre CreatureID * 100 y CreatureID * 100 + 100",
+      "TIMED_ACTIONLISTS_OPEN_HINT": "Haz clic en una fila para abrir su timed actionlist en el editor SmartAI",
+      "CREATE_TIMED_ACTIONLIST": "Crear la timed actionlist {{id}}",
+      "OPEN_CREATURE_SAI": "Abrir el SmartAI de la criatura {{entry}}",
       "GENERATE_COMMENT": "Generar comentario",
       "GENERATE_COMMENTS_ALL": "Generar comentarios (todos)",
       "CONDITIONS_TOOLTIP": "{{count}} condición(es) adjuntas a este evento — clic para abrirlas en el editor de Condiciones",

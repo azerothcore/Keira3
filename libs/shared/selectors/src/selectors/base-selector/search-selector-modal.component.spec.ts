@@ -53,7 +53,7 @@ describe('SearchSelectorModalComponent', () => {
   });
 
   it('should clear the filters of a previous search when prefilling the id field', () => {
-    TestBed.inject(ItemSearchService).fields.setValue({ entry: null, name: 'Sword' } as any);
+    TestBed.inject(ItemSearchService).fields.patchValue({ name: 'Sword' });
 
     const { onSearchSpy, entryInput, nameInput } = setup(1907);
 
@@ -63,7 +63,7 @@ describe('SearchSelectorModalComponent', () => {
   });
 
   it.each([undefined, 0, -12345, ''])('should not prefill nor search when the current value is %s', (value) => {
-    TestBed.inject(ItemSearchService).fields.setValue({ entry: null, name: 'Sword' } as any);
+    TestBed.inject(ItemSearchService).fields.patchValue({ name: 'Sword' });
 
     const { onSearchSpy, entryInput, nameInput } = setup(value);
 

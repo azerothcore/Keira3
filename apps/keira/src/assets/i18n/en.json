@@ -430,6 +430,10 @@
       "BAND_ANY": "One of these ({{group}})",
       "BAND_ALL": "All of these ({{group}})",
       "CONDITIONS_TOOLTIP": "{{count}} availability condition(s) — click to open them in the Conditions editor"
+    },
+    "PREVIEW": {
+      "PLAYER_LEVEL": "Player level",
+      "NO_XP_AT_MAX_LEVEL": "No experience at the max level, the quest gives money instead"
     }
   },
   "GAMEOBJECT": {
@@ -616,6 +620,10 @@
     }
   },
   "GOSSIP": {
+    "SELECT": {
+      "SEARCH_TEXT0_0": "Text0_0 (male text)",
+      "SEARCH_TEXT0_1": "Text0_1 (female text)"
+    },
     "GOSSIP_MENU": {
       "TEXT_ID_TOOLTIP": "The npc_text.ID for the gossip you want to be initially displayed. Also this tells the NPC what to say at the top of the options menu when it is displayed."
     },
@@ -810,6 +818,9 @@
       "PHASE": "Use 0 for all phases",
       "CHANCE": "This is the probability of the event to occur as a percentage from 0-100. Example: if you want the event to occur roughly half of the time, then set this to 50.",
       "TIMED_ACTIONLISTS": "All smart_scripts having source_type = 9 and entryorguid between CreatureID * 100 and CreatureID * 100 + 100",
+      "TIMED_ACTIONLISTS_OPEN_HINT": "Click a row to open its timed actionlist in the SmartAI editor",
+      "CREATE_TIMED_ACTIONLIST": "Create timed actionlist {{id}}",
+      "OPEN_CREATURE_SAI": "Open the SmartAI of creature {{entry}}",
       "GENERATE_COMMENT": "Generate comment",
       "GENERATE_COMMENTS_ALL": "Generate comments (all)",
       "CONDITIONS_TOOLTIP": "{{count}} condition(s) attached to this event — click to open them in the Conditions editor",

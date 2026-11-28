@@ -327,8 +327,8 @@ describe('ItemTemplate integration tests', () => {
 
       const result = await page.openFlagsAndToggle(field, [0]);
 
-      // overrideDefaultBehavior selectors derive their value from the toggled bits
-      page.expectDiffQueryToContain('UPDATE `item_template` SET `AllowableClass` = ' + result + ' WHERE (`entry` = 1234);');
+      expect(result).toBe(1);
+      page.expectDiffQueryToContain('UPDATE `item_template` SET `AllowableClass` = 1 WHERE (`entry` = 1234);');
     });
 
     it('changing ScalingStatValue via its FlagsSelector should correctly work', async () => {

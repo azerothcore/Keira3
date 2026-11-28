@@ -160,8 +160,7 @@ describe('NpcVendorService', () => {
 
       expect(service.getItemName(6948)).toBe(name);
       expect(await name).toBe('Hearthstone');
-      expect(getItemNameByIdSpy).toHaveBeenCalledTimes(1);
-      expect(getItemNameByIdSpy).toHaveBeenCalledWith(6948);
+      expect(getItemNameByIdSpy).toHaveBeenCalledExactlyOnceWith(6948);
     });
 
     it('clearCache should forget the loaded item names so they are queried again', async () => {

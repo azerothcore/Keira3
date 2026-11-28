@@ -63,14 +63,12 @@ describe(`${SelectNpcTextComponent.name} integration tests`, () => {
 
     npc.setInputValue(npc.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`npc_text\` WHERE (ID = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`npc_text\` WHERE (ID = ${value})`);
     npc.expectNewEntityFree();
 
     npc.clickElement(npc.selectNewBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith([expectedRoute]);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
     npc.expectTopBarCreatingNew(value);
   });
 
@@ -83,8 +81,7 @@ describe(`${SelectNpcTextComponent.name} integration tests`, () => {
 
     npc.setInputValue(npc.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`npc_text\` WHERE (ID = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`npc_text\` WHERE (ID = ${value})`);
     npc.expectEntityAlreadyInUse();
   });
 
@@ -109,8 +106,7 @@ describe(`${SelectNpcTextComponent.name} integration tests`, () => {
 
       npc.clickElement(npc.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -123,8 +119,7 @@ describe(`${SelectNpcTextComponent.name} integration tests`, () => {
 
     npc.clickElement(npc.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy.mock.calls.at(-1)?.[0]).toContain("`text0_0` LIKE '%Hello%'");
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith("SELECT * FROM `npc_text` WHERE (`text0_0` LIKE '%Hello%') LIMIT 50");
   });
 
   it('searching and selecting an existing entity from the datatable should correctly work', () => {
@@ -146,17 +141,16 @@ describe(`${SelectNpcTextComponent.name} integration tests`, () => {
 
     npc.clickElement(npc.getDatatableCell(0, 0));
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith([expectedRoute]);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
     // TODO: check this
     // Note: this is different than in other editors
     // expect(npc.topBar.innerText).toContain(`Editing: npc_text (${results[0].ID})`);
   });
 
-  it('clicking a result row should call handlerService.select with (false, id, table) (no name field)', () => {
-    const { npc, querySpy } = setup();
+  it('clicking a result row should select the entry with the table name and open the editor', () => {
+    const { npc, querySpy, navigateSpy } = setup();
     const handlerService = TestBed.inject(NpcTextHandlerService);
-    const selectSpy = vi.spyOn(handlerService, 'select').mockImplementation(() => undefined);
+    const selectSpy = vi.spyOn(handlerService, 'select');
 
     const results = [{ ID: 1 }];
     querySpy.mockClear();
@@ -165,7 +159,9 @@ describe(`${SelectNpcTextComponent.name} integration tests`, () => {
     npc.clickElement(npc.searchBtn);
     npc.clickElement(npc.getDatatableCell(0, 0));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(false, '1', 'npc_text');
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, '1', 'npc_text');
+    expect(handlerService.selected).toBe('1');
+    expect(handlerService.selectedName).toBe('npc_text');
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
   });
 });

@@ -4,6 +4,8 @@ import { MultiRowEditorService } from '@keira/shared/base-abstract-classes';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { BroadcastTextRow } from './broadcast-text-browser/broadcast-text-browser.model';
 
+const CREATURE_TEXT_COMMENT_MAX_LENGTH = 255;
+
 @Service()
 export class CreatureTextService extends MultiRowEditorService<CreatureText> {
   protected override readonly handlerService = inject(CreatureHandlerService);
@@ -31,6 +33,9 @@ export class CreatureTextService extends MultiRowEditorService<CreatureText> {
    * Fills the selected row from a broadcast_text: both rows describe the same spoken line, so its
    * id, its language and its wording belong together and are always copied as one. The wording also
    * becomes the comment, so the row stays recognisable in the table and in the generated SQL.
+   * `creature_text.comment` is a varchar(255) while broadcast texts can be longer, so the comment is
+   * cut to fit (the Text column keeps the whole wording), or strict mode would reject the INSERT.
+   * Both wordings are nullable columns, so the text can be null at runtime despite its type.
    */
   applyBroadcastText({ ID, LanguageID, Text }: BroadcastTextRow): void {
     if (!this.hasSelectedRow()) {
@@ -38,7 +43,12 @@ export class CreatureTextService extends MultiRowEditorService<CreatureText> {
     }
 
     this._form.markAsDirty();
-    this._form.patchValue({ BroadcastTextId: ID, Language: LanguageID, Text, comment: Text });
+    this._form.patchValue({
+      BroadcastTextId: ID,
+      Language: LanguageID,
+      Text,
+      comment: Text?.slice(0, CREATURE_TEXT_COMMENT_MAX_LENGTH) ?? null,
+    });
   }
 
   private getNextIdOfGroup(groupId: number): number {

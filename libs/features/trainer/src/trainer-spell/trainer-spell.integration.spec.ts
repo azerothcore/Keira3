@@ -13,9 +13,9 @@ import { instance, mock } from 'ts-mockito';
 import { TrainerHandlerService } from '../trainer-handler.service';
 import { TrainerSpellComponent } from './trainer-spell.component';
 
-class TrainerSpellPage extends MultiRowEditorPageObject<TrainerSpellComponent> {}
-
 describe('TrainerSpell integration tests', () => {
+  class TrainerSpellPage extends MultiRowEditorPageObject<TrainerSpellComponent> {}
+
   const id = 1234;
 
   const columns = [
@@ -114,7 +114,6 @@ describe('TrainerSpell integration tests', () => {
       expect(page.getEditorTableRowsCount()).toBe(3);
       page.expectDiffQueryToContain(expectedQuery);
 
-      // first in-tree caller for expectFullQueryToInsert
       page.expectFullQueryToInsert('trainer_spell', columns, [
         [1234, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         [1234, 1, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -225,8 +224,11 @@ describe('TrainerSpell integration tests', () => {
       const value = await page.openSelectorAndPickRow('ReqSkillLine', 0, { clickSearch: true });
 
       expect(value).toEqual('55');
-      page.expectDiffQueryToContain('`ReqSkillLine`');
-      page.expectDiffQueryToContain('(1234, 0, 0, 55, 0, 0, 0, 0, 0, 0);');
+      page.expectDiffQueryToContain(
+        'DELETE FROM `trainer_spell` WHERE (`TrainerId` = 1234) AND (`SpellId` IN (0));\n' +
+          'INSERT INTO `trainer_spell` (`TrainerId`, `SpellId`, `MoneyCost`, `ReqSkillLine`, `ReqSkillRank`, `ReqAbility1`, `ReqAbility2`, `ReqAbility3`, `ReqLevel`, `VerifiedBuild`) VALUES\n' +
+          '(1234, 0, 0, 55, 0, 0, 0, 0, 0, 0);',
+      );
       page.removeNativeElement();
     });
 
@@ -278,11 +280,6 @@ describe('TrainerSpell integration tests', () => {
     // (index 6: selection, SpellId, SpellName, MoneyCost, ReqSkillLine, ReqSkillRank, ReqAbility1).
     const reqAbility1ColIndex = 6;
 
-    /**
-     * Render-presence test using rows whose ReqAbility1 values are fixed at init time, so the
-     * @if (value !== 0) gate + async spell-name pipe are exercised on the initial render — this
-     * avoids the Shape-D zoneless re-render timing risk flagged in the plan (§4.A.2 / gotcha 6).
-     */
     function setupWithRows() {
       const zeroRow = new TrainerSpell();
       const nonZeroRow = new TrainerSpell();
@@ -303,39 +300,39 @@ describe('TrainerSpell integration tests', () => {
 
       const sqliteQueryService = TestBed.inject(SqliteQueryService);
       vi.spyOn(sqliteQueryService, 'query').mockReturnValue(of([]));
-      const getSpellNameSpy = vi.spyOn(sqliteQueryService, 'getSpellNameById').mockResolvedValue('Mock Spell');
+      // The template calls getSpellNameById on every change detection; returning the same promise keeps the
+      // async pipe from resubscribing to a fresh pending promise each time, like the real cached lookup.
+      const spellName = Promise.resolve('Mock Spell');
+      vi.spyOn(sqliteQueryService, 'getSpellNameById').mockReturnValue(spellName);
 
       const fixture = TestBed.createComponent(TrainerSpellComponent);
       const page = new TrainerSpellPage(fixture);
       fixture.autoDetectChanges(true);
       fixture.detectChanges();
-      return { page, getSpellNameSpy };
+      return { page };
     }
 
     it('keeps the ReqAbility1 cell empty when its value is 0', async () => {
       const { page } = setupWithRows();
       await page.whenReady();
+      // the async pipe only receives the resolved name after the first render, so it paints on the next one
+      await page.whenReady();
 
+      expect(page.getDatatableCell(1, reqAbility1ColIndex).querySelector('keira-icon')).toBeTruthy();
       const zeroCell = page.getDatatableCell(0, reqAbility1ColIndex);
       expect(zeroCell.querySelector('keira-icon')).toBeFalsy();
       page.removeNativeElement();
     });
 
-    it('passes the ReqAbility1 !== 0 gate and looks up the spell name when non-zero', async () => {
-      const { page, getSpellNameSpy } = setupWithRows();
+    it('renders the spell name in the ReqAbility1 cell when its value is non-zero', async () => {
+      const { page } = setupWithRows();
+      await page.whenReady();
+      // the async pipe only receives the resolved name after the first render, so it paints on the next one
       await page.whenReady();
 
-      // The ReqAbility1 cell template only calls getSpellNameById(value) when the
-      // `@if (value !== 0)` gate passes. Row 1 has ReqAbility1 = 12345, so the lookup
-      // must fire for that value; row 0 (ReqAbility1 = 0) is gated out for that column.
-      expect(getSpellNameSpy).toHaveBeenCalledWith(12345);
-
-      // TODO (Shape-D zoneless async-pipe timing risk, see plan §4.A.2 / gotcha 6):
-      // asserting the resolved <keira-icon>/spell-name actually paints into the
-      // ngx-datatable cell is flaky under provideZonelessChangeDetection() because the
-      // async-pipe Promise resolution does not reliably flush into the detached cell view.
-      // The gate behaviour is verified above (lookup fires for non-zero, empty cell for zero)
-      // without depending on that timing. Painting is covered by e2e.
+      const nonZeroCell = page.getDatatableCell(1, reqAbility1ColIndex);
+      expect(nonZeroCell.querySelector('keira-icon')).toBeTruthy();
+      expect(nonZeroCell.innerText).toContain('12345: Mock Spell');
       page.removeNativeElement();
     });
   });

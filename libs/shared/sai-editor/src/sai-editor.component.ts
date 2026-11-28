@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import {
   CONDITION_SOURCE_TYPES,
   EVENT_PHASE_MASK,
+  SAI_TIMED_ACTIONLISTS_PER_CREATURE,
   SAI_TYPES,
   SMART_ACTION_CAST_FLAGS,
   SMART_ACTION_CAST_TRIGGERED_FLAGS,
@@ -67,6 +68,7 @@ import {
 import { SaiEditorService } from './sai-editor.service';
 import { SaiHandlerService } from './sai-handler.service';
 import { TimedActionlistComponent } from './timed-actionlist/timed-actionlist.component';
+import { TimedActionlistSelection } from './timed-actionlist/timed-actionlist.model';
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -103,6 +105,8 @@ export class SaiEditorComponent extends MultiRowEditorComponent<SmartScripts> im
   protected override readonly handlerService = inject(SaiHandlerService);
   private readonly mysqlQueryService = inject(MysqlQueryService);
   private readonly router = inject(Router);
+  /** The main SmartAI editor's handler: timed actionlists always open there, also from an entity's SmartAI tab. */
+  private readonly saiHandlerService = inject(SaiHandlerService);
 
   readonly EVENT_PHASE_MASK = EVENT_PHASE_MASK;
   readonly SMART_EVENT_FLAGS = SMART_EVENT_FLAGS;
@@ -182,6 +186,38 @@ export class SaiEditorComponent extends MultiRowEditorComponent<SmartScripts> im
 
   get entryOrGuid(): number {
     return this.handlerService.parsedSelected.entryorguid as number;
+  }
+
+  /** The creature whose id range holds the open timed actionlist, or 0 when the id is below that range. */
+  protected get ownerCreatureEntry(): number {
+    return Math.trunc(this.entryOrGuid / SAI_TIMED_ACTIONLISTS_PER_CREATURE);
+  }
+
+  protected openTimedActionlist({ entryorguid, isNew }: TimedActionlistSelection): void {
+    this.openScript({ source_type: SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST, entryorguid }, isNew);
+  }
+
+  protected openOwnerCreatureScript(): void {
+    const script = { source_type: SAI_TYPES.SAI_TYPE_CREATURE, entryorguid: this.ownerCreatureEntry };
+
+    this.subscriptions.push(
+      this.saiHandlerService.hasScript(script.source_type, script.entryorguid).subscribe((exists) => this.openScript(script, !exists)),
+    );
+  }
+
+  private openScript(script: Pick<SmartScripts, 'source_type' | 'entryorguid'>, isNew: boolean): void {
+    if (this.handlerService !== this.saiHandlerService) {
+      // Navigating to the main SmartAI editor creates its component, which loads the script on init.
+      this.saiHandlerService.select(isNew, script);
+      return;
+    }
+
+    // Already in the main SmartAI editor: the route stays the same, so Angular keeps this component and
+    // nothing reloads it unless we do. Unsaved changes are dropped, as when picking another script from the search.
+    this.saiHandlerService.select(isNew, script, undefined, false);
+    this.saiHandlerService.forceReload = false;
+    this.editorService.reload(this.changeDetectorRef);
+    void this.loadConditionCounts();
   }
 
   getName(defaultParamName: string, value: string | undefined): string {

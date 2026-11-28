@@ -297,8 +297,12 @@ describe('GossipMenu integration tests', () => {
 
       const result = await page.openSelectorAndPickRow('OptionType', 1);
 
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToContain('`OptionType`');
+      expect(result).toBe('1');
+      page.expectDiffQueryToContain(
+        'DELETE FROM `gossip_menu_option` WHERE (`MenuID` = 1234) AND (`OptionID` IN (1));\n' +
+          'INSERT INTO `gossip_menu_option` (`MenuID`, `OptionID`, `OptionIcon`, `OptionText`, `OptionBroadcastTextID`, `OptionType`, `OptionNpcFlag`, `ActionMenuID`, `ActionPoiID`, `BoxCoded`, `BoxMoney`, `BoxText`, `BoxBroadcastTextID`, `VerifiedBuild`) VALUES\n' +
+          "(1234, 1, 0, '', 0, 1, 0, 0, 0, 0, 0, '', 0, 0);",
+      );
     });
   });
 });

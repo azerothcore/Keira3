@@ -62,6 +62,9 @@ class ConnectionWindowComponentPage extends PageObject<ConnectionWindowComponent
   get recentConfigs(): HTMLUListElement[] {
     return this.queryAll<HTMLUListElement>('.config-item');
   }
+  get recentConfigLinks(): HTMLAnchorElement[] {
+    return this.queryAll<HTMLAnchorElement>('.config-item a');
+  }
   get sshEnabledInput(): HTMLInputElement {
     return this.query<HTMLInputElement>('#ssh-enabled');
   }
@@ -70,6 +73,14 @@ class ConnectionWindowComponentPage extends PageObject<ConnectionWindowComponent
   }
   get sshKeyFileInput(): HTMLInputElement {
     return this.query<HTMLInputElement>('#ssh-key-file');
+  }
+
+  async loadRecentConfig(index: number): Promise<void> {
+    this.clickElement(this.loadRecentBtn);
+    // ngx-bootstrap renders the dropdown menu in a later task, outside what whenStable() waits for
+    const link = await vi.waitUntil(() => this.recentConfigLinks[index]);
+    this.clickElement(link);
+    await this.whenStable();
   }
 
   selectSshKeyFile(files: File[]): void {
@@ -123,7 +134,10 @@ describe('ConnectionWindowComponent', () => {
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlService, useValue: instance(mock(MysqlService)) },
-        { provide: ElectronService, useValue: { isElectron: () => false, fs: { readFileSync: vi.fn() } } },
+        {
+          provide: ElectronService,
+          useValue: { isElectron: () => false, fs: { readFileSync: vi.fn() }, webUtils: { getPathForFile: vi.fn() } },
+        },
         {
           provide: LoginConfigService,
           useValue: {
@@ -161,8 +175,7 @@ describe('ConnectionWindowComponent', () => {
     page.sslEnabledInput.click();
     page.clickElement(page.connectBtn);
 
-    expect(connectSpy).toHaveBeenCalledTimes(1);
-    expect(connectSpy).toHaveBeenCalledWith({
+    expect(connectSpy).toHaveBeenCalledExactlyOnceWith({
       host: '127.0.0.1',
       port: 3306,
       user: 'acore',
@@ -190,8 +203,7 @@ describe('ConnectionWindowComponent', () => {
 
     page.clickElement(page.connectBtn);
 
-    expect(connectSpy).toHaveBeenCalledTimes(1);
-    expect(connectSpy).toHaveBeenCalledWith({
+    expect(connectSpy).toHaveBeenCalledExactlyOnceWith({
       host: '127.0.0.1',
       port: 3306,
       user: 'Helias',
@@ -227,8 +239,7 @@ describe('ConnectionWindowComponent', () => {
     page.setInputValue(page.databaseInput, database);
     page.clickElement(page.connectBtn);
 
-    expect(connectSpy).toHaveBeenCalledTimes(1);
-    expect(connectSpy).toHaveBeenCalledWith({
+    expect(connectSpy).toHaveBeenCalledExactlyOnceWith({
       host,
       port,
       user,
@@ -309,17 +320,15 @@ describe('ConnectionWindowComponent', () => {
     });
 
     it('should open and close when clicking the summary', async () => {
-      const { page, component } = setup();
+      const { page } = setup();
 
       await toggleAdvancedOptions(page);
 
       expect(page.advancedOptions.open).toBe(true);
-      expect(component.advancedOptionsOpen()).toBe(true);
 
       await toggleAdvancedOptions(page);
 
       expect(page.advancedOptions.open).toBe(false);
-      expect(component.advancedOptionsOpen()).toBe(false);
     });
 
     it('should stay collapsed when the last saved config uses only default advanced options', async () => {
@@ -347,10 +356,14 @@ describe('ConnectionWindowComponent', () => {
     });
 
     it('should open when loading a recent config that uses SSL', async () => {
-      const { page, component } = setup();
-
-      component.loadConfig({ ...mockConfigsWithPass[0], sslEnabled: true });
+      const { page, loginConfigService } = setup(false);
+      loginConfigService.getConfigs.mockReturnValue([{ ...mockConfigsWithPass[0], sslEnabled: true }, mockConfigsWithPass[1]]);
+      page.detectChanges();
       await page.whenStable();
+
+      expect(page.advancedOptions.open).toBe(false);
+
+      await page.loadRecentConfig(0);
 
       expect(page.advancedOptions.open).toBe(true);
       expect(page.sslEnabledInput.checked).toBe(true);
@@ -366,8 +379,8 @@ describe('ConnectionWindowComponent', () => {
       page.setInputValue(page.connectTimeoutInput, 30000);
       page.clickElement(page.connectBtn);
 
-      expect(connectSpy).toHaveBeenCalledWith(expect.objectContaining({ connectTimeout: 30000 }));
-      expect(loginConfigService.saveNewConfig).toHaveBeenCalledWith(expect.objectContaining({ connectTimeout: 30000 }));
+      expect(connectSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ connectTimeout: 30000 }));
+      expect(loginConfigService.saveNewConfig).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ connectTimeout: 30000 }));
     });
 
     it('should fall back to the default timeout when the field is empty', () => {
@@ -376,8 +389,8 @@ describe('ConnectionWindowComponent', () => {
       page.setInputValue(page.connectTimeoutInput, '');
       page.clickElement(page.connectBtn);
 
-      expect(connectSpy).toHaveBeenCalledWith(expect.objectContaining({ connectTimeout: 10000 }));
-      expect(loginConfigService.saveNewConfig).toHaveBeenCalledWith(expect.objectContaining({ connectTimeout: 10000 }));
+      expect(connectSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ connectTimeout: 10000 }));
+      expect(loginConfigService.saveNewConfig).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ connectTimeout: 10000 }));
       expect(page.connectTimeoutInput.value).toBe('10000');
     });
 
@@ -387,7 +400,7 @@ describe('ConnectionWindowComponent', () => {
       page.setInputValue(page.connectTimeoutInput, 0);
       page.clickElement(page.connectBtn);
 
-      expect(connectSpy).toHaveBeenCalledWith(expect.objectContaining({ connectTimeout: 10000 }));
+      expect(connectSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ connectTimeout: 10000 }));
     });
 
     it('should be restored from the last saved config', async () => {
@@ -401,7 +414,22 @@ describe('ConnectionWindowComponent', () => {
 
       page.clickElement(page.connectBtn);
 
-      expect(connectSpy).toHaveBeenCalledWith(expect.objectContaining({ connectTimeout: 25000 }));
+      expect(connectSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ connectTimeout: 25000 }));
+    });
+
+    it('should reset to the default when loading a recent config saved without a timeout', async () => {
+      const { page, loginConfigService } = setup(false);
+      loginConfigService.getConfigs.mockReturnValue([{ ...mockConfigsWithPass[0], connectTimeout: 30000 }, mockConfigsWithPass[1]]);
+      page.detectChanges();
+      await page.whenStable();
+
+      await page.loadRecentConfig(0);
+
+      expect(page.connectTimeoutInput.value).toBe('30000');
+
+      await page.loadRecentConfig(1);
+
+      expect(page.connectTimeoutInput.value).toBe('10000');
     });
   });
 
@@ -465,8 +493,7 @@ describe('ConnectionWindowComponent', () => {
         sshPassword: '',
         sshPrivateKey: '',
       });
-      expect(connectSpy).toHaveBeenCalledTimes(1);
-      expect(connectSpy).toHaveBeenCalledWith({
+      expect(connectSpy).toHaveBeenCalledExactlyOnceWith({
         host: '127.0.0.1',
         port: 3306,
         user: 'Helias',
@@ -508,8 +535,7 @@ describe('ConnectionWindowComponent', () => {
         sshPassword: '',
         sshPrivateKey: '',
       });
-      expect(connectSpy).toHaveBeenCalledTimes(1);
-      expect(connectSpy).toHaveBeenCalledWith({
+      expect(connectSpy).toHaveBeenCalledExactlyOnceWith({
         host: '127.0.0.1',
         port: 3306,
         user: 'Helias',
@@ -544,34 +570,36 @@ describe('ConnectionWindowComponent', () => {
   describe('the SSH private key file picker', () => {
     function setupSshKey() {
       const result = setup();
-      const readFileSyncSpy = vi.spyOn(TestBed.inject(ElectronService).fs, 'readFileSync');
+      const electronService = TestBed.inject(ElectronService);
+      const readFileSyncSpy = vi.spyOn(electronService.fs, 'readFileSync');
+      const getPathForFileSpy = vi.spyOn(electronService.webUtils, 'getPathForFile');
       result.page.clickElement(result.page.sshEnabledInput);
-      return { ...result, readFileSyncSpy };
+      return { ...result, readFileSyncSpy, getPathForFileSpy };
     }
 
     it('should fill the private key with the content of the selected file', async () => {
-      const { page, component, readFileSyncSpy } = setupSshKey();
+      const { page, readFileSyncSpy, getPathForFileSpy } = setupSshKey();
       readFileSyncSpy.mockReturnValue('PRIVATE KEY CONTENT');
-      // Electron exposes the absolute path of the picked file on the File object
-      const keyFile = Object.assign(new File(['ignored'], 'id_rsa'), { path: '/home/shin/.ssh/id_rsa' });
+      getPathForFileSpy.mockReturnValue('/home/shin/.ssh/id_rsa');
+      const keyFile = new File(['ignored'], 'id_rsa');
 
       page.selectSshKeyFile([keyFile]);
       await page.whenStable();
 
+      expect(getPathForFileSpy).toHaveBeenCalledExactlyOnceWith(keyFile);
       expect(readFileSyncSpy).toHaveBeenCalledExactlyOnceWith('/home/shin/.ssh/id_rsa', 'utf8');
-      expect(component.form.controls.sshPrivateKey.value).toBe('PRIVATE KEY CONTENT');
       expect(page.sshPrivateKeyInput.value).toBe('PRIVATE KEY CONTENT');
     });
 
     it('should keep the private key unchanged when no file is selected', async () => {
-      const { page, component, readFileSyncSpy } = setupSshKey();
+      const { page, readFileSyncSpy } = setupSshKey();
       page.setInputValue(page.sshPrivateKeyInput, 'EXISTING KEY');
 
       page.selectSshKeyFile([]);
       await page.whenStable();
 
       expect(readFileSyncSpy).toHaveBeenCalledTimes(0);
-      expect(component.form.controls.sshPrivateKey.value).toBe('EXISTING KEY');
+      expect(page.sshPrivateKeyInput.value).toBe('EXISTING KEY');
     });
   });
 

@@ -66,14 +66,12 @@ describe('SelectReferenceLoot integration tests', () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`reference_loot_template\` WHERE (Entry = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`reference_loot_template\` WHERE (Entry = ${value})`);
     page.expectNewEntityFree();
 
     page.clickElement(page.selectNewBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['other-loots/reference']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['other-loots/reference']);
     page.expectTopBarCreatingNew(value);
   });
 
@@ -86,8 +84,7 @@ describe('SelectReferenceLoot integration tests', () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`reference_loot_template\` WHERE (Entry = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`reference_loot_template\` WHERE (Entry = ${value})`);
     page.expectEntityAlreadyInUse();
   });
 
@@ -112,14 +109,13 @@ describe('SelectReferenceLoot integration tests', () => {
 
       page.clickElement(page.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
   // Note: search-by-name and search-by-ScriptName cases are intentionally omitted for every select-*-loot spec.
   // SelectReferenceLootService.fieldList is [LOOT_TEMPLATE_ID] only and entityNameField is null — there is no
-  // name/ScriptName column to filter on (see §4.B.1/4.B.2 of the plan).
+  // name/ScriptName column to filter on.
 
   it('searching and selecting an existing entity from the datatable should correctly work', () => {
     const { navigateSpy, page, querySpy, handlerService } = setup();
@@ -141,10 +137,9 @@ describe('SelectReferenceLoot integration tests', () => {
 
     page.clickElement(page.getDatatableCell(0, 0));
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['other-loots/reference']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['other-loots/reference']);
     // entityNameField is null, so onSelect passes the table name as the third (name) argument.
-    expect(selectSpy).toHaveBeenCalledWith(false, `${results[0].Entry}`, 'reference_loot_template');
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, `${results[0].Entry}`, 'reference_loot_template');
     // Note: this is different than in other editors
     expect(page.topBar.innerText).toContain(`Editing: reference_loot_template (${results[0].Entry})`);
   });

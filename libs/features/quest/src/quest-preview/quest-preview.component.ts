@@ -9,6 +9,7 @@ import { RacesTextKey, RacesTextValue } from '@keira/shared/constants';
 import { MapPoint, MapViewerComponent } from '@keira/shared/map-viewer';
 import { Model3DViewerComponent, VIEWER_TYPE } from '@keira/shared/model-3d-viewer';
 import { PreviewHelperService } from '@keira/shared/preview';
+import { TranslatePipe } from '@ngx-translate/core';
 import { CollapseDirective } from 'ngx-bootstrap/collapse';
 import { Quest } from './quest-preview.model';
 import { QuestPreviewService } from './quest-preview.service';
@@ -28,6 +29,7 @@ export const QUEST_PREVIEW_DEBOUNCE_TIME = 300;
     QuestObjectivesComponent,
     Model3DViewerComponent,
     MapViewerComponent,
+    TranslatePipe,
   ],
 })
 export class QuestPreviewComponent implements OnInit {

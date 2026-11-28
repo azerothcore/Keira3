@@ -64,14 +64,12 @@ describe('SelectItem integration tests', () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`item_template\` WHERE (entry = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`item_template\` WHERE (entry = ${value})`);
     page.expectNewEntityFree();
 
     page.clickElement(page.selectNewBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['item/item-template']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['item/item-template']);
     page.expectTopBarCreatingNew(value);
   });
 
@@ -83,8 +81,7 @@ describe('SelectItem integration tests', () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`item_template\` WHERE (entry = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`item_template\` WHERE (entry = ${value})`);
     page.expectEntityAlreadyInUse();
   });
 
@@ -133,8 +130,7 @@ describe('SelectItem integration tests', () => {
 
       page.clickElement(page.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -160,8 +156,7 @@ describe('SelectItem integration tests', () => {
 
     page.clickElement(page.getDatatableCellExternal(1, 1));
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['item/item-template']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['item/item-template']);
     page.expectTopBarEditing(results[1].entry as number, results[1].name as string);
   });
 
@@ -172,10 +167,7 @@ describe('SelectItem integration tests', () => {
     page.setInputValue(page.searchIdInput, 1200);
     page.clickElement(page.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    const sql = querySpy.mock.calls.at(-1)?.[0] as string;
-    expect(sql).toContain('WHERE');
-    expect(sql).toContain('`entry`');
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith("SELECT * FROM `item_template` WHERE (`entry` LIKE '%1200%') LIMIT 50");
   });
 
   it('searching by name should issue a LIKE clause on the name field', () => {
@@ -185,13 +177,11 @@ describe('SelectItem integration tests', () => {
     page.setInputValue(page.searchNameInput, 'Some Item');
     page.clickElement(page.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    const sql = querySpy.mock.calls.at(-1)?.[0] as string;
-    expect(sql).toContain('`name` LIKE');
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith("SELECT * FROM `item_template` WHERE (`name` LIKE '%Some Item%') LIMIT 50");
   });
 
   // NOTE: a "search by ScriptName" test is intentionally omitted: ITEM_TEMPLATE_SEARCH_FIELDS
-  // is [entry, name] only, so select-item renders no ScriptName search input (see §4.B.1 step 3).
+  // is [entry, name] only, so select-item renders no ScriptName search input.
 
   it('the custom starting id filter is reflected in the free-id lookup query', async () => {
     const { fixture, page, component, querySpy } = setup();
@@ -202,13 +192,13 @@ describe('SelectItem integration tests', () => {
     // the create component checks the configured customStartingId against the entry column
     page.setInputValue(page.createInput, component.customStartingId);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`item_template\` WHERE (entry = ${component.customStartingId})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`item_template\` WHERE (entry = ${component.customStartingId})`);
   });
 
-  it('clicking a result row delegates to handlerService.select with (false, id, name)', () => {
-    const { page, querySpy } = setup();
-    const selectSpy = vi.spyOn(TestBed.inject(ItemHandlerService), 'select').mockImplementation(() => undefined);
+  it('clicking a result row should select the item with its name and open the editor', () => {
+    const { page, querySpy, navigateSpy } = setup();
+    const handlerService = TestBed.inject(ItemHandlerService);
+    const selectSpy = vi.spyOn(handlerService, 'select');
     const results: Partial<ItemTemplate>[] = [{ entry: 7, name: 'Picked Item', Quality: 3 } as Partial<ItemTemplate>];
     querySpy.mockClear();
     querySpy.mockReturnValue(of(results as any));
@@ -216,7 +206,10 @@ describe('SelectItem integration tests', () => {
     page.clickElement(page.searchBtn);
     page.clickElement(page.getDatatableCellExternal(0, 1));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(false, '7', 'Picked Item');
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, '7', 'Picked Item');
+    expect(handlerService.selected).toBe('7');
+    expect(handlerService.selectedName).toBe('Picked Item');
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['item/item-template']);
+    page.expectTopBarEditing(7, 'Picked Item');
   });
 });

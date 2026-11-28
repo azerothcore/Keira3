@@ -13,11 +13,11 @@ import { instance, mock } from 'ts-mockito';
 import { TrainerHandlerService } from '../trainer-handler.service';
 import { SelectTrainerComponent } from './select-trainer.component';
 
-class SelectTrainerPage extends SelectPageObject<SelectTrainerComponent> {}
-
 describe('SelectTrainer integration tests', () => {
+  class SelectTrainerPage extends SelectPageObject<SelectTrainerComponent> {}
+
   // SelectTrainerService does not set entityNameField; SelectService.onSelect therefore
-  // passes the entityTable name ('trainer') as the second argument of handlerService.select.
+  // passes the entityTable name ('trainer') as the third (name) argument of handlerService.select.
   const customStartingId = 1000000;
 
   beforeEach(() => {
@@ -74,8 +74,7 @@ describe('SelectTrainer integration tests', () => {
 
     page.clickElement(page.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy.mock.calls.at(-1)[0]).toBe(expectedQuery);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
   });
 
   it('searching by Type should correctly build and run the query', () => {
@@ -90,8 +89,7 @@ describe('SelectTrainer integration tests', () => {
 
     page.clickElement(page.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy.mock.calls.at(-1)[0]).toBe(expectedQuery);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
   });
 
   it('searching by Id and Type combined should correctly build the query', () => {
@@ -104,7 +102,7 @@ describe('SelectTrainer integration tests', () => {
     expect(page.queryWrapper.innerText).toContain("SELECT * FROM `trainer` WHERE (`Id` LIKE '%9%') AND (`Type` LIKE '%2%') LIMIT 50");
   });
 
-  it('searching and selecting an existing row from the datatable should call handlerService.select', () => {
+  it('searching and selecting an existing row should select the trainer and open the editor', () => {
     const { page, querySpy, navigateSpy, handlerService } = setup();
     const results = [
       { Id: 1, Type: 0, Requirement: 0, Greeting: 'A' },
@@ -125,7 +123,9 @@ describe('SelectTrainer integration tests', () => {
     page.clickElement(page.getDatatableCellExternal(1, 0));
 
     // no entityNameField configured -> SelectService passes the entityTable name as the display name
-    expect(selectSpy).toHaveBeenCalledWith(false, `${results[1].Id}`, 'trainer');
-    expect(navigateSpy).toHaveBeenCalledWith(['trainer/trainer']);
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, `${results[1].Id}`, 'trainer');
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['trainer/trainer']);
+    expect(handlerService.selected).toBe(`${results[1].Id}`);
+    expect(handlerService.selectedName).toBe('trainer');
   });
 });
