@@ -16,6 +16,7 @@ export const MOCK_ID = 'id';
 export const MOCK_ID_2 = 'guid';
 export const MOCK_NAME = 'name';
 export const MOCK_EXTRA_ID = 'extra_id';
+export const MOCK_EXTRA_ID_2 = 'extra_id_2';
 
 export class MockEntity extends TableRow {
   id: number = 0;
@@ -29,6 +30,10 @@ export class MockEntityWithGuidString extends MockEntity {
 
 export class MockEntityExtra extends MockEntity {
   extra_id?: any = 0;
+}
+
+export class MockEntityTwoExtra extends MockEntityExtra {
+  extra_id_2?: any = 0;
 }
 
 @Service()
@@ -128,6 +133,21 @@ export class MockMultiRowEditorExtraService extends MultiRowEditorService<MockEn
 }
 
 @Service()
+export class MockMultiRowEditorTwoExtraService extends MultiRowEditorService<MockEntityTwoExtra> {
+  protected override readonly handlerService = inject(MockHandlerService);
+  protected override readonly _entityClass = MockEntityTwoExtra;
+  protected override readonly _entityTable = MOCK_TABLE;
+  protected override readonly _entityIdField = MOCK_ID;
+  protected override readonly _entitySecondIdField = MOCK_ID_2;
+  protected override readonly _entityExtraIdField = [MOCK_EXTRA_ID, MOCK_EXTRA_ID_2];
+
+  constructor() {
+    super();
+    this.init();
+  }
+}
+
+@Service()
 export class MockMultiRowExternalEditorService extends MultiRowExternalEditorService<MockEntity> {
   protected override readonly handlerService = inject(MockHandlerService);
   protected override _entityClass = MockEntity;
@@ -139,7 +159,7 @@ export class MockMultiRowExternalEditorService extends MultiRowExternalEditorSer
     this.init();
   }
 
-  selectQuery(id: string | number) {
+  selectQuery(id: string | number): Observable<MockEntity[]> {
     return this.queryService.query(
       `SELECT a.* FROM creature AS c INNER JOIN creature_addon AS a ON c.guid = a.guid WHERE c.id = ${id}`,
     ) as Observable<MockEntity[]>;
