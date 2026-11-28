@@ -46,9 +46,10 @@
       "enabled": false
     },
     {
-      "matchPackageNames": ["ngx-bootstrap"],
-      "groupName": "ngx-bootstrap (patched via patch-package)",
-      "automerge": false
+      "description": "sqlite3 6 prebuilt binaries need glibc 2.38, which breaks the Linux app on Ubuntu 22.04, Debian 12 and RHEL 9",
+      "matchPackageNames": ["sqlite3"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ],
   "lockFileMaintenance": {

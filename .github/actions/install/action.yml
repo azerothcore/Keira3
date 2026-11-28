@@ -19,7 +19,7 @@ runs:
       if: inputs.update-npm == 'true'
       shell: bash
       run: npm install -g npm@latest
-    # npm ci downloads the Electron binary again on every run, and electron-builder its zips and tools
+    # the Electron binary downloads on first use, and electron-builder downloads its zips and tools
     - name: Cache Electron downloads
       uses: actions/cache@v6
       with:
