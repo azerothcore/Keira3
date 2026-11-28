@@ -616,6 +616,10 @@
     }
   },
   "GOSSIP": {
+    "SELECT": {
+      "SEARCH_TEXT0_0": "Text0_0 (texto masculino)",
+      "SEARCH_TEXT0_1": "Text0_1 (texto femenino)"
+    },
     "GOSSIP_MENU": {
       "TEXT_ID_TOOLTIP": "El Identificador de npc_text.ID para la Ventana de Texto de la Criatura que desea que se muestre inicialmente al jugador. También es en éste mismo campo en dónde se le asigna a la Criatura aquél texto que debe de decir en la parte superior del Menú de Opciones cuando es mostrado por primera vez (Ya sea un saludo o lo que sea)."
     },

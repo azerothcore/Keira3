@@ -26,26 +26,23 @@ export abstract class SearchService<T extends TableRow> extends SubscriptionHand
       this.fields.addControl(field, new FormControl());
     }
 
-    this.query = this.queryService.getSearchQuery(
+    this.query = this.buildQuery();
+    this.subscriptions.push(this.queryForm.valueChanges.subscribe(() => this.refreshQuery()));
+  }
+
+  protected refreshQuery(): void {
+    if (this.queryForm.valid) {
+      this.query = this.buildQuery();
+    }
+  }
+
+  protected buildQuery(): string {
+    return this.queryService.getSearchQuery(
       this.entityTable,
       this.queryForm.getRawValue(),
       this.selectFields,
       this.groupFields,
       this.orderFields,
-    );
-
-    this.subscriptions.push(
-      this.queryForm.valueChanges.subscribe(() => {
-        if (this.queryForm.valid) {
-          this.query = this.queryService.getSearchQuery(
-            this.entityTable,
-            this.queryForm.getRawValue(),
-            this.selectFields,
-            this.groupFields,
-            this.orderFields,
-          );
-        }
-      }),
     );
   }
 

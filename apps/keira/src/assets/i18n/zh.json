@@ -616,6 +616,10 @@
     }
   },
   "GOSSIP": {
+    "SELECT": {
+      "SEARCH_TEXT0_0": "Text0_0（男性文本）",
+      "SEARCH_TEXT0_1": "Text0_1（女性文本）"
+    },
     "GOSSIP_MENU": {
       "TEXT_ID_TOOLTIP": "来自npc_text表的ID字段，你想展示的NPC对话文本，这将告诉NPC在显示选项菜单的顶部说些什么。"
     },

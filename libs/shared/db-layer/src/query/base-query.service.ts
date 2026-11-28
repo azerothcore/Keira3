@@ -2,7 +2,7 @@ import { squelConfig } from '@keira/shared/config';
 import { QueryForm, TableRow } from '@keira/shared/constants';
 import { lastValueFrom, map, Observable } from 'rxjs';
 import { escape } from 'sqlstring';
-import squel from 'squel';
+import squel, { Select } from 'squel';
 
 export abstract class BaseQueryService {
   protected cache = new Map<string, Map<string, Promise<unknown>>>();
@@ -55,6 +55,17 @@ export abstract class BaseQueryService {
     groupFields: string[] | null = null,
     orderFields: string[] | null = null,
   ): string {
+    return this.getSearchQueryBuilder(table, queryForm, selectFields, groupFields, orderFields).toString();
+  }
+
+  /** The query `getSearchQuery` returns, still open to further conditions. */
+  protected getSearchQueryBuilder<T>(
+    table: string,
+    queryForm: QueryForm<T>,
+    selectFields: string[] | null = null,
+    groupFields: string[] | null = null,
+    orderFields: string[] | null = null,
+  ): Select {
     const query = squel.select(squelConfig).from(table);
 
     if (selectFields) {
@@ -88,6 +99,6 @@ export abstract class BaseQueryService {
       query.limit(Number(queryForm.limit));
     }
 
-    return query.toString();
+    return query;
   }
 }
