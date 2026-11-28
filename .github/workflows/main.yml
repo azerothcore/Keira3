@@ -20,9 +20,25 @@ jobs:
     name: lint-and-test
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Pushes need the history back to github.event.before, PRs stay shallow
+          fetch-depth: ${{ github.event_name != 'push' && 1 || 0 }}
       - name: Fetch main branch
         if: github.ref != 'refs/heads/master'
         run: git rev-parse --verify master || git remote set-branches origin master && git fetch --depth 1 origin master && git branch master origin/master
+      # On a push HEAD is already master, so the default base finds nothing affected. Compare against the commit before the push.
+      - name: Set the affected range of the push
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # After a force push BEFORE may be on no branch, so fetch it by SHA
+          if [[ "$BEFORE" =~ ^0+$ ]] || ! { git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git fetch --no-tags origin "$BEFORE"; }; then
+            echo "::warning::Commit before the push ($BEFORE) is not available, comparing against HEAD~1"
+            BEFORE=$(git rev-parse HEAD~1)
+          fi
+          echo "NX_BASE=$BEFORE" >> "$GITHUB_ENV"
+          echo "NX_HEAD=$GITHUB_SHA" >> "$GITHUB_ENV"
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
