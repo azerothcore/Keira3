@@ -1,6 +1,6 @@
 import { inject, Service, signal, Signal } from '@angular/core';
 import { map, Observable, of, shareReplay } from 'rxjs';
-import { SAI_ID_FIELDS, SAI_TABLE, SAI_TYPES, SmartScripts } from '@keira/shared/acore-world-model';
+import { SAI_ID_FIELDS, SAI_TABLE, SAI_TIMED_ACTIONLISTS_PER_CREATURE, SAI_TYPES, SmartScripts } from '@keira/shared/acore-world-model';
 import { ComplexKeyHandlerService } from '@keira/shared/base-abstract-classes';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 
@@ -24,14 +24,18 @@ export class SaiHandlerService extends ComplexKeyHandlerService<SmartScripts> {
     return this._templateQuery;
   }
 
+  hasScript(sourceType: number, entryOrGuid: number): Observable<boolean> {
+    return this.queryService
+      .query(`SELECT * FROM smart_scripts WHERE source_type = ${sourceType} AND entryorguid = ${entryOrGuid}`)
+      .pipe(map((data) => data.length > 0));
+  }
+
   selectFromEntity(sourceType: number, entryOrGuid: number) {
     // we are selecting an entity, so we don't know if the SAI exists or not
     this.subscriptions.push(
-      this.queryService
-        .query(`SELECT * FROM smart_scripts WHERE source_type = ${sourceType} AND entryorguid = ${entryOrGuid}`)
-        .subscribe((data) => {
-          this.select(data.length === 0, { source_type: sourceType, entryorguid: entryOrGuid });
-        }),
+      this.hasScript(sourceType, entryOrGuid).subscribe((exists) => {
+        this.select(!exists, { source_type: sourceType, entryorguid: entryOrGuid });
+      }),
     );
   }
 
@@ -78,7 +82,10 @@ export class SaiHandlerService extends ComplexKeyHandlerService<SmartScripts> {
       if (sai.entryorguid < 0) {
         query = `SELECT ct.name FROM creature_template AS ct INNER JOIN creature AS c ON c.id = ct.entry WHERE c.guid = ${-sai.entryorguid}`;
       } else {
-        const entry = sai.source_type === SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST ? Math.trunc(sai.entryorguid / 100) : sai.entryorguid;
+        const entry =
+          sai.source_type === SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST
+            ? Math.trunc(sai.entryorguid / SAI_TIMED_ACTIONLISTS_PER_CREATURE)
+            : sai.entryorguid;
         query = `SELECT name FROM creature_template WHERE entry = ${entry}`;
       }
     } else if (sai.source_type === SAI_TYPES.SAI_TYPE_GAMEOBJECT) {

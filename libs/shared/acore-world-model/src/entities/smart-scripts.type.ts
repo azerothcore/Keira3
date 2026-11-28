@@ -13,6 +13,9 @@ export enum SAI_TYPES {
   SAI_TYPE_TIMED_ACTIONLIST = 9,
 }
 
+/** By convention, the timed actionlists of creature `entry` use the ids from `entry * 100` to `entry * 100 + 99`. */
+export const SAI_TIMED_ACTIONLISTS_PER_CREATURE = 100;
+
 export class SmartScripts extends TableRow {
   entryorguid: number = 0;
   source_type: number = 0;

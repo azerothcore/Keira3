@@ -1,4 +1,4 @@
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
@@ -12,9 +12,14 @@ import { of } from 'rxjs';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { SaiCreatureHandlerService } from '../sai-creature-handler.service';
 import { SaiCreatureComponent } from './sai-creature.component';
+import { SaiHandlerService } from '@keira/shared/sai-editor';
 import { instance, mock } from 'ts-mockito';
 
-class SaiCreaturePage extends MultiRowEditorPageObject<SaiCreatureComponent> {}
+class SaiCreaturePage extends MultiRowEditorPageObject<SaiCreatureComponent> {
+  clickTimedActionlistRow(rowIndex: number): void {
+    this.clickElement(this.getDatatableCell(rowIndex, 0, true, '#timed-actionlists-table'));
+  }
+}
 
 describe('SaiCreatureComponent integration tests', () => {
   const sourceType = SAI_TYPES.SAI_TYPE_CREATURE;
@@ -133,6 +138,24 @@ describe('SaiCreatureComponent integration tests', () => {
           "(1234, 0, 2, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '');\n",
       );
       expect(page.getEditorTableRowsCount()).toBe(3);
+    });
+  });
+  describe('Timed actionlists', () => {
+    it('clicking a timed actionlist should open it in the main SmartAI editor', async () => {
+      const timedActionlist: Partial<SmartScripts> = { source_type: SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST, entryorguid: 123401, id: 0 };
+      vi.spyOn(TestBed.inject(MysqlQueryService), 'getTimedActionlists').mockReturnValue(of([timedActionlist as SmartScripts]));
+      const { page, handlerService } = setup(false);
+      const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      page.clickTimedActionlistRow(0);
+      await page.whenStable();
+
+      expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['smart-ai/editors']);
+      expect(TestBed.inject(SaiHandlerService).parsedSelected).toEqual({
+        entryorguid: 123401,
+        source_type: SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST,
+      });
+      expect(handlerService.parsedSelected).toEqual({ source_type: sourceType, entryorguid: id });
     });
   });
 });
