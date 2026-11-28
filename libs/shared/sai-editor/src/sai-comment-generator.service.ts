@@ -1,5 +1,5 @@
-import { Injectable, inject } from '@angular/core';
-import { SAI_TYPES, SmartScripts } from '@keira/shared/acore-world-model';
+import { Service, inject } from '@angular/core';
+import { EMOTE, SAI_TYPES, SmartScripts } from '@keira/shared/acore-world-model';
 import { MysqlQueryService, SqliteQueryService } from '@keira/shared/db-layer';
 import { SAI_ACTION_COMMENTS, SAI_EVENT_COMMENTS } from './constants/sai-comments';
 import {
@@ -16,11 +16,10 @@ import {
   unitStandStateType,
 } from './constants/sai-constants';
 import { SAI_EVENTS } from './constants/sai-event';
+import { SAI_MOTION_TYPE_NAMES } from './constants/sai-motion-types';
 import { SAI_TARGETS } from './constants/sai-targets';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Service()
 export class SaiCommentGeneratorService {
   private queryService = inject(MysqlQueryService);
   private sqliteQueryService = inject(SqliteQueryService);
@@ -44,7 +43,9 @@ export class SaiCommentGeneratorService {
       case SAI_TARGETS.POSITION:
         return 'Position';
       case SAI_TARGETS.CREATURE_RANGE:
+        return `Creature in Range '${await this.queryService.getCreatureNameById(smartScript.target_param1)}'`;
       case SAI_TARGETS.CREATURE_DISTANCE:
+        return `Creature in Distance '${await this.queryService.getCreatureNameById(smartScript.target_param1)}'`;
       case SAI_TARGETS.CLOSEST_CREATURE:
         return `Closest Creature '${await this.queryService.getCreatureNameById(smartScript.target_param1)}'`;
       case SAI_TARGETS.STORED:
@@ -52,7 +53,9 @@ export class SaiCommentGeneratorService {
       case SAI_TARGETS.CREATURE_GUID:
         return `Closest Creature '${await this.queryService.getCreatureNameByGuid(smartScript.target_param1)}'`;
       case SAI_TARGETS.GAMEOBJECT_RANGE:
+        return `Gameobject in Range '${await this.queryService.getGameObjectNameById(smartScript.target_param1)}'`;
       case SAI_TARGETS.GAMEOBJECT_DISTANCE:
+        return `Gameobject in Distance '${await this.queryService.getGameObjectNameById(smartScript.target_param1)}'`;
       case SAI_TARGETS.CLOSEST_GAMEOBJECT:
         return `Closest Gameobject '${await this.queryService.getGameObjectNameById(smartScript.target_param1)}'`;
       case SAI_TARGETS.GAMEOBJECT_GUID:
@@ -93,9 +96,28 @@ export class SaiCommentGeneratorService {
         return 'Instance Storage';
       case SAI_TARGETS.FORMATION:
         return 'Formation';
+      case SAI_TARGETS.SHARED_OWNER_ENTITIES:
+        return 'Shared Owner Entities';
       default:
         return '[unsupported target type]';
     }
+  }
+
+  private getEmoteLabel(emoteId: number): string {
+    const emote = EMOTE.find((option) => option.value === Number(emoteId));
+    return emote ? `${emoteId} (${emote.name})` : `${emoteId}`;
+  }
+
+  private getRandomActionParams(smartScript: SmartScripts): number[] {
+    const params = [smartScript.action_param1, smartScript.action_param2];
+
+    for (const param of [smartScript.action_param3, smartScript.action_param4, smartScript.action_param5, smartScript.action_param6]) {
+      if (param > 0) {
+        params.push(param);
+      }
+    }
+
+    return params;
   }
 
   /* Get previous script of links chain */
@@ -191,8 +213,33 @@ export class SaiCommentGeneratorService {
     if (eventLine.indexOf('_waypointParamTwo_') > -1) {
       eventLine = eventLine.replace('_waypointParamTwo_', smartScript.event_param2 > 0 ? `${smartScript.event_param2}` : 'Any');
     }
+    if (eventLine.indexOf('_escortPathParamTwo_') > -1) {
+      eventLine = eventLine.replace(
+        '_escortPathParamTwo_',
+        smartScript.event_param2 > 0 ? await this.getEscortPathName(smartScript.event_param2) : 'Any',
+      );
+    }
+
+    if (eventLine.indexOf('_movementInform_') > -1) {
+      eventLine = eventLine.replace('_movementInform_', this.getMovementInformComment(smartScript));
+    }
 
     return eventLine;
+  }
+
+  // Escort paths live in the `waypoints` table, where the first point's comment usually names the path
+  private async getEscortPathName(pathId: number): Promise<string> {
+    const comment = await this.queryService.getWaypointPathCommentById(pathId);
+    return comment ? `'${comment}'` : `${pathId}`;
+  }
+
+  // Naming the motion type (event_param1) keeps it from being read as the point id (event_param2)
+  private getMovementInformComment(smartScript: SmartScripts): string {
+    const motionType = Number(smartScript.event_param1);
+    const pointId = smartScript.event_param2 > 0 ? `${smartScript.event_param2}` : 'Any';
+    const path = smartScript.event_param3 > 0 ? ` of Path ${smartScript.event_param3}` : '';
+    const movement = motionType > 0 ? (SAI_MOTION_TYPE_NAMES[motionType] ?? `Type ${motionType}`) : 'Any';
+    return `Point ${pointId}${path} Reached (${movement} Movement)`;
   }
 
   private async generateActionComment(smartScript: SmartScripts, smartScriptLink: SmartScripts): Promise<string> {
@@ -283,26 +330,21 @@ export class SaiCommentGeneratorService {
       actionLine = actionLine.replace('_followGroupParamTwo_', _followGroupParamTwo_);
     }
 
+    if (actionLine.indexOf('_emoteActionParamOne_') > -1) {
+      actionLine = actionLine.replace('_emoteActionParamOne_', this.getEmoteLabel(smartScript.action_param1));
+    }
+
     if (actionLine.indexOf('_actionRandomParameters_') > -1) {
-      let randomEmotes = smartScript.action_param1 + ', ' + smartScript.action_param2;
+      actionLine = actionLine.replace('_actionRandomParameters_', this.getRandomActionParams(smartScript).join(', '));
+    }
 
-      if (smartScript.action_param3 > 0) {
-        randomEmotes += ', ' + smartScript.action_param3;
-      }
-
-      if (smartScript.action_param4 > 0) {
-        randomEmotes += ', ' + smartScript.action_param4;
-      }
-
-      if (smartScript.action_param5 > 0) {
-        randomEmotes += ', ' + smartScript.action_param5;
-      }
-
-      if (smartScript.action_param6 > 0) {
-        randomEmotes += ', ' + smartScript.action_param6;
-      }
-
-      actionLine = actionLine.replace('_actionRandomParameters_', randomEmotes);
+    if (actionLine.indexOf('_emoteActionRandomParameters_') > -1) {
+      actionLine = actionLine.replace(
+        '_emoteActionRandomParameters_',
+        this.getRandomActionParams(smartScript)
+          .map((emoteId) => this.getEmoteLabel(emoteId))
+          .join(', '),
+      );
     }
 
     if (actionLine.indexOf('_creatureNameActionParamOne_') > -1) {
@@ -558,6 +600,10 @@ export class SaiCommentGeneratorService {
       }
 
       actionLine = actionLine.replace('_waypointStartActionParamThree_', waypointReplace);
+    }
+
+    if (actionLine.indexOf('_escortPathActionParamTwo_') > -1) {
+      actionLine = actionLine.replace('_escortPathActionParamTwo_', await this.getEscortPathName(smartScript.action_param2));
     }
 
     if (actionLine.indexOf('_movementTypeActionParamOne_') > -1) {

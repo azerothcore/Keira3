@@ -1,8 +1,8 @@
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { RouterTestingModule } from '@angular/router/testing';
 import { ITEM_FLAG, ITEM_TYPE, ITEMS_QUALITY, ItemTemplate } from '@keira/shared/acore-world-model';
 import { TableRow } from '@keira/shared/constants';
 import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
@@ -34,8 +34,8 @@ describe('ItemPreviewService', () => {
 
   beforeEach(() =>
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule],
       providers: [
+        provideRouter([]),
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: ToastrService, useValue: instance(mock(ToastrService)) },
@@ -833,6 +833,11 @@ describe('ItemPreviewService', () => {
       name: 'Sockets ',
       template: { socketColor_1: 0, socketColor_2: 1, socketColor_3: 2, socketBonus: 1 },
       output: `<br><span class="socket-meta q0 socket0">Meta Socket</span><br><span class="socket-red q0 socket1">Red Socket</span><br><span class="q0">Socket Bonus: mockGetSocketBonusById1</span>`,
+    },
+    {
+      name: 'Sockets with combined colors',
+      template: { socketColor_1: 14, socketColor_2: 6, socketColor_3: 8 },
+      output: `<br><span class="socket-prismatic q0 socket4">Prismatic Socket</span><br><span class="socket-prismatic q0 socket4">Prismatic Socket</span><br><span class="socket-blue q0 socket3">Blue Socket</span>`,
     },
     {
       name: 'getSpellDesc ',

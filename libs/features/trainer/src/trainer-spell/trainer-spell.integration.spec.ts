@@ -2,11 +2,11 @@ import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { TrainerSpell } from '@keira/shared/acore-world-model';
 import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 import { MultiRowEditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
@@ -33,8 +33,9 @@ describe('TrainerSpell integration tests', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [ToastrModule.forRoot(), ModalModule.forRoot(), TrainerSpellComponent, RouterTestingModule, TranslateTestingModule],
+      imports: [ToastrModule.forRoot(), ModalDirective, TrainerSpellComponent, TranslateTestingModule],
       providers: [
+        provideRouter([]),
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         TrainerHandlerService,
@@ -82,7 +83,7 @@ describe('TrainerSpell integration tests', () => {
       expect(page.addNewRowBtn.disabled).toBe(false);
       expect(page.deleteSelectedRowBtn.disabled).toBe(true);
       expect(page.getInputById('SpellId').disabled).toBe(true);
-      expect(page.getInputById('MoneyCost').disabled).toBe(true);
+      expect(page.query<HTMLInputElement>('#MoneyCost input.money-copper').disabled).toBe(true);
       expect(page.getEditorTableRowsCount()).toBe(0);
     });
 
@@ -142,10 +143,12 @@ describe('TrainerSpell integration tests', () => {
       expect(page.getEditorTableRowsCount()).toBe(3);
     });
 
-    it('editing existing rows should correctly produce a DELETE+INSERT diff', () => {
+    it('editing existing rows should correctly produce a DELETE+INSERT diff', async () => {
       const { page } = setup(false);
       page.clickRowOfDatatable(0);
-      page.setInputValueById('MoneyCost', 500);
+      await page.whenReady();
+      page.setInputValue(page.query<HTMLInputElement>('#MoneyCost input.money-silver'), 5);
+      await page.whenReady();
 
       // structured matcher: single secondary-key form (no JSON-serialised composite)
       page.expectDiffQueryToDeleteInsert('trainer_spell', 'TrainerId', id, 'SpellId', [0], columns, [[1234, 0, 500, 0, 0, 0, 0, 0, 0, 0]]);
@@ -171,7 +174,9 @@ describe('TrainerSpell integration tests', () => {
     it('shows an error toast when the save query fails', async () => {
       const { querySpy, page } = setup(false);
       page.clickRowOfDatatable(0);
-      page.setInputValueById('MoneyCost', 99);
+      await page.whenReady();
+      page.setInputValue(page.query<HTMLInputElement>('#MoneyCost input.money-copper'), 99);
+      await page.whenReady();
 
       querySpy.mockReturnValue(throwError(() => new Error('mock SQL failure')));
       page.clickExecuteQuery();

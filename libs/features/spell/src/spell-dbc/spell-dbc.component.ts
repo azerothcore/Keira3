@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { SingleRowEditorComponent } from '@keira/shared/base-abstract-classes';
 import { SpellDbc } from '@keira/shared/acore-world-model';
 import { SpellHandlerService } from '../spell-handler.service';
@@ -10,20 +10,20 @@ import { SpellDbcItemsComponent } from './items/spell-dbc-items.component';
 import { SpellDbcEffectsComponent } from './effects/spell-dbc-effects.component';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { SpellDbcBaseComponent } from './base/spell-dbc-base.component';
-import { TabsModule } from 'ngx-bootstrap/tabs';
-import { TranslateModule } from '@ngx-translate/core';
+import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
+import { TranslateDirective } from '@ngx-translate/core';
 
 import { QueryOutputComponent, TopBarComponent } from '@keira/shared/base-editor-components';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-spell-dbc',
   templateUrl: './spell-dbc.component.html',
   imports: [
     TopBarComponent,
-    TranslateModule,
+    TranslateDirective,
     QueryOutputComponent,
-    TabsModule,
+    TabsetComponent,
+    TabDirective,
     SpellDbcBaseComponent,
     FormsModule,
     ReactiveFormsModule,

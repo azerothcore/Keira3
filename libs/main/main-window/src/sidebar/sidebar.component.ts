@@ -1,8 +1,10 @@
 import { animate, state, style, transition, trigger } from '@angular/animations';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { TitleCasePipe } from '@angular/common';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
 import { ConditionsHandlerService } from '@keira/features/conditions';
 import { CreatureHandlerService } from '@keira/features/creature';
 import { GameobjectHandlerService } from '@keira/features/gameobject';
@@ -24,35 +26,20 @@ import {
 } from '@keira/features/texts';
 import { GameTeleHandlerService } from '@keira/features/game-tele';
 import { TrainerHandlerService } from '@keira/features/trainer';
+import { CreatureImmunitiesHandlerService } from '@keira/features/creature-immunities';
 import { LocationService } from '@keira/shared/common-services';
 import { MysqlService } from '@keira/shared/db-layer';
 import { SaiHandlerService } from '@keira/shared/sai-editor';
 import { SwitchLanguageComponent } from '@keira/shared/switch-language';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { LogoutBtnComponent } from './logout-btn/logout-btn.component';
+import { MenuStats, ROUTE_MENUS } from './sidebar.model';
 import { SidebarService } from './sidebar.service';
 import { UnsavedIconComponent } from './unsaved-icon/unsaved-icon.component';
 
 const animationTime = 200;
 
-type ToggleType = 'up' | 'down';
-interface MenuStats {
-  creature: ToggleType;
-  quest: ToggleType;
-  gameobject: ToggleType;
-  item: ToggleType;
-  otherLoot: ToggleType;
-  smartAi: ToggleType;
-  conditions: ToggleType;
-  texts: ToggleType;
-  gossip: ToggleType;
-  spell: ToggleType;
-  gameTele: ToggleType;
-  trainer: ToggleType;
-}
-
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss'],
@@ -67,7 +54,8 @@ interface MenuStats {
     SwitchLanguageComponent,
     LogoutBtnComponent,
     RouterLink,
-    TranslateModule,
+    TranslateDirective,
+    TranslatePipe,
     RouterLinkActive,
     UnsavedIconComponent,
     TitleCasePipe,
@@ -87,6 +75,7 @@ export class SidebarComponent {
     spell: 'up',
     gameTele: 'up',
     trainer: 'up',
+    creatureImmunities: 'up',
   };
   private readonly IMAGES_COUNT = 7;
   private readonly RANDOM_IMAGE = Math.floor(Math.random() * this.IMAGES_COUNT) + 1;
@@ -112,7 +101,33 @@ export class SidebarComponent {
   protected readonly acoreStringHandlerService = inject(AcoreStringHandlerService);
   protected readonly gameTeleHandlerService = inject(GameTeleHandlerService);
   protected readonly trainerHandlerService = inject(TrainerHandlerService);
+  protected readonly creatureImmunitiesHandlerService = inject(CreatureImmunitiesHandlerService);
   private readonly locationService = inject(LocationService);
+  private readonly router = inject(Router);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
+
+  constructor() {
+    this.expandMenuOf(this.router.url);
+
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ urlAfterRedirects }) => {
+        this.expandMenuOf(urlAfterRedirects);
+        this.changeDetectorRef.markForCheck();
+      });
+  }
+
+  private expandMenuOf(url: string): void {
+    const [firstSegment] = url.split('?')[0].split('/').filter(Boolean);
+    const menu = ROUTE_MENUS[firstSegment];
+
+    if (menu) {
+      this.menuStates[menu] = 'down';
+    }
+  }
 
   getSideBarState(): boolean {
     return this.sidebarService.getSidebarState();
@@ -148,7 +163,7 @@ export class SidebarComponent {
     this.menuStates.spell = 'up';
     this.menuStates.gameTele = 'up';
     this.menuStates.trainer = 'up';
-    this.menuStates.gameTele = 'up';
+    this.menuStates.creatureImmunities = 'up';
   }
 
   logout(): void {

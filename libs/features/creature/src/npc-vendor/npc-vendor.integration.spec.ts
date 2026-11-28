@@ -1,12 +1,12 @@
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { RouterTestingModule } from '@angular/router/testing';
 import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 import { MultiRowEditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { NpcVendor } from '@keira/shared/acore-world-model';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { CreatureHandlerService } from '../creature-handler.service';
@@ -29,8 +29,9 @@ describe('NpcVendor integration tests', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [ToastrModule.forRoot(), ModalModule.forRoot(), NpcVendorComponent, RouterTestingModule, TranslateTestingModule],
+      imports: [ToastrModule.forRoot(), ModalDirective, NpcVendorComponent, TranslateTestingModule],
       providers: [
+        provideRouter([]),
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         CreatureHandlerService,
@@ -272,6 +273,30 @@ describe('NpcVendor integration tests', () => {
           '(1234, 0, 1, 10, 0, 0, 0),\n' +
           '(1234, 0, 3, 0, 0, 0, 0);',
       );
+    });
+
+    it('clicking the Name column header should sort the rows by item name', async () => {
+      const names: Record<number, string> = { 0: 'Cheese', 1: 'Apple', 2: 'Bread' };
+      vi.spyOn(TestBed.inject(MysqlQueryService), 'getItemNameById').mockImplementation((itemId) => Promise.resolve(names[Number(itemId)]));
+      const { fixture, page } = setup(false);
+      const renderNames = async () => {
+        // whenStable alone resolves before the async pipes have rendered the item names
+        await new Promise((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+      };
+      const nameHeader = page.query<HTMLElement>('#editor-table .datatable-header-cell[title="Name"] .datatable-header-cell-label');
+      const getNames = () => [0, 1, 2].map((rowIndex) => page.getDatatableCell(rowIndex, 3).textContent?.trim());
+
+      await renderNames();
+      expect(getNames()).toEqual(['Cheese', 'Apple', 'Bread']);
+
+      page.clickElement(nameHeader);
+      await renderNames();
+      expect(getNames()).toEqual(['Apple', 'Bread', 'Cheese']);
+
+      page.clickElement(nameHeader);
+      await renderNames();
+      expect(getNames()).toEqual(['Cheese', 'Bread', 'Apple']);
     });
 
     it('using the same row id for multiple rows should correctly show an error', () => {

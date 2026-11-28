@@ -2,12 +2,12 @@ import { Component, viewChild, provideZonelessChangeDetection } from '@angular/c
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { FormGroup } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModelForm } from '@keira/shared/utils';
 import { SpellDbc } from '@keira/shared/acore-world-model';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ModalDirective } from 'ngx-bootstrap/modal';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { ToastrModule } from 'ngx-toastr';
 import { SpellHandlerService } from '../../spell-handler.service';
 
@@ -32,7 +32,7 @@ describe('SpellDbcEffectsComponent', () => {
 
   @Component({
     template: '<keira-spell-dbc-effects [formGroup]="form" />',
-    imports: [RouterTestingModule, TranslateTestingModule, SpellDbcEffectsComponent],
+    imports: [TranslateTestingModule, SpellDbcEffectsComponent],
   })
   class TestHostComponent {
     readonly child = viewChild.required(SpellDbcEffectsComponent);
@@ -42,15 +42,14 @@ describe('SpellDbcEffectsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
-        ModalModule.forRoot(),
+        ModalDirective,
         ToastrModule.forRoot(),
-        TooltipModule.forRoot(),
-        RouterTestingModule,
+        TooltipDirective,
         TranslateTestingModule,
         TestHostComponent,
         SpellDbcEffectsComponent,
       ],
-      providers: [provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
     }).compileComponents();
   });
 

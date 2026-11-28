@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { QueryError } from 'mysql2';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import packageInfo from '../../../../package.json';
 
-import { TranslateModule } from '@ngx-translate/core';
-import { BsDropdownModule } from 'ngx-bootstrap/dropdown';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
+import { BsDropdownDirective, BsDropdownMenuDirective, BsDropdownToggleDirective } from 'ngx-bootstrap/dropdown';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 
 import { QueryErrorComponent } from '@keira/shared/base-editor-components';
 import { ElectronService } from '@keira/shared/common-services';
@@ -17,16 +17,18 @@ import { SwitchLanguageComponent } from '@keira/shared/switch-language';
 import { ModelForm, SubscriptionHandler } from '@keira/shared/utils';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-connection-window',
   templateUrl: './connection-window.component.html',
   styleUrls: ['./connection-window.component.scss'],
   imports: [
     FormsModule,
     ReactiveFormsModule,
-    BsDropdownModule,
-    TranslateModule,
-    TooltipModule,
+    BsDropdownDirective,
+    BsDropdownToggleDirective,
+    BsDropdownMenuDirective,
+    TranslateDirective,
+    TranslatePipe,
+    TooltipDirective,
     QueryErrorComponent,
     SwitchLanguageComponent,
   ],
@@ -54,8 +56,8 @@ export class ConnectionWindowComponent extends SubscriptionHandler implements On
     this.form = new FormGroup<ModelForm<Partial<KeiraConnectionOptions>>>({
       host: new FormControl<string>('127.0.0.1') as FormControl<string>,
       port: new FormControl<number>(3306) as FormControl<number>,
-      user: new FormControl<string>('root') as FormControl<string>,
-      password: new FormControl<string>('root') as FormControl<string>,
+      user: new FormControl<string>('acore') as FormControl<string>,
+      password: new FormControl<string>('acore') as FormControl<string>,
       database: new FormControl<string>('acore_world') as FormControl<string>,
       sslEnabled: new FormControl<boolean>(false) as FormControl<boolean>,
       sshEnabled: new FormControl<boolean>(false) as FormControl<boolean>,

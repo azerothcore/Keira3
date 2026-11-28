@@ -64,6 +64,9 @@
                 [disabled]="editorService.form.controls.faction.disabled"
               />
               <input [formControlName]="'faction'" id="faction" type="number" class="form-control form-control-sm" />
+              @if (factionName$ | async; as factionName) {
+                <small id="factionName" class="form-text d-block">{{ factionName }}</small>
+              }
             </div>
             <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
               <label class="control-label" for="npcflag">npcflag</label>
@@ -134,6 +137,7 @@
             </div>
             <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
               <label class="control-label" for="CreatureImmunitiesId">CreatureImmunitiesId</label>
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'CREATURE.TEMPLATE.IMMUNITIES' | translate"></i>
               <input
                 [formControlName]="'CreatureImmunitiesId'"
                 id="CreatureImmunitiesId"
@@ -185,18 +189,18 @@
         </div>
         <div class="content-block">
           <div class="row">
-            <div class="col-12 col-xl-4">
+            <div class="col-12 col-xl-6">
               <span class="category-title" [translate]="'CREATURE.TEMPLATE.MONEY_LOOT'"></span>
               <div class="row">
-                <div class="form-group col-12 col-sm-6 col-md-6 col-lg-3 col-xl-6">
+                <div class="form-group col-12 col-sm-6 col-md-6 col-lg-6 col-xl-6">
                   <label class="control-label" for="mingold">mingold</label>
                   <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'CREATURE.TEMPLATE.MINGOLD' | translate"></i>
-                  <input [formControlName]="'mingold'" id="mingold" type="number" class="form-control form-control-sm" />
+                  <keira-money-input [control]="editorService.form.controls.mingold" id="mingold" />
                 </div>
-                <div class="form-group col-12 col-sm-6 col-md-6 col-lg-3 col-xl-6">
+                <div class="form-group col-12 col-sm-6 col-md-6 col-lg-6 col-xl-6">
                   <label class="control-label" for="maxgold">maxgold</label>
                   <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'CREATURE.TEMPLATE.MAXGOLD' | translate"></i>
-                  <input [formControlName]="'maxgold'" id="maxgold" type="number" class="form-control form-control-sm" />
+                  <keira-money-input [control]="editorService.form.controls.maxgold" id="maxgold" />
                 </div>
               </div>
             </div>

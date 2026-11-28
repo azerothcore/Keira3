@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
   DISPEL_TYPE,
@@ -12,16 +12,24 @@ import {
   SPELL_SCHOOL_MASK,
   SpellDbc,
 } from '@keira/shared/acore-world-model';
-import { FlagsSelectorBtnComponent, SingleValueSelectorBtnComponent } from '@keira/shared/selectors';
+import { FlagsSelectorBtnComponent, SingleValueSelectorBtnComponent, SpellSelectorBtnComponent } from '@keira/shared/selectors';
 import { ModelForm } from '@keira/shared/utils';
-import { TranslateModule } from '@ngx-translate/core';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-spell-dbc-base',
   templateUrl: './spell-dbc-base.component.html',
-  imports: [FormsModule, ReactiveFormsModule, TranslateModule, TooltipModule, SingleValueSelectorBtnComponent, FlagsSelectorBtnComponent],
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    TranslateDirective,
+    TranslatePipe,
+    TooltipDirective,
+    SingleValueSelectorBtnComponent,
+    FlagsSelectorBtnComponent,
+    SpellSelectorBtnComponent,
+  ],
 })
 export class SpellDbcBaseComponent {
   readonly SPELL_DBC_SCHOOL_OPTIONS = SPELL_SCHOOL_MASK;

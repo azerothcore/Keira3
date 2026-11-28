@@ -1,12 +1,12 @@
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { RouterTestingModule } from '@angular/router/testing';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { MultiRowEditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ItemEnchantmentTemplate } from '@keira/shared/acore-world-model';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { ItemHandlerService } from '../item-handler.service';
@@ -27,15 +27,8 @@ describe('ItemEnchantmentTemplate integration tests', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        ToastrModule.forRoot(),
-        ModalModule.forRoot(),
-        ItemEnchantmentTemplateComponent,
-        RouterTestingModule,
-        ModalModule.forRoot(),
-        TranslateTestingModule,
-      ],
-      providers: [provideZonelessChangeDetection(), provideNoopAnimations(), ItemHandlerService],
+      imports: [ToastrModule.forRoot(), ModalDirective, ItemEnchantmentTemplateComponent, TranslateTestingModule],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), ItemHandlerService],
     }).compileComponents();
   });
 

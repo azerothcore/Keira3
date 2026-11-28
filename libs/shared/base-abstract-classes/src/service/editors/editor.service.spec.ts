@@ -1,8 +1,8 @@
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { RouterTestingModule } from '@angular/router/testing';
 
 import { QueryError } from 'mysql2';
 import { ToastrService } from 'ngx-toastr';
@@ -19,8 +19,8 @@ describe('EditorService', () => {
 
   beforeEach(() =>
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule],
       providers: [
+        provideRouter([]),
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
@@ -47,9 +47,8 @@ describe('EditorService', () => {
       const { service } = setup();
       const selectAllSpy = vi.spyOn(TestBed.inject(MysqlQueryService), 'selectAll').mockImplementation(() => undefined);
       const formResetSpy = vi.spyOn(service.form, 'reset').mockImplementation(() => undefined);
-      // @ts-ignore
       const onReloadSuccessfulSpy = vi
-        .spyOn(TestBed.inject(MockSingleRowEditorService), 'onReloadSuccessful')
+        .spyOn<any>(TestBed.inject(MockSingleRowEditorService), 'onReloadSuccessful')
         .mockImplementation(() => undefined);
       return { service, selectAllSpy, formResetSpy, onReloadSuccessfulSpy };
     }

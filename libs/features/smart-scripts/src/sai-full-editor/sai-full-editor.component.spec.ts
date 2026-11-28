@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SaiEditorComponent } from '@keira/shared/sai-editor';
 import { PageObject } from '@keira/shared/test-utils';
 import { SaiFullEditorComponent } from './sai-full-editor.component';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-sai-editor',
   template: '',
 })

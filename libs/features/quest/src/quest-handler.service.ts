@@ -1,10 +1,11 @@
-import { Injectable, signal, Signal } from '@angular/core';
+import { Service, signal, Signal } from '@angular/core';
 import { HandlerService } from '@keira/shared/base-abstract-classes';
 import {
   CREATURE_QUESTENDER_TABLE,
   CREATURE_QUESTSTARTER_TABLE,
   GAMEOBJECT_QUESTENDER_TABLE,
   GAMEOBJECT_QUESTSTARTER_TABLE,
+  QUEST_OFFER_REWARD_LOCALE_TABLE,
   QUEST_OFFER_REWARD_TABLE,
   QUEST_REQUEST_ITEMS_TABLE,
   QUEST_TEMPLATE_ADDON_TABLE,
@@ -13,9 +14,7 @@ import {
   QuestTemplate,
 } from '@keira/shared/acore-world-model';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Service()
 export class QuestHandlerService extends HandlerService<QuestTemplate> {
   protected readonly mainEditorRoutePath = 'quest/quest-template';
 
@@ -30,6 +29,9 @@ export class QuestHandlerService extends HandlerService<QuestTemplate> {
   }
   get isQuestOfferRewardUnsaved(): Signal<boolean> {
     return this.statusMap[QUEST_OFFER_REWARD_TABLE].asReadonly();
+  }
+  get isQuestOfferRewardLocaleUnsaved(): Signal<boolean> {
+    return this.statusMap[QUEST_OFFER_REWARD_LOCALE_TABLE].asReadonly();
   }
   get isQuestRequestItemsUnsaved(): Signal<boolean> {
     return this.statusMap[QUEST_REQUEST_ITEMS_TABLE].asReadonly();
@@ -52,6 +54,7 @@ export class QuestHandlerService extends HandlerService<QuestTemplate> {
     [QUEST_TEMPLATE_ADDON_TABLE]: signal(false),
     [QUEST_TEMPLATE_LOCALE_TABLE]: signal(false),
     [QUEST_OFFER_REWARD_TABLE]: signal(false),
+    [QUEST_OFFER_REWARD_LOCALE_TABLE]: signal(false),
     [QUEST_REQUEST_ITEMS_TABLE]: signal(false),
     [CREATURE_QUESTSTARTER_TABLE]: signal(false),
     [CREATURE_QUESTENDER_TABLE]: signal(false),

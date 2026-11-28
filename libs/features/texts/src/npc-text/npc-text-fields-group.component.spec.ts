@@ -8,7 +8,7 @@ import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config'
 import { SqliteQueryService } from '@keira/shared/db-layer';
 import { EditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModelForm } from '@keira/shared/utils';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { NpcTextFieldsGroupComponent } from './npc-text-fields-group.component';
@@ -66,7 +66,7 @@ describe(NpcTextFieldsGroupComponent.name, () => {
     TestBed.configureTestingModule({
       imports: [
         ToastrModule.forRoot(),
-        ModalModule.forRoot(),
+        ModalDirective,
         TestHostNpcTextFieldsGroupComponent,
         NpcTextFieldsGroupComponent,
         TranslateTestingModule,

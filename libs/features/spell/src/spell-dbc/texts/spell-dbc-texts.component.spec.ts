@@ -2,11 +2,11 @@ import { Component, viewChild, provideZonelessChangeDetection } from '@angular/c
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { FormGroup } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModelForm } from '@keira/shared/utils';
 import { SpellDbc } from '@keira/shared/acore-world-model';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { ToastrModule } from 'ngx-toastr';
 import { SpellHandlerService } from '../../spell-handler.service';
 import { SpellDbcService } from '../spell-dbc.service';
@@ -20,7 +20,7 @@ describe('SpellDbcTextsComponent', () => {
 
   @Component({
     template: '<keira-spell-dbc-texts [formGroup]="form" />',
-    imports: [RouterTestingModule, TranslateTestingModule, SpellDbcTextsComponent],
+    imports: [TranslateTestingModule, SpellDbcTextsComponent],
   })
   class TestHostComponent {
     readonly child = viewChild.required(SpellDbcTextsComponent);
@@ -29,15 +29,8 @@ describe('SpellDbcTextsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        ToastrModule.forRoot(),
-        TooltipModule.forRoot(),
-        RouterTestingModule,
-        TranslateTestingModule,
-        TestHostComponent,
-        SpellDbcTextsComponent,
-      ],
-      providers: [provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
+      imports: [ToastrModule.forRoot(), TooltipDirective, TranslateTestingModule, TestHostComponent, SpellDbcTextsComponent],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
     }).compileComponents();
   });
 
@@ -54,8 +47,11 @@ describe('SpellDbcTextsComponent', () => {
     return { fixture, component, page, form };
   };
 
-  it('should correctly display the locale tabs', () => {
+  it('should correctly display the locale tabs', async () => {
     const { page } = setup();
+    // ngx-bootstrap activates the first tab in a microtask; flush it before asserting.
+    await page.whenStable();
+    page.detectChanges();
 
     for (const locale of LOCALES) {
       const tab = page.getTab(page.localesTabsetId, locale);

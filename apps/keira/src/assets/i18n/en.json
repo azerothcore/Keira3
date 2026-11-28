@@ -39,7 +39,12 @@
   "CANCEL": "Cancel",
   "SELECTORS": {
     "ENABLED": "Enabled",
-    "DISABLED": "Disabled"
+    "DISABLED": "Disabled",
+    "MONEY": {
+      "GOLD": "Gold",
+      "SILVER": "Silver",
+      "COPPER": "Copper"
+    }
   },
   "CONNECTION_WINDOW": {
     "HOST": "Host",
@@ -103,11 +108,13 @@
       "QUEST_TEMPLATE_ADDON": "Quest Template Addon",
       "QUEST_TEMPLATE_LOCALE": "Quest Template Locale",
       "QUEST_OFFER_REWARD": "Quest Offer Reward",
+      "QUEST_OFFER_REWARD_LOCALE": "Quest Offer Reward Locale",
       "QUEST_REQUEST_ITEMS": "Quest Request Items",
       "CREATURE_QUESTSTARTER": "Creature Queststarter",
       "CREATURE_QUESTENDER": "Creature Questender",
       "GAMEOBJECT_QUESTSTARTER": "Gameobject Queststarter",
-      "GAMEOBJECT_QUESTENDER": "Gameobject Questender"
+      "GAMEOBJECT_QUESTENDER": "Gameobject Questender",
+      "QUEST_CHAIN": "Quest Chain"
     },
     "GAME_OBJECT": {
       "TITLE": "GameObject",
@@ -152,6 +159,7 @@
       "SELECT_PAGE_TEXT": "Select Page Text",
       "PAGE_TEXT": "Page Text",
       "ACORE_STRING_TEXT": "Acore Strings",
+      "ACORE_STRING_LOCALE": "Acore String Locale",
       "SELECT_ACORE_STRING_TEXT": "Select Acore Strings"
     },
     "GOSSIP": {
@@ -180,6 +188,11 @@
       "TITLE": "Game Teleport",
       "SEARCH_GAME_TELE": "Search Teleport",
       "SELECT_GAME_TELE": "Game Tele Editor"
+    },
+    "CREATURE_IMMUNITIES": {
+      "TITLE": "Creature Immunities",
+      "SEARCH": "Search Creature Immunities",
+      "EDITOR": "Creature Immunities"
     },
     "TRAINER": {
       "TITLE": "Trainer",
@@ -213,7 +226,9 @@
     "TOOLTIP": "A minimalistic SQL Editor to run custom queries",
     "EXECUTE": "Execute (F9)",
     "LEARN_SQL": "learn the SQL language",
-    "AFFECTED_ROWS": "Affected rows:"
+    "AFFECTED_ROWS": "Affected rows:",
+    "HIDE_TRACE": "Hide trace",
+    "SHOW_TRACE": "Show trace"
   },
   "CREATURE": {
     "TEMPLATE": {
@@ -250,7 +265,7 @@
       "RANGE_ATTACK_TIME": "Base time (milliseconds) that determines how long a creature must wait between ranged attacks.",
       "SCRIPT_NAME": "Overrides AIName. The name of the C++ script that this creature uses, if any.",
       "GOSSIP_MENU_ID": "Linked to gossip_menu.entry",
-      "MOVEMENT_ID": "It looks like this field is passed directly to the client and there is no info about it",
+      "MOVEMENT_ID": "Link to CreatureMovementInfo.dbc.",
       "HOVER_HEIGHT": "Distance above the ground that the creature will hover if it has MOVEMENTFLAG_DISABLE_GRAVITY enabled",
       "SCALE": "Size multiplier (how big the creature model appears). If 0, it uses the DBC default model size.",
       "DAMAGE_MODIFIER": "Damage multiplier, affects mindmg and maxdmg. Increases auto attack damage and damage from spells or abilities that deals WEAPON based damage.",
@@ -263,7 +278,8 @@
       "ITEMID1": "This is the item number of the equipment used in the right hand from Item.dbc.",
       "ITEMID2": "This is the item number of the equipment used in the left hand from Item.dbc.",
       "ITEMID3": "This is the item number of the equipment used in the ranged slot from Item.dbc.",
-      "FACTION": "When refering to the Creature's Faction ID it's the column on the left 'ID' in the selector, more information check 'faction' in the wiki."
+      "FACTION": "When refering to the Creature's Faction ID it's the column on the left 'ID' in the selector, more information check 'faction' in the wiki.",
+      "IMMUNITIES": "Entry here refers to the ID in creature_immunities"
     },
     "TEMPLATE_ADDON": {
       "ENTRY": "Link to creature_template.entry",
@@ -321,7 +337,10 @@
       "EMOTE": "The emote that the creature plays when the text is executed. Value to use in this field can be obtained from the emote.dbc",
       "DURATION": "Time in ms to see text. 0 is default and calculated by core.",
       "SOUND": "The sound entry this creature will play at the same time the text is executed. Sounds are found in SoundEntries.dbc.",
-      "BROADCAST_TEXT_ID": "Id of the equivalent text found in broadcast_text"
+      "BROADCAST_TEXT_ID": "Id of the equivalent text found in broadcast_text",
+      "SEARCH_BROADCAST_TEXT": "Search MaleText or FemaleText",
+      "COPY_TO_ROW": "Copy to Selected Row",
+      "MATCHED_ROW": "The row your search matched"
     }
   },
   "QUEST": {
@@ -376,6 +395,7 @@
       "ALLOWABLE_CLASSES": "Use 0 to allow all classes",
       "SOURCE_SPELL_ID": "The spell ID cast on player upon starting the quest.",
       "EXCLUSIVE_GROUP": "If > 0: group of quests of which only one may be chosen and completed; if < 0  group of quests of which all must be completed and rewarded to start next quest",
+      "BREADCRUMB_FOR_QUEST_ID": "This quest is an optional breadcrumb pointing the player towards the given quest id. Breadcrumbs may chain, but must not form a loop and must not also set NextQuestID or ExclusiveGroup.",
       "PROVIDED_ITEM_COUNT": "Number of items given to the player (inserted in the player’s bags) upon accepting the quest.",
       "REQ_SKILL_ID": "Skill required to know to accept the quest. Use 0 for no skill required.",
       "REQ_SKILL_POINTS": "Skill points required to have in order to accept the quest.",
@@ -392,6 +412,21 @@
       "COMPLETION_TEXT": "Quest gossip text shown in the final gossip dialogue window when turning in an item delivery quest.",
       "EMOTE_ON_COMPLETE": "Played by the quest ender NPC when all quest objectives are completed.",
       "EMOTE_ON_INCOMPLETE": "Played by the quest ender NPC if any of the quest objectives are incomplete."
+    },
+    "CHAIN": {
+      "TITLE": "Quest Chain",
+      "STANDALONE": "This quest is not linked to any other quest.",
+      "TRUNCATED": "This chain is too large to display in full; only part of it is shown.",
+      "LEGEND_CHAIN": "Must be completed first",
+      "LEGEND_ENABLED_BY": "Must be available (enabled by)",
+      "LEGEND_BREADCRUMB": "Breadcrumb pointing to",
+      "LEGEND_CONDITION": "Required by a condition",
+      "LEGEND_CONDITION_ANY": "Condition alternative (any one of them)",
+      "LEGEND_MISSING": "Missing from quest_template",
+      "LEGEND_CONDITIONS": "Has availability conditions (click to open)",
+      "BAND_ANY": "One of these ({{group}})",
+      "BAND_ALL": "All of these ({{group}})",
+      "CONDITIONS_TOOLTIP": "{{count}} availability condition(s) — click to open them in the Conditions editor"
     }
   },
   "GAMEOBJECT": {
@@ -545,7 +580,12 @@
     "GROUP_ID": "Set of loot definitions, check the wiki for more details",
     "MIN_COUNT": "The minimum number of copies of the item that can drop in a single loot. For references, this is ignored.",
     "MAX_COUNT": "The maximum number of copies of the item that can drop in a single loot. For references, this is the EXACT count value.",
-    "COMMENT": "A comment that is ignored by the core"
+    "COMMENT": "A comment that is ignored by the core",
+    "OPEN_REFERENCE": "Open in the Reference Loot editor"
+  },
+  "LOOT_TEMPLATE": {
+    "SET_FIELD": "You have to set the field <strong>`{{ LOOT_FIELD }}`</strong> of <strong>{{ ENTITY_TABLE }}</strong> in order to enable this feature.",
+    "SET_FIELD_GO": "You have to set the field <strong>`Data1` (lootid)</strong> and <strong>`type` (3 or 25)</strong> of <strong>{{ ENTITY_TABLE }}</strong> in order to enable this feature."
   },
   "OTHER_TEXTS": {
     "BROADCAST_TEXT": {
@@ -595,7 +635,9 @@
       "SOURCE_ENTRY": "Source Entry:",
       "CREATE_NEW": "Create new",
       "PLACEHOLDER_SOURCE_GROUP": "SourceGroup",
-      "PLACEHOLDER_ENTRY": "SourceEntry"
+      "PLACEHOLDER_ENTRY": "SourceEntry",
+      "SOURCE_ID": "Source Id:",
+      "PLACEHOLDER_SOURCE_ID": "SourceId"
     },
     "EDITOR": {
       "CONDITIONS_SOURCE": "Condition source",
@@ -766,7 +808,10 @@
       "CHANCE": "This is the probability of the event to occur as a percentage from 0-100. Example: if you want the event to occur roughly half of the time, then set this to 50.",
       "TIMED_ACTIONLISTS": "All smart_scripts having source_type = 9 and entryorguid between CreatureID * 100 and CreatureID * 100 + 100",
       "GENERATE_COMMENT": "Generate comment",
-      "GENERATE_COMMENTS_ALL": "Generate comments (all)"
+      "GENERATE_COMMENTS_ALL": "Generate comments (all)",
+      "CONDITIONS_TOOLTIP": "{{count}} condition(s) attached to this event — click to open them in the Conditions editor",
+      "ADD_NEW_CONDITION": "Add new condition",
+      "CONDITIONS_ADD_TOOLTIP": "Create a condition for the selected event in the Conditions editor"
     },
     "SEARCH_BY_EXISTING": {
       "SOURCE_TYPE": "Source Type:",
@@ -804,7 +849,7 @@
       "MANA_COST_PCT": "% of base mana cost, added to flat value in manaCost field. For NPCs is base mana = their max mana.",
       "RUNE_COST_ID": "Rune costs for death knights. Link to entry in SpellRuneCost.dbc",
       "MECHANIC": "Used by spells granting bonuses/immunities against certain effect types (stun, charm...).",
-      "DEFENSE_TYPE": "Seems to be used to define what type of ?damage? the spell is doing",
+      "DEFENSE_TYPE": "Type of defense or damage the spell inflicts (e.g. Magic, Melee, Ranged).",
       "PREVENTION_TYPE": "Under which conditions the spell is prevented to be cast.",
       "DISPEL_TYPE": "For determining which spells are capable of dispelling this.",
       "SCHOOL_MASK": "School of a spell. Used for specific the Spell's element kind.",
@@ -825,7 +870,7 @@
       "CATEGORY_RECOVERY_TIME": "Cooldown applied by spell on all spells with the same Category. Link to entry in SpellCategory.dbc",
       "CASTING_TIME_INDEX": "Casting time of a spell. May differ with caster level. Links to SpellCastTimes.dbc",
       "DURATION_INDEX": "Duration of spell effects. Link to entry in SpellDuration.dbc",
-      "SPEED": "?Casting speed modifier? If <= 0.0 client skips HandleMissileEffects.",
+      "SPEED": "Missile speed of the spell. If <= 0.0 client skips HandleMissileEffects.",
       "SPELL_ICON_ID": "ID of icon used while spell is not active. Link to entry in SpellIcon.dbc",
       "ACTIVE_ICON_ID": "ID of icon used while spell is active. Used e.g. Stealth. Link to entry in SpellIcon.dbc",
       "STANCE_BAR_ORDER": "On which slot of the stance bar (e.g. Paladin Auras) the spell is displayed.",
@@ -843,8 +888,8 @@
       "SHAPESHIFT_EXCLUDE": "Shapeshifts/Stances in which the spell is not castable. 0 = No restriction",
       "FACING_CASTER_FLAGS": "If marked, forces the Caster to use the ability in front of the enemy.",
       "INTERRUPT_FLAGS_TOOLTIP": "Mask of cases which interrupt casting of a spell. 0 = None",
-      "AURA_INTERRUPT_FLAGS": "Mask of cases which interrupt casting of a spell. 0 = None",
-      "CHANNEL_INTERRUPT_FLAGS": "Mask of cases which interrupt casting of a spell. 0 = None",
+      "AURA_INTERRUPT_FLAGS": "Mask of cases which interrupt an active aura applied by the spell. 0 = None",
+      "CHANNEL_INTERRUPT_FLAGS": "Mask of cases which interrupt channeling of the spell. 0 = None",
       "ATTRIBUTES": "General miscellaneous flags. 0 = None"
     },
     "ITEMS": {
@@ -895,10 +940,10 @@
         "EFFECT_MECHANIC": "Mechanic of according spell effect. Used by spells granting bonuses/immunities against certain effect types (stun, charm...).",
         "EFFECT_AURA": "Type of aura (effect of effect) which according effect applies.",
         "EFFECT_AURA_PERIOD": "How often the effect ticks in ms.",
-        "SPELL_CLASS_MASK": "?Mask for spells which are affected (buffed, ...) by this spell?",
+        "SPELL_CLASS_MASK": "Mask for spells in the same class/family that are affected by this spell.",
         "IMPLICIT_TARGET_A": "Type of implicit target(s) of according effect.",
         "IMPLICIT_TARGET_B": "Type of implicit target(s) of according effect.",
-        "EFFECT_CHAIN_TARGETS": "?Used to create chaining visual effects (e.g. chain lightning)?",
+        "EFFECT_CHAIN_TARGETS": "Maximum number of targets for chaining effects (e.g. Chain Lightning).",
         "EFFECT_SPELL_CLASS_MASK_A": "Entry of fields 210-212 as hex value of the spell this spell is affecting. Used for effect #1",
         "EFFECT_SPELL_CLASS_MASK_B": "Entry of fields 210-212 as hex value of the spell this spell is affecting. Used for effect #2",
         "EFFECT_SPELL_CLASS_MASK_C": "Entry of fields 210-212 as hex value of the spell this spell is affecting. Used for effect #3"
@@ -913,6 +958,19 @@
       "SPELL_PRIORITY": "Unknown. Only used value is 50 for some spells.",
       "REQUIRED_AURA_VISION": "Unknown. Only 16 Spells use another value as 0. Could be used for visual effects."
     }
+  },
+  "CREATURE_IMMUNITIES": {
+    "EDITOR": "Creature Immunities Editor",
+    "GENERATE_COMMENT": "Generate Comment",
+    "ID_TOOLTIP": "Positive references come from spells confirming presence of an immunity. (Aura Id 147 SPELL_AURA_MECHANIC_IMMUNITY_MASK) Negative values are custom immunities.",
+    "SCHOOL_MASK_TOOLTIP": "Spell school immunity",
+    "DISPEL_TYPE_MASK_TOOLTIP": "Bitmask of the dispel types",
+    "MECHANICS_MASK_TOOLTIP": "Bitmask of mechanics the creature is immune to.",
+    "EFFECTS_TOOLTIP": "Comma-separated list of spell effect ids",
+    "AURAS_TOOLTIP": "Comma-separated list of aura ids",
+    "IMMUNE_AOE_TOOLTIP": "1 makes the creature immune to area-of-effect spells, 0 leaves it vulnerable.",
+    "IMMUNE_CHAIN_TOOLTIP": "1 makes the creature immune to chain spells such as Chain Lightning, 0 leaves it vulnerable.",
+    "COMMENT_TOOLTIP": "Free text. Generate Comment rebuilds it from the mask and CSV columns above; it can also be typed by hand."
   },
   "GAME_TELE": {
     "EDITOR": "Teleport Editor"
@@ -946,5 +1004,14 @@
     "SEARCH": "Search",
     "SEARCHING": "Searching...",
     "FOUND_GUIDS": "Found unused GUIDs:"
+  },
+  "MAP_VIEWER": {
+    "LOADING": "Loading map data…",
+    "NO_DATA": "No map data available",
+    "SHOW": "Show map",
+    "HIDE": "Hide map"
+  },
+  "MODEL_3D_VIEWER": {
+    "SHOW_ON_CHARACTER": "Show on character"
   }
 }

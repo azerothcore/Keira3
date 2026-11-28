@@ -1,13 +1,15 @@
 import { Component, provideZonelessChangeDetection, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { SpellDbc } from '@keira/shared/acore-world-model';
+import { FlagsSelectorBtnComponent } from '@keira/shared/selectors';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModelForm } from '@keira/shared/utils';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ModalDirective } from 'ngx-bootstrap/modal';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { ToastrModule } from 'ngx-toastr';
 import { SpellHandlerService } from '../../spell-handler.service';
 
@@ -19,7 +21,7 @@ describe('SpellDbcFlagsComponent', () => {
 
   @Component({
     template: '<keira-spell-dbc-flags [formGroup]="form" />',
-    imports: [RouterTestingModule, TranslateTestingModule, SpellDbcFlagsComponent],
+    imports: [TranslateTestingModule, SpellDbcFlagsComponent],
   })
   class TestHostComponent {
     readonly child = viewChild.required(SpellDbcFlagsComponent);
@@ -29,15 +31,14 @@ describe('SpellDbcFlagsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
-        ModalModule.forRoot(),
+        ModalDirective,
         ToastrModule.forRoot(),
-        TooltipModule.forRoot(),
-        RouterTestingModule,
+        TooltipDirective,
         TranslateTestingModule,
         TestHostComponent,
         SpellDbcFlagsComponent,
       ],
-      providers: [provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
     }).compileComponents();
   });
 
@@ -55,6 +56,8 @@ describe('SpellDbcFlagsComponent', () => {
     'AttributesEx7',
     'TargetCreatureType',
     'ShapeshiftMask',
+    'ShapeshiftExclude',
+    'FacingCasterFlags',
   ];
   const createMockVal = (field: string): number => field.length;
 
@@ -104,5 +107,16 @@ describe('SpellDbcFlagsComponent', () => {
     for (const field of fields) {
       expect(form.get(field)?.value).toEqual(createMockVal(field));
     }
+  });
+
+  it('should correctly configure flags selectors including ShapeshiftExclude', () => {
+    const { fixture, form } = setup();
+
+    const flagSelectors = fixture.debugElement.queryAll(By.directive(FlagsSelectorBtnComponent));
+    const shapeshiftExcludeSelector = flagSelectors.find(
+      (s) => (s.componentInstance.config()?.name ?? s.componentInstance.config?.name) === 'ShapeshiftExclude',
+    );
+    expect(shapeshiftExcludeSelector).toBeTruthy();
+    expect(shapeshiftExcludeSelector?.componentInstance.control).toBe(form.controls.ShapeshiftExclude);
   });
 });

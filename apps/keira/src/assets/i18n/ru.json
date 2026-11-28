@@ -39,7 +39,12 @@
   "CANCEL": "Отменить",
   "SELECTORS": {
     "ENABLED": "Включено",
-    "DISABLED": "Отключено"
+    "DISABLED": "Отключено",
+    "MONEY": {
+      "GOLD": "Золото",
+      "SILVER": "Серебро",
+      "COPPER": "Медь"
+    }
   },
   "CONNECTION_WINDOW": {
     "HOST": "Хост",
@@ -103,11 +108,13 @@
       "QUEST_TEMPLATE_ADDON": "Дополнение шаблона задания",
       "QUEST_TEMPLATE_LOCALE": "Локализация шаблона задания",
       "QUEST_OFFER_REWARD": "Награда за задание",
+      "QUEST_OFFER_REWARD_LOCALE": "Локализация награды за задание",
       "QUEST_REQUEST_ITEMS": "Запрос предметов задания",
       "CREATURE_QUESTSTARTER": "Существо-начинатель задания",
       "CREATURE_QUESTENDER": "Существо-завершатель задания",
       "GAMEOBJECT_QUESTSTARTER": "Объект-начинатель задания",
-      "GAMEOBJECT_QUESTENDER": "Объект-завершатель задания"
+      "GAMEOBJECT_QUESTENDER": "Объект-завершатель задания",
+      "QUEST_CHAIN": "Цепочка заданий"
     },
     "GAME_OBJECT": {
       "TITLE": "Игровые Объекты",
@@ -152,6 +159,7 @@
       "SELECT_PAGE_TEXT": "Выбрать текст страницы",
       "PAGE_TEXT": "Текст страницы",
       "ACORE_STRING_TEXT": "Строки Acore",
+      "ACORE_STRING_LOCALE": "Локализация строк Acore",
       "SELECT_ACORE_STRING_TEXT": "Выбрать строки Acore"
     },
     "GOSSIP": {
@@ -180,6 +188,11 @@
       "TITLE": "Телепортация",
       "SEARCH_GAME_TELE": "Поиск телепортации",
       "SELECT_GAME_TELE": "Редактор телепортации"
+    },
+    "CREATURE_IMMUNITIES": {
+      "TITLE": "Creature Immunities",
+      "SEARCH": "Search Creature Immunities",
+      "EDITOR": "Creature Immunities"
     },
     "TRAINER": {
       "TITLE": "Тренер",
@@ -213,7 +226,9 @@
     "TOOLTIP": "Оптимизированный SQL Редактор для выполнения пользовательских запросов",
     "EXECUTE": "Выполнить (F9)",
     "LEARN_SQL": "изучить язык SQL",
-    "AFFECTED_ROWS": "Затронутые строки:"
+    "AFFECTED_ROWS": "Затронутые строки:",
+    "HIDE_TRACE": "Скрыть трассировку",
+    "SHOW_TRACE": "Показать трассировку"
   },
   "CREATURE": {
     "TEMPLATE": {
@@ -250,7 +265,7 @@
       "RANGE_ATTACK_TIME": "Базовое время (в миллисекундах), определяющее паузу между дальними атаками существа.",
       "SCRIPT_NAME": "Переопределяет AIName. Имя C++ скрипта, который использует это существо, если есть.",
       "GOSSIP_MENU_ID": "Ссылка на gossip_menu.entry",
-      "MOVEMENT_ID": "Похоже, это поле передаётся клиенту напрямую, информация о нём отсутствует",
+      "MOVEMENT_ID": "Ссылка на CreatureMovementInfo.dbc.",
       "HOVER_HEIGHT": "Расстояние над землёй, на которой существо будет парить, если у него включён флаг MOVEMENTFLAG_DISABLE_GRAVITY",
       "SCALE": "Множитель размера (насколько большой выглядит модель существа). Если 0, используется стандартный размер модели из DBC.",
       "DAMAGE_MODIFIER": "Множитель урона, влияет на mindmg и maxdmg. Увеличивает урон автоатаки и урон от заклинаний/способностей, наносящих урон на основе ОРУЖИЯ.",
@@ -263,7 +278,8 @@
       "ITEMID1": "Номер предмета экипировки в правой руке из Item.dbc.",
       "ITEMID2": "Номер предмета экипировки в левой руке из Item.dbc.",
       "ITEMID3": "Номер предмета экипировки в слоте дальнего боя из Item.dbc.",
-      "FACTION": "При указании ID фракции существа используется левый столбец 'ID' в селекторе, подробнее смотрите 'faction' в вики."
+      "FACTION": "При указании ID фракции существа используется левый столбец 'ID' в селекторе, подробнее смотрите 'faction' в вики.",
+      "IMMUNITIES": "Entry here refers to the ID in creature_immunities"
     },
     "TEMPLATE_ADDON": {
       "ENTRY": "Ссылка на creature_template.entry",
@@ -321,7 +337,10 @@
       "EMOTE": "Эмоция, которую существо воспроизводит при выполнении текста. Значение для этого поля можно получить из emote.dbc",
       "DURATION": "Время в мс для отображения текста. 0 — значение по умолчанию, вычисляется ядром.",
       "SOUND": "Звуковая запись, которую существо воспроизводит одновременно с текстом. Звуки находятся в SoundEntries.dbc.",
-      "BROADCAST_TEXT_ID": "ID соответствующего текста из broadcast_text"
+      "BROADCAST_TEXT_ID": "ID соответствующего текста из broadcast_text",
+      "SEARCH_BROADCAST_TEXT": "Поиск по MaleText или FemaleText",
+      "COPY_TO_ROW": "Скопировать в выбранную строку",
+      "MATCHED_ROW": "Строка, найденная по вашему запросу"
     }
   },
   "QUEST": {
@@ -376,6 +395,7 @@
       "ALLOWABLE_CLASSES": "Используйте 0, чтобы разрешить все классы",
       "SOURCE_SPELL_ID": "ID заклинания, применяемого к игроку при начале задания.",
       "EXCLUSIVE_GROUP": "Если > 0: группа заданий, из которых можно выполнить только одно; если < 0: группа заданий, которые все должны быть выполнены для начала следующего",
+      "BREADCRUMB_FOR_QUEST_ID": "Это задание является необязательным «указателем», направляющим игрока к указанному заданию. Такие указатели могут образовывать цепочку, но не должны замыкаться в петлю и не должны одновременно задавать NextQuestID или ExclusiveGroup.",
       "PROVIDED_ITEM_COUNT": "Количество предметов, выдаваемых игроку (добавляемых в инвентарь) при принятии задания.",
       "REQ_SKILL_ID": "Навык, необходимый для принятия задания. Используйте 0, если навык не требуется.",
       "REQ_SKILL_POINTS": "Количество очков навыка, необходимое для принятия задания.",
@@ -392,6 +412,21 @@
       "COMPLETION_TEXT": "Текст диалога при сдаче задания с доставкой предметов.",
       "EMOTE_ON_COMPLETE": "Воспроизводится NPC при выполнении всех целей задания.",
       "EMOTE_ON_INCOMPLETE": "Воспроизводится NPC, если цели задания не выполнены."
+    },
+    "CHAIN": {
+      "TITLE": "Цепочка заданий",
+      "STANDALONE": "Это задание не связано с другими заданиями.",
+      "TRUNCATED": "Эта цепочка слишком велика для полного отображения; показана только часть.",
+      "LEGEND_CHAIN": "Сначала нужно выполнить",
+      "LEGEND_ENABLED_BY": "Должно быть доступно (открывает)",
+      "LEGEND_BREADCRUMB": "Указующее задание",
+      "LEGEND_CONDITION": "Требуется по условию",
+      "LEGEND_CONDITION_ANY": "Альтернатива условия (любая из них)",
+      "LEGEND_MISSING": "Отсутствует в quest_template",
+      "LEGEND_CONDITIONS": "Есть условия доступности (нажмите, чтобы открыть)",
+      "BAND_ANY": "Одно из этих ({{group}})",
+      "BAND_ALL": "Все эти ({{group}})",
+      "CONDITIONS_TOOLTIP": "Условий доступности: {{count}} — нажмите, чтобы открыть их в редакторе условий"
     }
   },
   "GAMEOBJECT": {
@@ -545,7 +580,12 @@
     "GROUP_ID": "Набор определений добычи, подробнее в вики",
     "MIN_COUNT": "Минимальное количество копий предмета за один лут. Для ссылок игнорируется.",
     "MAX_COUNT": "Максимальное количество копий предмета за один лут. Для ссылок это ТОЧНОЕ значение.",
-    "COMMENT": "Комментарий, игнорируемый ядром"
+    "COMMENT": "Комментарий, игнорируемый ядром",
+    "OPEN_REFERENCE": "Открыть в редакторе Reference Loot"
+  },
+  "LOOT_TEMPLATE": {
+    "SET_FIELD": "Необходимо установить поле <strong>`{{ LOOT_FIELD }}`</strong> в <strong>{{ ENTITY_TABLE }}</strong>, чтобы включить эту функцию.",
+    "SET_FIELD_GO": "Необходимо установить поля <strong>`Data1` (lootid)</strong> и <strong>`type` (3 или 25)</strong> в <strong>{{ ENTITY_TABLE }}</strong>, чтобы включить эту функцию."
   },
   "OTHER_TEXTS": {
     "BROADCAST_TEXT": {
@@ -595,7 +635,9 @@
       "SOURCE_ENTRY": "Запись источника:",
       "CREATE_NEW": "Создать новый",
       "PLACEHOLDER_SOURCE_GROUP": "ГруппаИсточника",
-      "PLACEHOLDER_ENTRY": "ЗаписьИсточника"
+      "PLACEHOLDER_ENTRY": "ЗаписьИсточника",
+      "SOURCE_ID": "Id источника:",
+      "PLACEHOLDER_SOURCE_ID": "IdИсточника"
     },
     "EDITOR": {
       "CONDITIONS_SOURCE": "Источник условия",
@@ -766,7 +808,10 @@
       "CHANCE": "Вероятность наступления события в процентах от 0 до 100. Пример: если вы хотите, чтобы событие происходило примерно в половине случаев, установите 50.",
       "TIMED_ACTIONLISTS": "Все smart_scripts с source_type = 9 и entryorguid между CreatureID * 100 и CreatureID * 100 + 100",
       "GENERATE_COMMENT": "Сгенерировать комментарий",
-      "GENERATE_COMMENTS_ALL": "Сгенерировать комментарии (все)"
+      "GENERATE_COMMENTS_ALL": "Сгенерировать комментарии (все)",
+      "CONDITIONS_TOOLTIP": "К этому событию привязано условий: {{count}} — нажмите, чтобы открыть их в редакторе условий",
+      "ADD_NEW_CONDITION": "Добавить условие",
+      "CONDITIONS_ADD_TOOLTIP": "Создать условие для выбранного события в редакторе условий"
     },
     "SEARCH_BY_EXISTING": {
       "SOURCE_TYPE": "Тип источника:",
@@ -914,6 +959,19 @@
       "REQUIRED_AURA_VISION": "Неизвестно. Только 16 заклинаний используют значение, отличное от 0. Возможно, для визуальных эффектов."
     }
   },
+  "CREATURE_IMMUNITIES": {
+    "EDITOR": "Creature Immunities Editor",
+    "GENERATE_COMMENT": "Generate Comment",
+    "ID_TOOLTIP": "Positive references come from spells confirming presence of an immunity. (Aura Id 147 SPELL_AURA_MECHANIC_IMMUNITY_MASK) Negative values are custom immunities.",
+    "SCHOOL_MASK_TOOLTIP": "Spell school immunity",
+    "DISPEL_TYPE_MASK_TOOLTIP": "Bitmask of the dispel types",
+    "MECHANICS_MASK_TOOLTIP": "Bitmask of mechanics the creature is immune to.",
+    "EFFECTS_TOOLTIP": "Comma-separated list of spell effect ids",
+    "AURAS_TOOLTIP": "Comma-separated list of aura ids",
+    "IMMUNE_AOE_TOOLTIP": "1 makes the creature immune to area-of-effect spells, 0 leaves it vulnerable.",
+    "IMMUNE_CHAIN_TOOLTIP": "1 makes the creature immune to chain spells such as Chain Lightning, 0 leaves it vulnerable.",
+    "COMMENT_TOOLTIP": "Free text. Generate Comment rebuilds it from the mask and CSV columns above; it can also be typed by hand."
+  },
   "GAME_TELE": {
     "EDITOR": "Редактор телепортации"
   },
@@ -946,5 +1004,14 @@
     "SEARCH": "Поиск",
     "SEARCHING": "Поиск...",
     "FOUND_GUIDS": "Найденные неиспользуемые GUID:"
+  },
+  "MAP_VIEWER": {
+    "LOADING": "Загрузка данных карты…",
+    "NO_DATA": "Данные карты недоступны",
+    "SHOW": "Показать карту",
+    "HIDE": "Скрыть карту"
+  },
+  "MODEL_3D_VIEWER": {
+    "SHOW_ON_CHARACTER": "Показать на персонаже"
   }
 }

@@ -1,16 +1,16 @@
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { RouterTestingModule } from '@angular/router/testing';
 import { ITEM_SUBCLASS, ItemTemplate, Lock } from '@keira/shared/acore-world-model';
 import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config';
 import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 import { Model3DViewerService } from '@keira/shared/model-3d-viewer';
 import { EditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { tickAsync } from 'ngx-page-object-model';
 import { ToastrModule } from 'ngx-toastr';
 import { lastValueFrom, of, throwError } from 'rxjs';
@@ -59,8 +59,9 @@ describe('ItemTemplate integration tests', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [ToastrModule.forRoot(), ModalModule.forRoot(), ItemTemplateComponent, RouterTestingModule, TranslateTestingModule],
+      imports: [ToastrModule.forRoot(), ModalDirective, ItemTemplateComponent, TranslateTestingModule],
       providers: [
+        provideRouter([]),
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: KEIRA_APP_CONFIG_TOKEN, useValue: KEIRA_MOCK_CONFIG },
@@ -280,6 +281,19 @@ describe('ItemTemplate integration tests', () => {
       page.expectErrorToastVisible();
     });
 
+    it('changing a value via the gold, silver and copper boxes should correctly work', async () => {
+      const { page } = setup(false);
+      await tickAsync();
+      const box = (coin: string) => page.query<HTMLInputElement>(`#BuyPrice input.money-${coin}`);
+
+      page.setInputValue(box('gold'), 21);
+      page.setInputValue(box('silver'), 59);
+      page.setInputValue(box('copper'), 37);
+      await page.whenReady();
+
+      page.expectDiffQueryToContain('UPDATE `item_template` SET `BuyPrice` = 215937 WHERE (`entry` = 1234);');
+    });
+
     it('changing a value via FlagsSelector should correctly work', async () => {
       const { page } = setup(false);
       await tickAsync();
@@ -479,7 +493,6 @@ describe('ItemTemplate integration tests', () => {
         { field: 'Quality', column: 'Quality', row: 1 },
         { field: 'InventoryType', column: 'InventoryType', row: 1 },
         { field: 'Material', column: 'Material', row: 2 },
-        { field: 'TotemCategory', column: 'TotemCategory', row: 1 },
         { field: 'FoodType', column: 'FoodType', row: 1 },
         { field: 'bonding', column: 'bonding', row: 1 },
         { field: 'RequiredReputationRank', column: 'RequiredReputationRank', row: 1 },

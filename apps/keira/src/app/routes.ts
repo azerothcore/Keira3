@@ -67,8 +67,10 @@ import {
   CreatureQueststarterComponent,
   GameobjectQuestenderComponent,
   GameobjectQueststarterComponent,
+  QuestChainComponent,
   QuestHandlerService,
   QuestOfferRewardComponent,
+  QuestOfferRewardLocaleComponent,
   QuestRequestItemsComponent,
   QuestTemplateAddonComponent,
   QuestTemplateLocaleComponent,
@@ -91,9 +93,15 @@ import {
   SelectPageTextComponent,
   AcoreStringComponent,
   AcoreStringHandlerService,
+  AcoreStringLocaleComponent,
   SelectAcoreStringComponent,
 } from '@keira/features/texts';
 import { GameTeleComponent, GameTeleHandlerService, SelectGameTeleComponent } from '@keira/features/game-tele';
+import {
+  CreatureImmunitiesComponent,
+  CreatureImmunitiesHandlerService,
+  SelectCreatureImmunitiesComponent,
+} from '@keira/features/creature-immunities';
 import { SelectTrainerComponent, TrainerComponent, TrainerHandlerService, TrainerSpellComponent } from '@keira/features/trainer';
 import { UnusedGuidSearchComponent } from '@keira/features/unused-guid-search';
 
@@ -239,6 +247,11 @@ export const KEIRA_ROUTES: Routes = [
         canActivate: [QuestHandlerService],
       },
       {
+        path: 'quest-offer-reward-locale',
+        component: QuestOfferRewardLocaleComponent,
+        canActivate: [QuestHandlerService],
+      },
+      {
         path: 'quest-request-items',
         component: QuestRequestItemsComponent,
         canActivate: [QuestHandlerService],
@@ -261,6 +274,11 @@ export const KEIRA_ROUTES: Routes = [
       {
         path: 'gameobject-questender',
         component: GameobjectQuestenderComponent,
+        canActivate: [QuestHandlerService],
+      },
+      {
+        path: 'quest-chain',
+        component: QuestChainComponent,
         canActivate: [QuestHandlerService],
       },
     ],
@@ -425,6 +443,11 @@ export const KEIRA_ROUTES: Routes = [
         canActivate: [AcoreStringHandlerService],
       },
       {
+        path: 'acore-string-locale',
+        component: AcoreStringLocaleComponent,
+        canActivate: [AcoreStringHandlerService],
+      },
+      {
         path: 'select-acore-string',
         component: SelectAcoreStringComponent,
       },
@@ -505,6 +528,20 @@ export const KEIRA_ROUTES: Routes = [
         path: 'tele',
         component: GameTeleComponent,
         canActivate: [GameTeleHandlerService],
+      },
+    ],
+  },
+  {
+    path: 'creature-immunities',
+    children: [
+      {
+        path: 'select',
+        component: SelectCreatureImmunitiesComponent,
+      },
+      {
+        path: 'creature-immunities',
+        component: CreatureImmunitiesComponent,
+        canActivate: [CreatureImmunitiesHandlerService],
       },
     ],
   },

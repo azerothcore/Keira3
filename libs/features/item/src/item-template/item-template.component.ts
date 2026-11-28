@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
@@ -36,14 +36,15 @@ import {
   ItemLimitCategorySelectorBtnComponent,
   LanguageSelectorBtnComponent,
   MapSelectorBtnComponent,
+  MoneyInputComponent,
   QuestSelectorBtnComponent,
   SingleValueSelectorBtnComponent,
   SkillSelectorBtnComponent,
   SpellSelectorBtnComponent,
 } from '@keira/shared/selectors';
 import { compareObjFn } from '@keira/shared/utils';
-import { TranslateModule } from '@ngx-translate/core';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { ItemHandlerService } from '../item-handler.service';
 import { SPELL_TRIGGERS } from './item-constants';
@@ -51,17 +52,17 @@ import { ItemPreviewService } from './item-preview.service';
 import { ItemTemplateService } from './item-template.service';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-item-template',
   templateUrl: './item-template.component.html',
   styleUrls: ['./item-template.component.scss'],
   imports: [
     TopBarComponent,
-    TranslateModule,
+    TranslateDirective,
+    TranslatePipe,
     QueryOutputComponent,
     FormsModule,
     ReactiveFormsModule,
-    TooltipModule,
+    TooltipDirective,
     SingleValueSelectorBtnComponent,
     QuestSelectorBtnComponent,
     FlagsSelectorBtnComponent,
@@ -74,6 +75,7 @@ import { ItemTemplateService } from './item-template.service';
     AreaSelectorBtnComponent,
     HolidaySelectorBtnComponent,
     ItemEnchantmentSelectorBtnComponent,
+    MoneyInputComponent,
     IconComponent,
     Model3DViewerComponent,
   ],

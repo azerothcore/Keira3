@@ -2,12 +2,12 @@ import { Component, provideZonelessChangeDetection, viewChild } from '@angular/c
 import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { SpellDbc } from '@keira/shared/acore-world-model';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModelForm } from '@keira/shared/utils';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ModalDirective } from 'ngx-bootstrap/modal';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { ToastrModule } from 'ngx-toastr';
 import { SpellHandlerService } from '../../spell-handler.service';
 
@@ -19,7 +19,7 @@ describe('SpellDbcItemsComponent', () => {
 
   @Component({
     template: '<keira-spell-dbc-items [formGroup]="form" />',
-    imports: [RouterTestingModule, TranslateTestingModule, SpellDbcItemsComponent],
+    imports: [TranslateTestingModule, SpellDbcItemsComponent],
   })
   class TestHostComponent {
     readonly child = viewChild.required(SpellDbcItemsComponent);
@@ -29,6 +29,8 @@ describe('SpellDbcItemsComponent', () => {
   const fields: string[] = [
     'Totem_1',
     'Totem_2',
+    'RequiredTotemCategoryID_1',
+    'RequiredTotemCategoryID_2',
     'EquippedItemClass',
     'EquippedItemSubclass',
     'EquippedItemInvTypes',
@@ -54,15 +56,14 @@ describe('SpellDbcItemsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
-        ModalModule.forRoot(),
+        ModalDirective,
         ToastrModule.forRoot(),
-        TooltipModule.forRoot(),
-        RouterTestingModule,
+        TooltipDirective,
         TranslateTestingModule,
         TestHostComponent,
         SpellDbcItemsComponent,
       ],
-      providers: [provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
     }).compileComponents();
   });
 

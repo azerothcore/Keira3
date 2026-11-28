@@ -46,6 +46,9 @@ describe('SaiCommentGeneratorService', () => {
     const mockItemNameById = 'mockItemNameById';
     const mockQuestTitleByCriteria = 'mockQuestTitleByCriteria';
     const mockGetSpellNameById = 'mockGetSpellNameById';
+    const commentedPathId = 1240;
+    const emptyCommentPathId = 1250;
+    const mockWaypointPathComment = 'Test Creature Path';
 
     beforeEach(() => {
       const queryService = TestBed.inject(MysqlQueryService);
@@ -55,6 +58,11 @@ describe('SaiCommentGeneratorService', () => {
       vi.spyOn(queryService, 'getGameObjectNameByGuid').mockImplementation((i) => lastValueFrom(of(mockGameobjectNameByGuid + i)));
       vi.spyOn(queryService, 'getQuestTitleById').mockImplementation((i) => lastValueFrom(of(mockQuestTitleById + i)));
       vi.spyOn(queryService, 'getItemNameById').mockImplementation((i) => lastValueFrom(of(mockItemNameById + i)));
+      vi.spyOn(queryService, 'getWaypointPathCommentById').mockImplementation((i) =>
+        lastValueFrom(
+          of(Number(i) === commentedPathId ? mockWaypointPathComment : Number(i) === emptyCommentPathId ? '' : (null as unknown as string)),
+        ),
+      );
       vi.spyOn(queryService, 'getQuestTitleByCriteria').mockImplementation((i) => lastValueFrom(of(mockQuestTitleByCriteria + i)));
 
       const sqliteQueryService = TestBed.inject(SqliteQueryService);
@@ -229,7 +237,41 @@ describe('SaiCommentGeneratorService', () => {
           action_param5: 5,
           action_param6: 6,
         },
-        expected: `MockEntity - In Combat - Play Random Emote (1, 2, 3, 4, 5, 6)`,
+        expected:
+          'MockEntity - In Combat - Play Random Emote (1 (ONESHOT_TALK), 2 (ONESHOT_BOW), 3 (ONESHOT_WAVE), 4 (ONESHOT_CHEER), 5 (ONESHOT_EXCLAMATION), 6 (ONESHOT_QUESTION))',
+      },
+      {
+        name: 'SAI_ACTIONS.RANDOM_EMOTE skips unset params 3,4,5,6 and keeps unknown emote ids as numbers',
+        input: {
+          action_type: SAI_ACTIONS.RANDOM_EMOTE,
+          action_param1: 10,
+          action_param2: 99999,
+        },
+        expected: `MockEntity - In Combat - Play Random Emote (10 (STATE_DANCE), 99999)`,
+      },
+      {
+        name: 'SAI_ACTIONS.PLAY_EMOTE check emote name',
+        input: {
+          action_type: SAI_ACTIONS.PLAY_EMOTE,
+          action_param1: 13,
+        },
+        expected: `MockEntity - In Combat - Play Emote 13 (STATE_SIT)`,
+      },
+      {
+        name: 'SAI_ACTIONS.PLAY_EMOTE unknown emote id',
+        input: {
+          action_type: SAI_ACTIONS.PLAY_EMOTE,
+          action_param1: 99999,
+        },
+        expected: `MockEntity - In Combat - Play Emote 99999`,
+      },
+      {
+        name: 'SAI_ACTIONS.SET_EMOTE_STATE check emote name',
+        input: {
+          action_type: SAI_ACTIONS.SET_EMOTE_STATE,
+          action_param1: 12,
+        },
+        expected: `MockEntity - In Combat - Set Emote State 12 (STATE_SLEEP)`,
       },
       {
         name: 'SAI_ACTIONS.RANDOM_PHASE check action params 1,2,3,4,5,6',
@@ -986,7 +1028,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.CREATURE_RANGE,
           target_param1: UNIT_FLAGS.SERVER_CONTROLLED,
         },
-        expected: `MockEntity - In Combat - Move To Closest Creature 'mockCreatureNameById1'`,
+        expected: `MockEntity - In Combat - Move To Creature in Range 'mockCreatureNameById1'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.CREATURE_DISTANCE)`,
@@ -995,7 +1037,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.CREATURE_DISTANCE,
           target_param1: 0,
         },
-        expected: `MockEntity - In Combat - Move To Closest Creature 'mockCreatureNameById0'`,
+        expected: `MockEntity - In Combat - Move To Creature in Distance 'mockCreatureNameById0'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.CLOSEST_CREATURE)`,
@@ -1031,7 +1073,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.GAMEOBJECT_RANGE,
           target_param1: 0,
         },
-        expected: `MockEntity - In Combat - Move To Closest Gameobject 'mockGameobjectNameById0'`,
+        expected: `MockEntity - In Combat - Move To Gameobject in Range 'mockGameobjectNameById0'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.GAMEOBJECT_DISTANCE)`,
@@ -1040,7 +1082,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.GAMEOBJECT_DISTANCE,
           target_param1: 0,
         },
-        expected: `MockEntity - In Combat - Move To Closest Gameobject 'mockGameobjectNameById0'`,
+        expected: `MockEntity - In Combat - Move To Gameobject in Distance 'mockGameobjectNameById0'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.CLOSEST_GAMEOBJECT)`,
@@ -1814,6 +1856,105 @@ describe('SaiCommentGeneratorService', () => {
         expected: `MockEntity - On Point Any of Path Any Reached - No Action Type`,
       },
       {
+        name: `SAI_EVENTS.ESCORT_START with a path comment`,
+        input: {
+          event_type: SAI_EVENTS.ESCORT_START,
+          event_param2: commentedPathId,
+        },
+        expected: `MockEntity - On Path 'Test Creature Path' Started - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.ESCORT_REACHED with a path comment`,
+        input: {
+          event_type: SAI_EVENTS.ESCORT_REACHED,
+          event_param1: 4,
+          event_param2: commentedPathId,
+        },
+        expected: `MockEntity - On Point 4 of Path 'Test Creature Path' Reached - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.ESCORT_REACHED with an empty path comment`,
+        input: {
+          event_type: SAI_EVENTS.ESCORT_REACHED,
+          event_param1: 4,
+          event_param2: emptyCommentPathId,
+        },
+        expected: `MockEntity - On Point 4 of Path 1250 Reached - No Action Type`,
+      },
+      ...[
+        { event_type: SAI_EVENTS.ESCORT_PAUSED, comment: 'Paused' },
+        { event_type: SAI_EVENTS.ESCORT_RESUMED, comment: 'Resumed' },
+        { event_type: SAI_EVENTS.ESCORT_STOPPED, comment: 'Stopped' },
+        { event_type: SAI_EVENTS.ESCORT_ENDED, comment: 'Finished' },
+      ].flatMap(({ event_type, comment }) => [
+        {
+          name: `SAI_EVENTS.ESCORT ${comment} with a path comment`,
+          input: { event_type, event_param2: commentedPathId },
+          expected: `MockEntity - On Path 'Test Creature Path' ${comment} - No Action Type`,
+        },
+        {
+          name: `SAI_EVENTS.ESCORT ${comment} without a path comment`,
+          input: { event_type, event_param2: 124 },
+          expected: `MockEntity - On Path 124 ${comment} - No Action Type`,
+        },
+        {
+          name: `SAI_EVENTS.ESCORT ${comment} on any path`,
+          input: { event_type },
+          expected: `MockEntity - On Path Any ${comment} - No Action Type`,
+        },
+      ]),
+      {
+        name: `SAI_EVENTS.WAYPOINT_REACHED keeps the path id`,
+        input: {
+          event_type: SAI_EVENTS.WAYPOINT_REACHED,
+          event_param1: 4,
+          event_param2: commentedPathId,
+        },
+        expected: `MockEntity - On Point 4 of Path 1240 Reached - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.WAYPOINT_REACHED on any path`,
+        input: {
+          event_type: SAI_EVENTS.WAYPOINT_REACHED,
+        },
+        expected: `MockEntity - On Point Any of Path Any Reached - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.MOVEMENTINFORM`,
+        input: {
+          event_type: SAI_EVENTS.MOVEMENTINFORM,
+          event_param1: 8,
+          event_param2: 10,
+        },
+        expected: `MockEntity - On Point 10 Reached (Point Movement) - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.MOVEMENTINFORM with path`,
+        input: {
+          event_type: SAI_EVENTS.MOVEMENTINFORM,
+          event_param1: 2,
+          event_param2: 5,
+          event_param3: 2840610,
+        },
+        expected: `MockEntity - On Point 5 of Path 2840610 Reached (Waypoint Movement) - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.MOVEMENTINFORM any`,
+        input: {
+          event_type: SAI_EVENTS.MOVEMENTINFORM,
+        },
+        expected: `MockEntity - On Point Any Reached (Any Movement) - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.MOVEMENTINFORM unknown motion type`,
+        input: {
+          event_type: SAI_EVENTS.MOVEMENTINFORM,
+          event_param1: 99,
+          event_param2: 1,
+        },
+        expected: `MockEntity - On Point 1 Reached (Type 99 Movement) - No Action Type`,
+      },
+      {
         name: `SAI_EVENTS.VICTIM_CASTING, SAI_ACTIONS.INTERRUPT_SPELL`,
         input: {
           event_type: SAI_EVENTS.VICTIM_CASTING,
@@ -1870,6 +2011,22 @@ describe('SaiCommentGeneratorService', () => {
           action_param3: 123,
         },
         expected: `MockEntity - In Combat - Start [Unknown Value] Path 0`,
+      },
+      {
+        name: `SAI_ACTIONS.ESCORT_START with a path comment`,
+        input: {
+          action_type: SAI_ACTIONS.ESCORT_START,
+          action_param2: commentedPathId,
+        },
+        expected: `MockEntity - In Combat - Start Waypoint Path 'Test Creature Path'`,
+      },
+      {
+        name: `SAI_ACTIONS.ESCORT_START without a path comment`,
+        input: {
+          action_type: SAI_ACTIONS.ESCORT_START,
+          action_param2: 124,
+        },
+        expected: `MockEntity - In Combat - Start Waypoint Path 124`,
       },
       {
         name: `SAI_ACTIONS.SET_MOVEMENT_SPEED`,
@@ -1978,6 +2135,15 @@ describe('SaiCommentGeneratorService', () => {
           target_param1: 0,
         },
         expected: `MockEntity - In Combat - Move To Formation`,
+      },
+      {
+        name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.SHARED_OWNER_ENTITIES)`,
+        input: {
+          action_type: SAI_ACTIONS.MOVE_TO_POS,
+          target_type: SAI_TARGETS.SHARED_OWNER_ENTITIES,
+          target_param1: 0,
+        },
+        expected: `MockEntity - In Combat - Move To Shared Owner Entities`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (unsupported target type)`,
