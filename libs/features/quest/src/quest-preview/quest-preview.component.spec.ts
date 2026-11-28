@@ -8,6 +8,7 @@ import { QuestOfferReward, QuestRequestItems, QuestTemplate, QuestTemplateAddon 
 import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config';
 import { Class } from '@keira/shared/constants';
 import { MysqlQueryService, SqliteQueryService } from '@keira/shared/db-layer';
+import { MapPoint, MapViewerService } from '@keira/shared/map-viewer';
 import { Model3DViewerService } from '@keira/shared/model-3d-viewer';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ToastrModule } from 'ngx-toastr';
@@ -43,6 +44,15 @@ class QuestPreviewComponentPage extends PageObject<QuestPreviewComponent> {
   }
   get rewardXP(): HTMLParagraphElement {
     return this.query<HTMLParagraphElement>('#rewardXP');
+  }
+  get xpPlayerLevelSlider(): HTMLInputElement {
+    return this.query<HTMLInputElement>('#xp-player-level-input');
+  }
+  get xpPlayerLevelValue(): HTMLSpanElement {
+    return this.query<HTMLSpanElement>('#xp-player-level-value');
+  }
+  get xpPlayerLevel(): HTMLDivElement | null {
+    return this.query<HTMLDivElement>('#xp-player-level', false);
   }
   get rewardTalents(): HTMLParagraphElement {
     return this.query<HTMLParagraphElement>('#rewardTalents');
@@ -315,19 +325,91 @@ describe('QuestPreviewComponent', () => {
     page.removeNativeElement();
   });
 
-  it('should show rewardXP', async () => {
-    const { fixture, service, page } = setup();
-    const questTemplate = createMockObject({ RewardXPDifficulty: 2, QuestLevel: 10 }, QuestTemplate);
-    vi.spyOn(service, 'rewardXP$', 'get').mockReturnValue(Promise.resolve('200'));
-    vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+  describe('reward XP', () => {
+    function setupRewardXP(partial: Partial<QuestTemplate>) {
+      const helpers = setup();
+      const questTemplate = createMockObject({ RewardXPDifficulty: 5, QuestLevel: 15, MinLevel: 10, ...partial }, QuestTemplate);
+      const questTemplateSpy = vi.spyOn(helpers.service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(helpers.sqliteQueryService, 'getRewardXP').mockReturnValue(Promise.resolve('1350'));
+      return { ...helpers, questTemplate, questTemplateSpy };
+    }
 
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    it('should show the XP at the quest level when the slider was not moved', async () => {
+      const { page } = setupRewardXP({});
 
-    expect(page.rewardXP.innerText).toContain('200');
+      await page.whenStable();
 
-    fixture.debugElement.nativeElement.remove();
+      expect(page.xpPlayerLevelSlider.value).toBe('15');
+      expect(page.xpPlayerLevelValue.innerText).toBe('15 / 80');
+      expect(page.rewardXP.innerText).toContain('1350 experience');
+      page.removeNativeElement();
+    });
+
+    it('should show the XP at the level chosen with the slider', async () => {
+      const { page } = setupRewardXP({});
+      await page.whenStable();
+
+      page.setInputValue(page.xpPlayerLevelSlider, 21);
+
+      await vi.waitFor(() => expect(page.rewardXP.innerText).toContain('1100 experience'));
+      expect(page.xpPlayerLevelValue.innerText).toBe('21 / 80');
+      page.removeNativeElement();
+    });
+
+    it('should move the slider with the quest level while it was not moved', async () => {
+      const { page, questTemplateSpy, valueChangesSubject } = setupRewardXP({});
+      await page.whenStable();
+
+      questTemplateSpy.mockReturnValue(createMockObject({ RewardXPDifficulty: 5, QuestLevel: 20 }, QuestTemplate));
+      valueChangesSubject.next();
+      await page.whenStable();
+
+      expect(page.xpPlayerLevelSlider.value).toBe('20');
+      expect(page.xpPlayerLevelValue.innerText).toBe('20 / 80');
+      page.removeNativeElement();
+    });
+
+    it('should keep the chosen level and update the XP when the quest changes', async () => {
+      const { page, questTemplateSpy, valueChangesSubject, sqliteQueryService } = setupRewardXP({});
+      await page.whenStable();
+      page.setInputValue(page.xpPlayerLevelSlider, 21);
+      await page.whenStable();
+
+      questTemplateSpy.mockReturnValue(createMockObject({ RewardXPDifficulty: 6, QuestLevel: 20 }, QuestTemplate));
+      vi.mocked(sqliteQueryService.getRewardXP).mockReturnValue(Promise.resolve('2000'));
+      valueChangesSubject.next();
+
+      await vi.waitFor(() => expect(page.rewardXP.innerText).toContain('2000 experience'));
+      expect(page.xpPlayerLevelValue.innerText).toBe('21 / 80');
+      page.removeNativeElement();
+    });
+
+    it('should ignore a late XP answer for a level the slider already left', async () => {
+      const { page, service } = setupRewardXP({});
+      await page.whenStable();
+      let resolveSlowAnswer: (xp: number) => void = () => undefined;
+      vi.spyOn(service, 'getRewardXP')
+        .mockReturnValueOnce(new Promise((resolve) => (resolveSlowAnswer = resolve)))
+        .mockReturnValueOnce(Promise.resolve(900));
+
+      page.setInputValue(page.xpPlayerLevelSlider, 30);
+      page.setInputValue(page.xpPlayerLevelSlider, 22);
+      await vi.waitFor(() => expect(page.rewardXP.innerText).toContain('900 experience'));
+      resolveSlowAnswer(140);
+      await page.whenStable();
+
+      expect(page.rewardXP.innerText).toContain('900 experience');
+      page.removeNativeElement();
+    });
+
+    it('should not show the slider when the quest gives no XP', async () => {
+      const { page } = setupRewardXP({ RewardXPDifficulty: 0, RewardTalents: 1 });
+
+      await page.whenStable();
+
+      expect(page.xpPlayerLevel).toBeNull();
+      page.removeNativeElement();
+    });
   });
 
   it('should show RewardTalents', () => {
@@ -632,6 +714,61 @@ describe('QuestPreviewComponent', () => {
       expect(page.rewardChoiceItems.innerText).toContain('You will be able to choose one of these rewards');
       expect(page.rewardChoiceItems.innerText).toContain('Mock Item');
 
+      page.removeNativeElement();
+    });
+  });
+
+  describe('objective location maps', () => {
+    const point: MapPoint = { mapId: 1, x: 10, y: 20, orientation: 0, name: 'Mock NPC', icon: 'map/pin-yellow.png' };
+    const noMapData = { startEnd: [], objectives: [], items: [] };
+    const npcObjectiveMapData = { startEnd: [], objectives: [{ index: 1, points: [point] }], items: [] };
+
+    function setupObjectives() {
+      const result = setup();
+      const { service, mysqlQueryService } = result;
+      const questTemplate = createMockObject({ RequiredNpcOrGo1: 100, RequiredNpcOrGo2: -200 }, QuestTemplate);
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      // the query service caches these promises, and the template's async pipes rely on getting the same instance back
+      vi.spyOn(mysqlQueryService, 'getCreatureNameById').mockReturnValue(Promise.resolve('Mock NPC'));
+      vi.spyOn(mysqlQueryService, 'getGameObjectNameById').mockReturnValue(Promise.resolve('Mock GO'));
+      // never resolved, so no 3D model viewer is rendered
+      vi.spyOn(mysqlQueryService, 'getCreatureDisplayIdById').mockReturnValue(new Promise(() => undefined));
+      vi.spyOn(mysqlQueryService, 'getGameobjectDisplayIdById').mockReturnValue(new Promise(() => undefined));
+      const mapViewerService = TestBed.inject(MapViewerService);
+      vi.spyOn(mapViewerService, 'getAreasByMapId').mockResolvedValue(new Map());
+      vi.spyOn(mapViewerService, 'getOverlaysByArea').mockResolvedValue(new Map());
+      const getMapDataSpy = vi.spyOn(service, 'getMapData');
+      const objectiveSection = (label: string): HTMLDivElement =>
+        Array.from(result.page.queryAll<HTMLDivElement>('.location-section')).find((section) =>
+          section.textContent?.includes(label),
+        ) as HTMLDivElement;
+      return { ...result, getMapDataSpy, objectiveSection };
+    }
+
+    it('should show a location map only for the objectives that have spawns', async () => {
+      const { page, getMapDataSpy, objectiveSection } = setupObjectives();
+      getMapDataSpy.mockResolvedValue(npcObjectiveMapData);
+
+      await page.whenStable();
+
+      expect(objectiveSection('Req. NPC 1').querySelector('keira-map-viewer')).not.toBeNull();
+      expect(objectiveSection('Req. GO 2').querySelector('keira-map-viewer')).toBeNull();
+      page.removeNativeElement();
+    });
+
+    it('should ignore the map data of a load superseded by a newer one', async () => {
+      const { page, getMapDataSpy, objectiveSection, valueChangesSubject } = setupObjectives();
+      let resolveFirstLoad!: (data: typeof noMapData) => void;
+      getMapDataSpy.mockReturnValueOnce(new Promise((resolve) => (resolveFirstLoad = resolve))).mockResolvedValueOnce(npcObjectiveMapData);
+
+      await page.whenStable();
+      valueChangesSubject.next();
+      await page.whenStable();
+      resolveFirstLoad(noMapData);
+      await page.whenStable();
+
+      expect(getMapDataSpy).toHaveBeenCalledTimes(2);
+      expect(objectiveSection('Req. NPC 1').querySelector('keira-map-viewer')).not.toBeNull();
       page.removeNativeElement();
     });
   });
