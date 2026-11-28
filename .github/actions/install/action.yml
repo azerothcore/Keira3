@@ -10,8 +10,9 @@ inputs:
 runs:
   using: composite
   steps:
-    # node_modules holds native modules (sqlite3 rebuilt for Electron by the postinstall), so the cache is per runner
-    # image and not only per OS: a build from ubuntu-24.04 needs a newer glibc than ubuntu-22.04 has.
+    # node_modules holds native modules compiled on the runner (ssh2, cpu-features) and the Electron build of sqlite3
+    # from the postinstall, so the cache is per runner image and not only per OS: a module compiled on a newer image
+    # can need a newer glibc than an older one has.
     - name: Get the runner image
       id: image
       shell: bash
