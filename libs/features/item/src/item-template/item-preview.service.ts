@@ -1,38 +1,36 @@
 // TODO: this file is poorly implemented and needs heavy refactoring to clean the code
 //  - functions should be broken down into smaller ones, with self-describing names
 //  - comments should be added to document what the code is actually doing
-//  - type errors should be fixed and any usage of "@ts-ignore" or "any" should be removed
+//  - remaining usage of "any" should be replaced with proper types
 
-import { Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import {
   FACTION_RANK,
   ITEM_FLAG,
   ITEM_MOD,
   ITEM_TYPE,
+  ItemEnchantment,
   ItemExtendedCost,
   ITEMS_QUALITY,
   ItemTemplate,
   PVP_RANK,
 } from '@keira/shared/acore-world-model';
-import { CLASSES_TEXT, RACES_TEXT } from '@keira/shared/constants';
+import { CLASSES_TEXT, RACES_TEXT, TableRow } from '@keira/shared/constants';
 import { MysqlQueryService, SqliteQueryService } from '@keira/shared/db-layer';
-import { ITEM_CONSTANTS } from './item-constants';
-import { gtCombatRatings, lvlIndepRating, MAX_LEVEL, resistanceFields } from './item-preview';
 import { PreviewHelperService } from '@keira/shared/preview';
 import { lastValueFrom } from 'rxjs';
+import { ITEM_CONSTANTS } from './item-constants';
+import { gtCombatRatings, lvlIndepRating, MAX_LEVEL, resistanceFields } from './item-preview';
+import { applyScalingStats, getScalingStatLevel } from './item-scaling-stats';
+import { ScalingStatDistribution, ScalingStatValues } from './item-scaling-stats.model';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Service()
 export class ItemPreviewService {
-  private readonly ITEM_CONSTANTS = ITEM_CONSTANTS;
+  private readonly sqliteQueryService = inject(SqliteQueryService);
+  private readonly mysqlQueryService = inject(MysqlQueryService);
+  private readonly helperService = inject(PreviewHelperService);
 
-  /* istanbul ignore next */ // because of: https://github.com/gotwarlost/istanbul/issues/690
-  constructor(
-    private readonly sqliteQueryService: SqliteQueryService,
-    private readonly mysqlQueryService: MysqlQueryService,
-    private readonly helperService: PreviewHelperService,
-  ) {}
+  private readonly ITEM_CONSTANTS = ITEM_CONSTANTS;
 
   /**
    * query functions
@@ -62,8 +60,8 @@ export class ItemPreviewService {
     >;
   }
 
-  private getItemEnchantmentById(id: number | string): Promise<any[]> {
-    return lastValueFrom(this.sqliteQueryService.query(`SELECT * FROM item_enchantment WHERE id = ${id}`));
+  private getItemEnchantmentById(id: number | string): Promise<ItemEnchantment[]> {
+    return lastValueFrom(this.sqliteQueryService.query<ItemEnchantment>(`SELECT * FROM item_enchantment WHERE id = ${id}`));
   }
 
   private getItemExtendedCost(IDs: number[]): Promise<ItemExtendedCost[]> {
@@ -72,8 +70,20 @@ export class ItemPreviewService {
     );
   }
 
-  private getItemEnchantmentConditionById(id: number | string): Promise<any[]> {
-    return lastValueFrom(this.sqliteQueryService.query(`SELECT * FROM item_enchantment_condition WHERE id = ${id}`));
+  private getItemEnchantmentConditionById(id: number | string): Promise<TableRow[]> {
+    return lastValueFrom(this.sqliteQueryService.query<TableRow>(`SELECT * FROM item_enchantment_condition WHERE id = ${id}`));
+  }
+
+  private getScalingStatDistributionById(id: number): Promise<ScalingStatDistribution[] | null> {
+    return lastValueFrom(
+      this.sqliteQueryService.query<ScalingStatDistribution>(`SELECT * FROM scalingstatdistribution_dbc WHERE ID = ${id}`),
+    );
+  }
+
+  private getScalingStatValuesByLevel(level: number): Promise<ScalingStatValues[] | null> {
+    return lastValueFrom(
+      this.sqliteQueryService.query<ScalingStatValues>(`SELECT * FROM scalingstatvalues_dbc WHERE Charlevel = ${level}`),
+    );
   }
 
   private getItemExtendedCostFromVendor(itemId: number | string): Promise<any[]> {
@@ -91,7 +101,7 @@ export class ItemPreviewService {
       nv.item = ${itemId}
     UNION SELECT
       genv.item,
-      c.id1 AS \`entry\`,
+      c.id AS \`entry\`,
       ge.eventEntry AS eventId,
       genv.maxcount,
       genv.extendedCost
@@ -125,7 +135,6 @@ export class ItemPreviewService {
       level = 34;
     }
 
-    // @ts-ignore // TODO: fix typing and remove @ts-ignore
     const gtCombatRating = gtCombatRatings[type];
 
     if (gtCombatRating) {
@@ -271,7 +280,7 @@ export class ItemPreviewService {
   }
 
   private async getLocks(lockId: number): Promise<string[]> {
-    /* istanbul ignore next */
+    /* v8 ignore next */
     if (!lockId) {
       return [''];
     }
@@ -301,8 +310,7 @@ export class ItemPreviewService {
       } else if (lockType === 2) {
         // opened by skill
 
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
-        const lockType = ITEM_CONSTANTS.lockType[prop];
+        const lockType = ITEM_CONSTANTS.lockType[Number(prop)];
 
         // exclude unusual stuff
         if (!lockType || ![1, 2, 3, 4, 9, 16, 20].includes(Number(prop))) {
@@ -325,15 +333,15 @@ export class ItemPreviewService {
   }
 
   // todo (med): information will get lost if one vendor sells one item multiple times with different costs (e.g. for item 54637)
-  //             wowhead seems to have had the same issues
+  //             wowhead seems to have the same issues
   private async getExtendedCost(entry: number, flagsExtra: number, buyPrice: number): Promise<any[]> {
     if (!entry) {
       return [];
     }
 
-    const itemz = {};
-    let xCostData = [];
-    const xCostDataArr = {};
+    const itemz: Record<string, any> = {};
+    let xCostData: any[] = [];
+    const xCostDataArr: Record<string, any> = {};
     const rawEntries = await this.getItemExtendedCostFromVendor(entry);
 
     if (!rawEntries) {
@@ -341,89 +349,72 @@ export class ItemPreviewService {
     }
 
     for (const costEntry of rawEntries) {
-      /* istanbul ignore else */
+      /* v8 ignore else */
       if (costEntry.extendedCost) {
         xCostData.push(costEntry.extendedCost);
       }
 
-      /* istanbul ignore next */
-      // @ts-ignore // TODO: fix typing and remove @ts-ignore
+      /* v8 ignore next */
       if (itemz[costEntry.item] && itemz[costEntry.item][costEntry.entry]) {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         itemz[costEntry.item][costEntry.entry] = [costEntry];
       } else {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         itemz[costEntry.item] = {};
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         itemz[costEntry.item][costEntry.entry] = [];
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         itemz[costEntry.item][costEntry.entry].push(costEntry);
       }
     }
 
     if (
-      /* istanbul ignore next */
+      /* v8 ignore next */
       !!xCostData &&
       xCostData.length > 0
     ) {
       xCostData = Array.from(new Set(xCostData)); // filter duplicates
       xCostData = await this.getItemExtendedCost(xCostData);
 
-      /* istanbul ignore else */
+      /* v8 ignore else */
       if (!!xCostData && xCostData.length > 0) {
         // converting xCostData to ARRAY_KEY structure
         for (const xCost of xCostData) {
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
           xCostDataArr[xCost.id] = xCost;
         }
       } else {
-        /* istanbul ignore next */
+        /* v8 ignore next */
         return [];
       }
     }
 
     const cItems = [];
 
-    for (const [k, vendors] of Object.entries(itemz)) {
-      // @ts-ignore // TODO: fix typing and remove @ts-ignore
-      for (const [l, vendor] of Object.entries(vendors)) {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
-        for (const [m, vInfo] of Object.entries(vendor)) {
-          let costs = [];
-          /* istanbul ignore else */
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
+    for (const [k, vendors] of Object.entries<any>(itemz)) {
+      for (const [l, vendor] of Object.entries<any>(vendors)) {
+        for (const [m, vInfo] of Object.entries<any>(vendor)) {
+          let costs: any = [];
+          /* v8 ignore else */
           if (xCostDataArr[vInfo['extendedCost']] && Object.keys(xCostDataArr[vInfo['extendedCost']]).length > 0) {
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             costs = xCostDataArr[vInfo['extendedCost']];
           }
 
-          const data = {
-            stock:
-              // @ts-ignore // TODO: fix typing and remove @ts-ignore
-              vInfo['maxcount'] ??
-              /* istanbul ignore next */
-              -1,
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
+          const data: Record<string | number, any> = {
+            /* v8 ignore next */
+            stock: vInfo['maxcount'] ?? -1,
             event: vInfo['eventId'],
-            reqRating: costs ? costs['reqPersonalRating'] : /* istanbul ignore next */ 0,
-            /* istanbul ignore next */
-            reqBracket: costs ? costs['reqArenaSlot'] : /* istanbul ignore next */ 0,
+            reqRating: costs ? costs['reqPersonalRating'] : /* v8 ignore next */ 0,
+            /* v8 ignore next */
+            reqBracket: costs ? costs['reqArenaSlot'] : /* v8 ignore next */ 0,
           };
 
           // hardcode arena(103) & honor(104)
           if (costs['reqArenaPoints'] > 0) {
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             data[-103] = costs['reqArenaPoints'];
           }
 
           if (costs['reqHonorPoints'] > 0) {
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             data[-104] = costs['reqHonorPoints'];
           }
 
           for (let i = 1; i < 6; i++) {
             if (costs['reqItemId' + i] /* && costs['reqItemId' + i].length > 0 */ && costs['itemCount' + i] && costs['itemCount' + i] > 0) {
-              // @ts-ignore // TODO: fix typing and remove @ts-ignore
               data[costs['reqItemId' + i]] = costs['itemCount' + i];
               cItems.push(costs['reqItemId' + i]);
             }
@@ -432,38 +423,29 @@ export class ItemPreviewService {
           // no extended cost or additional gold required
           if (!costs || flagsExtra & 0x04) {
             if (!!buyPrice) {
-              // @ts-ignore // TODO: fix typing and remove @ts-ignore
               data[0] = buyPrice;
             }
           }
 
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
           vendor[m] = data;
         }
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         vendors[l] = vendor;
       }
 
-      // @ts-ignore // TODO: fix typing and remove @ts-ignore
       itemz[k] = vendors;
     }
 
     // convert items to currency if possible
-    /* istanbul ignore else */
+    /* v8 ignore else */
     if (!!cItems) {
-      for (const [itemId, vendors] of Object.entries(itemz)) {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
-        for (const [npcId, costData] of Object.entries(vendors)) {
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
-          for (const [itr, cost] of Object.entries(costData)) {
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
-            for (const [k, v] of Object.entries(cost)) {
+      for (const [itemId, vendors] of Object.entries<any>(itemz)) {
+        for (const [npcId, costData] of Object.entries<any>(vendors)) {
+          for (const [itr, cost] of Object.entries<any>(costData)) {
+            for (const [k, v] of Object.entries<any>(cost)) {
               if (cItems.includes(Number(k))) {
                 for (const item of cItems) {
                   if (item === Number(k)) {
-                    // @ts-ignore // TODO: fix typing and remove @ts-ignore
                     delete cost[Number(k)];
-                    // @ts-ignore // TODO: fix typing and remove @ts-ignore
                     cost[-item.id] = v;
 
                     break;
@@ -471,50 +453,41 @@ export class ItemPreviewService {
                 }
               }
             }
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             costData[itr] = cost;
           }
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
           vendors[npcId] = costData;
         }
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         itemz[itemId] = vendors;
       }
     }
 
     const result = itemz;
 
-    // @ts-ignore // TODO: fix typing and remove @ts-ignore
-    let reqRating = [];
-    for (const [itemId, data] of Object.entries(result)) {
+    let reqRating: any[] = [];
+    for (const [itemId, data] of Object.entries<any>(result)) {
       reqRating = [];
-      // @ts-ignore // TODO: fix typing and remove @ts-ignore
-      for (const [npcId, entries] of Object.entries(data)) {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
+      for (const [npcId, entries] of Object.entries<any>(data)) {
         for (const costs of entries) {
           // reqRating isn't really a cost .. so pass it by ref instead of return
           // use highest total value
           if (
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             data[npcId] &&
             costs['reqRating'] &&
-            /* istanbul ignore next */
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
+            /* v8 ignore start */
             (reqRating.length === 0 || (reqRating && reqRating[0] < costs['reqRating']))
+            /* v8 ignore stop */
           ) {
             reqRating = [costs['reqRating'], costs['reqBracket']];
           }
         }
       }
 
-      /* istanbul ignore next */
+      /* v8 ignore next */
       if (!data) {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         delete result[itemId];
       }
     }
 
-    // @ts-ignore // TODO: fix typing and remove @ts-ignore
     return [result, reqRating];
   }
 
@@ -567,7 +540,7 @@ export class ItemPreviewService {
       }
 
       // secondary damage is set
-      /* istanbul ignore next */
+      /* v8 ignore next */
       if ((dmgmin2 || dmgmax2) && dmgmin2 !== dmgmax2) {
         damageText += ITEM_CONSTANTS.damage.range[sc2 ? 3 : 2]
           .replace('%d', String(dmgmin2))
@@ -687,7 +660,7 @@ export class ItemPreviewService {
 
         pos++;
 
-        /* istanbul ignore else */
+        /* v8 ignore else */
         if (pos === position) {
           piecesIDs.push(p.id);
         }
@@ -756,10 +729,8 @@ export class ItemPreviewService {
       for (const s of spellsIDs) {
         setSpells.push({
           tooltip: await this.sqliteQueryService.getSpellDescriptionById(s),
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
-          entry: itemsetAttr['spell' + setSpellsAndIdx[s]],
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
-          bonus: itemsetAttr['bonus' + setSpellsAndIdx[s]],
+          entry: itemsetAttr['spell' + setSpellsAndIdx[Number(s)]],
+          bonus: itemsetAttr['bonus' + setSpellsAndIdx[Number(s)]],
         });
       }
     }
@@ -847,7 +818,7 @@ export class ItemPreviewService {
       }
 
       // Subclass
-      /* istanbul ignore else */
+      /* v8 ignore else */
       if (itemClass === ITEM_TYPE.ARMOR && subclass > 0) {
         classTmpText += `<th${textRight}><!--asc ${subclass} -->${ITEM_CONSTANTS.armorSubClass[subclass]}</th>`;
       } else if (itemClass === ITEM_TYPE.WEAPON) {
@@ -910,8 +881,7 @@ export class ItemPreviewService {
     let races = this.helperService.getRaceString(itemTemplate.AllowableRace);
     if (races) {
       if (!isNaN(Number(races[0]))) {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
-        races = races.map((el) => RACES_TEXT[el]);
+        races = races.map((el: string | number) => RACES_TEXT[el as keyof typeof RACES_TEXT]);
       }
       requiredText += `<br>Races: ${races.join(', ')}`;
     }
@@ -951,7 +921,7 @@ export class ItemPreviewService {
     if (!!requiredSkill && requiredSkill > 0) {
       let reqSkill = await this.sqliteQueryService.getSkillNameById(requiredSkill);
 
-      /* istanbul ignore else */
+      /* v8 ignore else */
       if (!!reqSkill) {
         if (requiredSkillRank > 0) {
           reqSkill += ` (${requiredSkillRank})`;
@@ -971,9 +941,9 @@ export class ItemPreviewService {
     const requiredFaction = itemTemplate.RequiredReputationFaction;
     const requiredFactionRank = itemTemplate.RequiredReputationRank;
     if (!!requiredFaction && requiredFaction > 0) {
-      let reqFaction = await this.sqliteQueryService.getFactionNameById(requiredFaction);
+      let reqFaction = await this.sqliteQueryService.getFactionNameByNameId(requiredFaction);
 
-      /* istanbul ignore else */
+      /* v8 ignore else */
       if (!!reqFaction) {
         if (requiredFactionRank > 0) {
           reqFaction += ` (${FACTION_RANK[requiredFactionRank].name})`;
@@ -1025,8 +995,9 @@ export class ItemPreviewService {
     // magic resistances
     resistanceFields.forEach((rowName, idx) => {
       const resField = itemTemplate[rowName + '_res'];
-      if (rowName != null && resField != null && resField !== 0) {
-        magicRsistances += `<br>+${resField} ${ITEM_CONSTANTS.resistances[idx]}`;
+      if (rowName != null && resField != null && Number(resField) !== 0) {
+        const num = Number(resField);
+        magicRsistances += `<br>${num > 0 ? '+' + num : String(num)} ${ITEM_CONSTANTS.resistances[idx]}`;
       }
     });
 
@@ -1059,7 +1030,7 @@ export class ItemPreviewService {
         charges = charges.replace('Charges', 'Charge');
       }
 
-      /* istanbul ignore else */
+      /* v8 ignore else */
       if (!!charges && charges !== '') {
         xMisc.push(`<br><span class="q1">${charges}</span>`);
       }
@@ -1077,44 +1048,36 @@ export class ItemPreviewService {
     const gemEnchantmentId = await this.getGemEnchantmentIdById(entry);
 
     if (!!gemEnchantmentId) {
-      let gemEnch = await this.getItemEnchantmentById(gemEnchantmentId);
-      if (!gemEnch || (gemEnch && gemEnch.length === 0)) {
+      const gemEnchRows = await this.getItemEnchantmentById(gemEnchantmentId);
+      if (!gemEnchRows || gemEnchRows.length === 0) {
         return '';
       }
 
-      gemEnch = gemEnch[0];
+      const gemEnch = gemEnchRows[0];
 
-      // @ts-ignore // TODO: fix typing and remove @ts-ignore
       if (!!gemEnch['name'] && gemEnch['name'] !== '') {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         gemEnchantmentText += `<br><span class="q1">${gemEnch['name']}</span>`;
       }
 
       // activation conditions for meta gems
-      // @ts-ignore // TODO: fix typing and remove @ts-ignore
       if (!!gemEnch['conditionId']) {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
-        let gemCnd = await this.getItemEnchantmentConditionById(gemEnch['conditionId']);
-        if (!gemCnd || (gemCnd && gemCnd.length === 0)) {
+        const gemCndRows = await this.getItemEnchantmentConditionById(gemEnch['conditionId']);
+        if (!gemCndRows || gemCndRows.length === 0) {
           return '';
         }
 
-        gemCnd = gemCnd[0];
+        const gemCnd = gemCndRows[0];
 
         if (!!gemCnd) {
           for (let i = 1; i < 6; i++) {
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             const gemCndColor = Number(gemCnd[`color${i}`]);
 
             if (!gemCndColor) {
               continue;
             }
 
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             const gemCndCmpColor = Number(gemCnd[`cmpColor${i}`]);
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             const gemCndComparator = Number(gemCnd[`comparator${i}`]);
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
             const gemCndValue = Number(gemCnd[`value${i}`]);
 
             let vspfArgs: any = ['', ''];
@@ -1135,10 +1098,9 @@ export class ItemPreviewService {
               continue;
             }
 
-            // @ts-ignore // TODO: fix typing and remove @ts-ignore
-            let gemEnchText = ITEM_CONSTANTS['gemConditions'][gemCndComparator];
+            let gemEnchText = ITEM_CONSTANTS['gemConditions'][gemCndComparator as keyof typeof ITEM_CONSTANTS.gemConditions];
 
-            /* istanbul ignore next */
+            /* v8 ignore next */
             if (!!vspfArgs[0] && !!vspfArgs[1]) {
               gemEnchText = gemEnchText.replace('%s', vspfArgs[0]).replace('%s', vspfArgs[1]);
             }
@@ -1164,10 +1126,17 @@ export class ItemPreviewService {
       }
 
       let colorId = 0;
+      let colorCount = 0;
       for (let i = 0; i < 4; i++) {
         if (socketColor & (1 << i)) {
           colorId = i;
+          colorCount++;
         }
+      }
+
+      // a socket with more than one color accepts gems of any of them, like a prismatic socket
+      if (colorCount > 1) {
+        colorId = ITEM_CONSTANTS.prismaticSocketId;
       }
 
       socketText += `<br><span class="socket-${ITEM_CONSTANTS.gemColors[colorId]} q0 socket${colorId}">${ITEM_CONSTANTS.socket[colorId]}</span>`;
@@ -1188,13 +1157,12 @@ export class ItemPreviewService {
     const spellId2 = itemTemplate.spellid_2;
 
     if (!this.canTeachSpell(spellId1, spellId2)) {
-      // @ts-ignore // TODO: fix typing and remove @ts-ignore
-      const itemSpellsAndTrigger = [];
+      const itemSpellsAndTrigger: (string | number)[][] = [];
       for (let j = 1; j <= 5; j++) {
         const spellid = itemTemplate['spellid_' + j];
 
         if (+spellid > 0) {
-          let cooldown = itemTemplate['spellcooldown_' + j];
+          let cooldown: string | number = itemTemplate['spellcooldown_' + j];
           const cooldownCategory = itemTemplate['spellcategory_' + j];
 
           if (cooldown < cooldownCategory) {
@@ -1203,26 +1171,21 @@ export class ItemPreviewService {
 
           cooldown = +cooldown < 5000 ? '' : ` ( ${this.formatTime(Number(cooldown))} cooldown)`;
 
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
-          itemSpellsAndTrigger[spellid] = [itemTemplate['spelltrigger_' + j], cooldown];
+          itemSpellsAndTrigger[Number(spellid)] = [itemTemplate['spelltrigger_' + j], cooldown];
         }
       }
 
-      // @ts-ignore // TODO: fix typing and remove @ts-ignore
       if (itemSpellsAndTrigger && itemSpellsAndTrigger.length > 0) {
-        // @ts-ignore // TODO: fix typing and remove @ts-ignore
         const spellIDs = Object.keys(itemSpellsAndTrigger);
+        const trigger = ITEM_CONSTANTS.trigger as unknown as Record<string | number, string | undefined>;
         for (const spellID of spellIDs) {
-          // @ts-ignore // TODO: fix typing and remove @ts-ignore
-          const spellTrigger = itemSpellsAndTrigger[spellID];
+          const spellTrigger = itemSpellsAndTrigger[Number(spellID)];
           const parsed = await this.sqliteQueryService.getSpellDescriptionById(spellID); // TODO: parseText correctly
 
-          /* istanbul ignore next */
+          /* v8 ignore next */
           if (spellTrigger[0] || parsed || spellTrigger[1]) {
-            /* istanbul ignore next */
-            green.push(
-              (ITEM_CONSTANTS.trigger[spellTrigger[0]] ?? '') + (parsed ?? '') + ' ' + (ITEM_CONSTANTS.trigger[spellTrigger[1]] ?? ''),
-            );
+            /* v8 ignore next */
+            green.push((trigger[spellTrigger[0]] ?? '') + (parsed ?? '') + ' ' + (trigger[spellTrigger[1]] ?? ''));
           }
         }
       }
@@ -1247,10 +1210,8 @@ export class ItemPreviewService {
     if (this.canTeachSpell(spellId1, spellId2)) {
       const craftSpell = spellId2;
 
-      if (
-        /* istanbul ignore next */
-        !!craftSpell
-      ) {
+      /* v8 ignore else */
+      if (!!craftSpell) {
         // let xCraft = '';
 
         const desc = await this.sqliteQueryService.getSpellDescriptionById(spellId2);
@@ -1309,7 +1270,32 @@ export class ItemPreviewService {
     return lockText;
   }
 
-  public async calculatePreview(itemTemplate: ItemTemplate): Promise<string> {
+  /**
+   * Items with both ScalingStatDistribution and ScalingStatValue set (heirlooms) get their stats, armor and weapon damage
+   * from the DBC instead of item_template: preview them as they are at the max level of their distribution.
+   */
+  private async getScaledItemTemplate(itemTemplate: ItemTemplate): Promise<ItemTemplate> {
+    const distributionId = Number(itemTemplate.ScalingStatDistribution);
+    if (distributionId <= 0 || Number(itemTemplate.ScalingStatValue) <= 0) {
+      return itemTemplate;
+    }
+
+    const ssd = (await this.getScalingStatDistributionById(distributionId))?.[0];
+    if (ssd?.ID !== distributionId) {
+      return itemTemplate;
+    }
+
+    const level = getScalingStatLevel(ssd);
+    const ssv = (await this.getScalingStatValuesByLevel(level))?.[0];
+    if (ssv?.Charlevel !== level) {
+      return itemTemplate;
+    }
+
+    return applyScalingStats(itemTemplate, ssd, ssv);
+  }
+
+  public async calculatePreview(originalItemTemplate: ItemTemplate): Promise<string> {
+    const itemTemplate = await this.getScaledItemTemplate(originalItemTemplate);
     let tmpItemPreview = '';
     const green: string[] = [];
 
@@ -1415,5 +1401,11 @@ export class ItemPreviewService {
     }
 
     return tmpItemPreview;
+  }
+
+  async getNpcDisplayIdBySpell(spellId: number): Promise<number> {
+    const creatureId = await this.sqliteQueryService.getCreatureEntryByItemSpellId(spellId);
+    const creatureDisplayId = await this.mysqlQueryService.getCreatureDisplayIdById(creatureId);
+    return creatureDisplayId;
   }
 }

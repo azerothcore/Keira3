@@ -2,7 +2,6 @@ import { FormGroup } from '@angular/forms';
 import { Class, TableRow } from '@keira/shared/constants';
 import { compareObjFn, ModelForm } from '@keira/shared/utils';
 import { distinctUntilChanged } from 'rxjs';
-import { HandlerService } from '../handlers/handler.service';
 import { EditorService } from './editor.service';
 
 export abstract class MultiRowEditorService<T extends TableRow> extends EditorService<T> {
@@ -26,21 +25,28 @@ export abstract class MultiRowEditorService<T extends TableRow> extends EditorSe
     return this._entitySecondIdField;
   }
 
-  /* istanbul ignore next */ // TODO: fix coverage
+  /* v8 ignore next -- TODO: fix coverage */
   get errors(): string[] {
     return this._errors;
   }
 
-  /* istanbul ignore next */ // because of: https://github.com/gotwarlost/istanbul/issues/690
-  protected constructor(
-    protected override readonly _entityClass: Class,
-    protected override readonly _entityTable: string,
-    protected override readonly _entityIdField: string | undefined,
-    protected readonly _entitySecondIdField: string,
-    protected override readonly handlerService: HandlerService<T>,
-    protected readonly _entityExtraIdField: string | undefined = undefined,
-  ) {
-    super(_entityClass, _entityTable, _entityIdField, handlerService);
+  protected abstract override readonly _entityClass: Class;
+  protected abstract override readonly _entityTable: string;
+  protected abstract override readonly _entityIdField: string | undefined;
+  protected abstract readonly _entitySecondIdField: string;
+  /** One or more fields that, together with `_entitySecondIdField`, identify a row when the secondary key alone isn't unique. */
+  protected readonly _entityExtraIdField: string | string[] | undefined = undefined;
+
+  private get extraIdFields(): string[] {
+    if (!this._entityExtraIdField) {
+      return [];
+    }
+
+    return Array.isArray(this._entityExtraIdField) ? this._entityExtraIdField : [this._entityExtraIdField];
+  }
+
+  protected override init(): void {
+    super.init();
     this.initForm();
   }
 
@@ -51,12 +57,10 @@ export abstract class MultiRowEditorService<T extends TableRow> extends EditorSe
       }
     }
 
-    if (this._entityExtraIdField) {
-      const [entitySecondIdField, extraIdField] = `${id}`.split('_');
-      console.error(`getRowIndex() failed in finding row having ${this._entitySecondIdField} ${entitySecondIdField} and ${extraIdField}`);
-    } else {
-      console.error(`getRowIndex() failed in finding row having ${this._entitySecondIdField} ${id}`);
-    }
+    const keyFields = [this._entitySecondIdField, ...this.extraIdFields];
+    const keyValues = `${id}`.split('_');
+    const keyDescription = keyFields.map((field, i) => `${field} ${keyValues[i]}`).join(' and ');
+    console.error(`getRowIndex() failed in finding row having ${keyDescription}`);
 
     return 0;
   }
@@ -117,6 +121,7 @@ export abstract class MultiRowEditorService<T extends TableRow> extends EditorSe
       this._entitySecondIdField,
       this._originalRows,
       this._newRows,
+      this._entityExtraIdField,
     );
 
     this.updateEditorStatus();
@@ -135,8 +140,10 @@ export abstract class MultiRowEditorService<T extends TableRow> extends EditorSe
   }
 
   protected isRowIdTaken(id: number) {
+    const searchId = id.toString();
     for (const row of this._newRows) {
-      if (row[this._entitySecondIdField] === id) {
+      const rowId = row[this._entitySecondIdField].toString();
+      if (rowId === searchId) {
         return true;
       }
     }
@@ -159,14 +166,14 @@ export abstract class MultiRowEditorService<T extends TableRow> extends EditorSe
 
     for (const field of this.fields) {
       const control = this._form.controls[field];
-      /* istanbul ignore else */
+      /* v8 ignore else */
       if (control) {
         control.setValue(selectedRow[field]);
       } else {
         console.error(`Control '${field}' does not exist!`);
-        console.log(`----------- DEBUG CONTROL KEYS:`);
+        console.info(`----------- DEBUG CONTROL KEYS:`);
         for (const k of Object.keys(this._form.controls)) {
-          console.log(k);
+          console.info(k);
         }
       }
     }
@@ -203,33 +210,51 @@ export abstract class MultiRowEditorService<T extends TableRow> extends EditorSe
   }
 
   private getNewRowId(row: T): string | number {
-    if (this._entityExtraIdField) {
-      return `${row[this._entitySecondIdField]}_${row[this._entityExtraIdField]}`;
+    if (this.extraIdFields.length > 0) {
+      return [this._entitySecondIdField, ...this.extraIdFields].map((field) => row[field]).join('_');
     }
 
     return row[this._entitySecondIdField];
   }
 
   private getNewRowIdForm(rowControls: FormGroup<ModelForm<T>>['controls']): string | number {
-    if (this._entityExtraIdField) {
-      return `${rowControls[this._entitySecondIdField].value}_${rowControls[this._entityExtraIdField].value}`;
+    if (this.extraIdFields.length > 0) {
+      return [this._entitySecondIdField, ...this.extraIdFields].map((field) => rowControls[field].value).join('_');
     }
 
     return rowControls[this._entitySecondIdField].value;
   }
 
   addNewRow(copySelectedRow = false): void {
-    const newRow: T = copySelectedRow && this.hasSelectedRow() ? { ...this.getSelectedRow() } : new this._entityClass();
+    const copiedFromSelectedRow = copySelectedRow && this.hasSelectedRow();
+    const newRow: T = copiedFromSelectedRow ? { ...this.getSelectedRow() } : new this._entityClass();
     if (this._entityIdField) {
       this.addIdToNewRow(newRow);
     }
-    newRow[this._entitySecondIdField as keyof T] = this.getNextFreeRowId() as T[keyof T];
+
+    if (copiedFromSelectedRow) {
+      this.assignDuplicatedRowIds(newRow);
+    } else {
+      this.assignNewRowIds(newRow);
+    }
+
     this._newRows = [...this._newRows, { ...newRow }];
 
     this.updateDiffQuery();
     this.updateFullQuery();
 
     this.onRowSelection({ selected: [newRow] });
+  }
+
+  protected assignNewRowIds(newRow: T): void {
+    const nextId = this.getNextFreeRowId();
+    newRow[this._entitySecondIdField as keyof T] =
+      typeof newRow[this._entitySecondIdField as keyof T] === 'string' ? (String(nextId) as T[keyof T]) : (nextId as T[keyof T]);
+  }
+
+  /** By default a duplicated row is given a brand new id, just like a freshly added one. */
+  protected assignDuplicatedRowIds(newRow: T): void {
+    this.assignNewRowIds(newRow);
   }
 
   isFormIdUnique(): boolean {

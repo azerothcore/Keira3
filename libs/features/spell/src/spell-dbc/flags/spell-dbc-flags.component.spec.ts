@@ -1,12 +1,15 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, provideZonelessChangeDetection, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
+import { By } from '@angular/platform-browser';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { SpellDbc } from '@keira/shared/acore-world-model';
+import { FlagsSelectorBtnComponent } from '@keira/shared/selectors';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModelForm } from '@keira/shared/utils';
-import { SpellDbc } from '@keira/shared/acore-world-model';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ModalDirective } from 'ngx-bootstrap/modal';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { ToastrModule } from 'ngx-toastr';
 import { SpellHandlerService } from '../../spell-handler.service';
 
@@ -18,26 +21,24 @@ describe('SpellDbcFlagsComponent', () => {
 
   @Component({
     template: '<keira-spell-dbc-flags [formGroup]="form" />',
-    standalone: true,
-    imports: [RouterTestingModule, TranslateTestingModule, SpellDbcFlagsComponent],
+    imports: [TranslateTestingModule, SpellDbcFlagsComponent],
   })
   class TestHostComponent {
-    @ViewChild(SpellDbcFlagsComponent) child!: SpellDbcFlagsComponent;
+    readonly child = viewChild.required(SpellDbcFlagsComponent);
     form!: FormGroup<ModelForm<SpellDbc>>;
   }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
-        ModalModule.forRoot(),
+        ModalDirective,
         ToastrModule.forRoot(),
-        TooltipModule.forRoot(),
-        RouterTestingModule,
+        TooltipDirective,
         TranslateTestingModule,
         TestHostComponent,
         SpellDbcFlagsComponent,
       ],
-      providers: [SpellHandlerService],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
     }).compileComponents();
   });
 
@@ -55,6 +56,8 @@ describe('SpellDbcFlagsComponent', () => {
     'AttributesEx7',
     'TargetCreatureType',
     'ShapeshiftMask',
+    'ShapeshiftExclude',
+    'FacingCasterFlags',
   ];
   const createMockVal = (field: string): number => field.length;
 
@@ -66,7 +69,7 @@ describe('SpellDbcFlagsComponent', () => {
     host.form = form;
 
     fixture.detectChanges();
-    const component = host.child;
+    const component = host.child();
 
     return { fixture, component, page, form };
   };
@@ -79,7 +82,7 @@ describe('SpellDbcFlagsComponent', () => {
     }
   });
 
-  it('should correctly display the values of the form', async () => {
+  it('should correctly display the values of the form', () => {
     const { page, form } = setup();
 
     for (const field of fields) {
@@ -104,5 +107,16 @@ describe('SpellDbcFlagsComponent', () => {
     for (const field of fields) {
       expect(form.get(field)?.value).toEqual(createMockVal(field));
     }
+  });
+
+  it('should correctly configure flags selectors including ShapeshiftExclude', () => {
+    const { fixture, form } = setup();
+
+    const flagSelectors = fixture.debugElement.queryAll(By.directive(FlagsSelectorBtnComponent));
+    const shapeshiftExcludeSelector = flagSelectors.find(
+      (s) => (s.componentInstance.config()?.name ?? s.componentInstance.config?.name) === 'ShapeshiftExclude',
+    );
+    expect(shapeshiftExcludeSelector).toBeTruthy();
+    expect(shapeshiftExcludeSelector?.componentInstance.control).toBe(form.controls.ShapeshiftExclude);
   });
 });

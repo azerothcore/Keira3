@@ -1,11 +1,15 @@
+import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 
 import {
   MOCK_EXTRA_ID,
+  MOCK_EXTRA_ID_2,
   MOCK_ID,
   MOCK_ID_2,
   MOCK_NAME,
@@ -13,7 +17,10 @@ import {
   MockEntityExtra,
   MockMultiRowEditorExtraService,
   MockMultiRowEditorService,
+  MockMultiRowEditorTwoExtraService,
+  MockMultiRowEditorWithGuidStringService,
 } from '../../core.mock';
+import { EditorService } from './editor.service';
 
 describe('MultiRowEditorService', () => {
   const queryResult = '-- Mock query result';
@@ -22,8 +29,10 @@ describe('MultiRowEditorService', () => {
 
   beforeEach(() =>
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule],
       providers: [
+        provideRouter([]),
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
         { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
@@ -31,18 +40,31 @@ describe('MultiRowEditorService', () => {
   );
 
   function setup(
-    config: { loadedEntityId?: number; nextRowId?: number; newRows?: (MockEntity | MockEntityExtra)[]; extra?: boolean } = {},
+    config: {
+      loadedEntityId?: number;
+      nextRowId?: number;
+      newRows?: (MockEntity | MockEntityExtra)[];
+      extra?: boolean;
+      withGuidString?: boolean;
+    } = {},
   ) {
-    const service = config.extra ? TestBed.inject(MockMultiRowEditorExtraService) : TestBed.inject(MockMultiRowEditorService);
+    const service = config.extra
+      ? TestBed.inject(MockMultiRowEditorExtraService)
+      : config.withGuidString
+        ? TestBed.inject(MockMultiRowEditorWithGuidStringService)
+        : TestBed.inject(MockMultiRowEditorService);
 
-    const updateDiffQuerySpy = spyOn<any>(service, 'updateDiffQuery');
-    const updateFullQuerySpy = spyOn<any>(service, 'updateFullQuery');
-    const formResetSpy = spyOn(service.form, 'reset').and.callThrough();
-    const formEnableSpy = spyOn(service.form, 'enable').and.callThrough();
-    const formDisableSpy = spyOn(service.form, 'disable').and.callThrough();
+    const updateDiffQuerySpy = vi.spyOn<any>(service, 'updateDiffQuery').mockImplementation(() => undefined);
+    const updateFullQuerySpy = vi.spyOn<any>(service, 'updateFullQuery').mockImplementation(() => undefined);
+    const formResetSpy = vi.spyOn(service.form, 'reset');
+    const formEnableSpy = vi.spyOn(service.form, 'enable');
+    const formDisableSpy = vi.spyOn(service.form, 'disable');
 
     const selected = [
-      { [service['_entitySecondIdField']]: rowId, [service['_entityExtraIdField'] as any]: extraRowId } as unknown as MockEntity,
+      {
+        [service['_entitySecondIdField' as keyof EditorService<any>] as any]: rowId,
+        [service['_entityExtraIdField' as keyof EditorService<any>] as any]: extraRowId,
+      } as unknown as MockEntity,
     ];
 
     if (config.loadedEntityId) {
@@ -71,7 +93,7 @@ describe('MultiRowEditorService', () => {
 
     it('when isFormIdUnique() is false, should do nothing', () => {
       const { service, updateDiffQuerySpy, updateFullQuerySpy } = setup();
-      spyOn(service, 'isFormIdUnique').and.returnValue(false);
+      vi.spyOn(service, 'isFormIdUnique').mockReturnValue(false);
 
       service.form.controls.id.setValue(123);
 
@@ -103,35 +125,59 @@ describe('MultiRowEditorService', () => {
 
   it('updateDiffQuery() should correctly work', () => {
     const { service, updateDiffQuerySpy } = setup();
-    updateDiffQuerySpy.and.callThrough();
+    updateDiffQuerySpy.mockRestore();
     service['_diffQuery'] = '';
-    const getQuerySpy = spyOn(TestBed.inject(MysqlQueryService), 'getDiffDeleteInsertTwoKeysQuery').and.returnValue(queryResult);
-    spyOn<any>(service, 'updateEditorStatus');
+    const getQuerySpy = vi.spyOn(TestBed.inject(MysqlQueryService), 'getDiffDeleteInsertTwoKeysQuery').mockReturnValue(queryResult);
+    vi.spyOn<any>(service, 'updateEditorStatus').mockImplementation(() => undefined);
 
     service['updateDiffQuery']();
 
     expect(getQuerySpy).toHaveBeenCalledTimes(1);
     expect(getQuerySpy).toHaveBeenCalledWith(
       service.entityTable,
-      service['_entityIdField'],
+      service['_entityIdField' as keyof EditorService<any>] as any,
       service.entitySecondIdField,
       service['_originalRows'],
       service.newRows,
+      undefined,
     );
     expect(service.diffQuery).toEqual(queryResult);
+  });
+
+  it('updateDiffQuery() should forward the extra id field when the service declares one', () => {
+    const { service, updateDiffQuerySpy } = setup({ extra: true });
+    updateDiffQuerySpy.mockRestore();
+    const getQuerySpy = vi.spyOn(TestBed.inject(MysqlQueryService), 'getDiffDeleteInsertTwoKeysQuery').mockReturnValue(queryResult);
+    vi.spyOn<any>(service, 'updateEditorStatus').mockImplementation(() => undefined);
+
+    service['updateDiffQuery']();
+
+    // Without it the diff would match rows on the secondary key alone and drop the other rows of the group.
+    expect(getQuerySpy).toHaveBeenCalledWith(
+      service.entityTable,
+      service['_entityIdField' as keyof EditorService<any>] as any,
+      service.entitySecondIdField,
+      service['_originalRows'],
+      service.newRows,
+      MOCK_EXTRA_ID,
+    );
     expect(service['updateEditorStatus']).toHaveBeenCalledTimes(1);
   });
 
   it('updateFullQuery() should correctly work', () => {
     const { service, updateFullQuerySpy } = setup();
-    updateFullQuerySpy.and.callThrough();
+    updateFullQuerySpy.mockRestore();
     service['_fullQuery'] = '';
-    const getQuerySpy = spyOn(TestBed.inject(MysqlQueryService), 'getFullDeleteInsertQuery').and.returnValue(queryResult);
+    const getQuerySpy = vi.spyOn(TestBed.inject(MysqlQueryService), 'getFullDeleteInsertQuery').mockReturnValue(queryResult);
 
     service['updateFullQuery']();
 
     expect(getQuerySpy).toHaveBeenCalledTimes(1);
-    expect(getQuerySpy).toHaveBeenCalledWith(service.entityTable, service.newRows, service['_entityIdField']);
+    expect(getQuerySpy).toHaveBeenCalledWith(
+      service.entityTable,
+      service.newRows,
+      service['_entityIdField' as keyof EditorService<any>] as any,
+    );
     expect(service.fullQuery).toEqual(queryResult);
   });
 
@@ -152,7 +198,7 @@ describe('MultiRowEditorService', () => {
 
     it('should give error if the index is not found', () => {
       const { service } = setup({ newRows });
-      const errorSpy = spyOn(console, 'error');
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
       service['getRowIndex'](133);
 
@@ -164,7 +210,7 @@ describe('MultiRowEditorService', () => {
     const { service } = setup();
     const selectedRowId = 100;
     const rowIndex = 3;
-    const getRowIndexSpy = spyOn<any>(service, 'getRowIndex').and.returnValue(rowIndex);
+    const getRowIndexSpy = vi.spyOn<any>(service, 'getRowIndex').mockReturnValue(rowIndex);
     service['_selectedRowId'] = selectedRowId;
 
     expect(service['getSelectedRowIndex']()).toEqual(rowIndex);
@@ -206,7 +252,7 @@ describe('MultiRowEditorService', () => {
       const { service, formEnableSpy, formResetSpy, selected } = setup();
       const rows = [{ [MOCK_ID]: 123, [MOCK_ID_2]: 3, [MOCK_NAME]: 'some name' }];
       service['_newRows'] = rows;
-      spyOn<any>(service, 'getSelectedRowIndex').and.returnValue(0);
+      vi.spyOn<any>(service, 'getSelectedRowIndex').mockReturnValue(0);
 
       service.onRowSelection({ selected });
 
@@ -244,7 +290,7 @@ describe('MultiRowEditorService', () => {
       const { service, formDisableSpy, formResetSpy, updateDiffQuerySpy, updateFullQuerySpy } = setup();
       service['_newRows'] = [{ [MOCK_ID]: 1, [MOCK_ID_2]: 11111, [MOCK_NAME]: '' }];
       service['_selectedRowId'] = 0;
-      spyOn<any>(service, 'getSelectedRowIndex').and.returnValue(0);
+      vi.spyOn<any>(service, 'getSelectedRowIndex').mockReturnValue(0);
 
       service.deleteSelectedRow();
 
@@ -271,7 +317,7 @@ describe('MultiRowEditorService', () => {
       const expectedNewRow = { ...currentlySelectedRow, [MOCK_ID_2]: 5 };
       const { service, updateDiffQuerySpy, updateFullQuerySpy } = setup({ newRows, loadedEntityId, nextRowId });
       service.onRowSelection({ selected: [currentlySelectedRow] });
-      const onRowSelectionSpy = spyOn(service, 'onRowSelection');
+      const onRowSelectionSpy = vi.spyOn(service, 'onRowSelection').mockImplementation(() => undefined);
 
       service.addNewRow(true);
 
@@ -285,7 +331,7 @@ describe('MultiRowEditorService', () => {
 
     it('it should correctly work [with main entityIdField]', () => {
       const { service, updateDiffQuerySpy, updateFullQuerySpy } = setup({ loadedEntityId, nextRowId, newRows: [] });
-      const onRowSelectionSpy = spyOn(service, 'onRowSelection');
+      const onRowSelectionSpy = vi.spyOn(service, 'onRowSelection').mockImplementation(() => undefined);
       const newRow = new MockEntity();
       newRow[MOCK_ID_2] = nextRowId;
       newRow[MOCK_ID] = loadedEntityId;
@@ -302,10 +348,10 @@ describe('MultiRowEditorService', () => {
 
     it('it should correctly work [without main entityIdField]', () => {
       const { service, updateDiffQuerySpy, updateFullQuerySpy } = setup({ loadedEntityId, nextRowId, newRows: [] });
-      const onRowSelectionSpy = spyOn(service, 'onRowSelection');
+      const onRowSelectionSpy = vi.spyOn(service, 'onRowSelection').mockImplementation(() => undefined);
       const newRow = new MockEntity();
       newRow[MOCK_ID_2] = nextRowId;
-      (service['_entityIdField'] as any) = undefined;
+      (service['_entityIdField' as keyof EditorService<any>] as any) = undefined;
 
       service.addNewRow();
 
@@ -319,7 +365,7 @@ describe('MultiRowEditorService', () => {
 
     it('it should correctly assign the new row id', () => {
       const { service } = setup({ loadedEntityId, nextRowId, newRows: [] });
-      spyOn(service, 'onRowSelection');
+      vi.spyOn(service, 'onRowSelection').mockImplementation(() => undefined);
       const newRow = new MockEntity();
       newRow[MOCK_ID_2] = nextRowId;
       newRow[MOCK_ID] = loadedEntityId;
@@ -330,6 +376,15 @@ describe('MultiRowEditorService', () => {
       service.addNewRow();
 
       expect(service['_nextRowId']).toEqual(5);
+    });
+
+    it('it should assign nextId as a string to string-typed field', () => {
+      const nextRowId = 3;
+      const { service } = setup({ nextRowId, newRows: [], withGuidString: true });
+
+      service.addNewRow();
+
+      expect(typeof service.newRows[0][MOCK_ID_2]).toBe('string');
     });
   });
 
@@ -416,6 +471,74 @@ describe('MultiRowEditorService', () => {
       expect(service['getRowIndex']('9_3')).toEqual(2);
 
       expect(service['getRowIndex']('3_9')).toEqual(0);
+    });
+  });
+  describe('several extra row ids', () => {
+    // Mirrors creature_loot_template: the same secondary key can appear once per combination of the extra keys.
+    function setupTwoExtra(newRows: MockEntity[]) {
+      const service = TestBed.inject(MockMultiRowEditorTwoExtraService);
+      vi.spyOn<any>(service, 'updateDiffQuery').mockImplementation(() => undefined);
+      vi.spyOn<any>(service, 'updateFullQuery').mockImplementation(() => undefined);
+      service['_newRows'] = newRows;
+      return { service };
+    }
+
+    const newRows = [
+      { [MOCK_ID]: 123, [MOCK_ID_2]: 0, [MOCK_NAME]: 'a', [MOCK_EXTRA_ID]: 10, [MOCK_EXTRA_ID_2]: 0 },
+      { [MOCK_ID]: 123, [MOCK_ID_2]: 0, [MOCK_NAME]: 'b', [MOCK_EXTRA_ID]: 10, [MOCK_EXTRA_ID_2]: 1 },
+      { [MOCK_ID]: 123, [MOCK_ID_2]: 0, [MOCK_NAME]: 'c', [MOCK_EXTRA_ID]: 20, [MOCK_EXTRA_ID_2]: 0 },
+    ];
+
+    it('getRowIndex(id) should tell apart rows that only differ by one of the extra keys', () => {
+      const { service } = setupTwoExtra(newRows);
+
+      expect(service['getRowIndex']('0_10_0')).toEqual(0);
+      expect(service['getRowIndex']('0_10_1')).toEqual(1);
+      expect(service['getRowIndex']('0_20_0')).toEqual(2);
+    });
+
+    it('getRowIndex(id) should name every key field when the row is not found', () => {
+      const { service } = setupTwoExtra(newRows);
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      expect(service['getRowIndex']('0_20_1')).toEqual(0);
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        `getRowIndex() failed in finding row having ${MOCK_ID_2} 0 and ${MOCK_EXTRA_ID} 20 and ${MOCK_EXTRA_ID_2} 1`,
+      );
+    });
+
+    it('onRowSelection() should load the selected row, not the first one with the same secondary key', () => {
+      const { service } = setupTwoExtra(newRows);
+
+      service.onRowSelection({ selected: [newRows[1]] });
+
+      expect(service.selectedRowId).toEqual('0_10_1');
+      expect(service.form.controls[MOCK_NAME].value).toEqual('b');
+      expect(service.isRowSelected(newRows[1])).toBe(true);
+      expect(service.isRowSelected(newRows[0])).toBe(false);
+    });
+
+    it('isFormIdUnique() should only fail when all the key fields match another row', () => {
+      const { service } = setupTwoExtra(newRows);
+      service.onRowSelection({ selected: [newRows[2]] });
+
+      service.form.controls[MOCK_EXTRA_ID_2].setValue(2);
+      expect(service.isFormIdUnique()).toBe(true);
+
+      service.form.controls[MOCK_EXTRA_ID].setValue(10);
+      service.form.controls[MOCK_EXTRA_ID_2].setValue(1);
+      expect(service.isFormIdUnique()).toBe(false);
+    });
+
+    it('editing a row should update only that row', () => {
+      const { service } = setupTwoExtra(newRows.map((row) => ({ ...row })));
+      service.onRowSelection({ selected: [service.newRows[1]] });
+
+      service.form.markAsDirty();
+      service.form.controls[MOCK_NAME].setValue('edited');
+
+      expect(service.newRows.map((row) => row[MOCK_NAME])).toEqual(['a', 'edited', 'c']);
     });
   });
 });

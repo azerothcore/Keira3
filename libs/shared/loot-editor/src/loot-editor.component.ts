@@ -1,5 +1,5 @@
-/* istanbul ignore file */ // TODO: fix coverage
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, Input, OnInit } from '@angular/core';
+/* v8 ignore file -- TODO: fix coverage */
+import { ChangeDetectorRef, Component, inject, Input, OnInit } from '@angular/core';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { AsyncPipe } from '@angular/common';
@@ -11,30 +11,28 @@ import { DTCFG } from '@keira/shared/config';
 import { WIKI_BASE_URL } from '@keira/shared/constants';
 import { FlagsSelectorBtnComponent, ItemSelectorBtnComponent } from '@keira/shared/selectors';
 import { compareObjFn, SubscriptionHandler } from '@keira/shared/utils';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { ReferenceViewerComponent } from './reference-viewer.component';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-loot-editor',
   templateUrl: './loot-editor.component.html',
   styleUrls: ['./loot-editor.component.scss'],
-  standalone: true,
   imports: [
     QueryOutputComponent,
     FormsModule,
     ReactiveFormsModule,
     IconComponent,
     ItemSelectorBtnComponent,
-    TooltipModule,
+    TooltipDirective,
     FlagsSelectorBtnComponent,
     EditorButtonsComponent,
     NgxDatatableModule,
     ReferenceViewerComponent,
     AsyncPipe,
-    TranslateModule,
+    TranslatePipe,
   ],
 })
 export class LootEditorComponent<T extends LootTemplate> extends SubscriptionHandler implements OnInit {
@@ -51,12 +49,13 @@ export class LootEditorComponent<T extends LootTemplate> extends SubscriptionHan
   }
 
   get referenceIds(): number[] {
-    return this.editorService.newRows.filter((row) => row.Reference > 0).map((row) => row.Reference);
+    // The same reference can sit in several groups, but its content only needs to be shown once
+    return [...new Set(this.editorService.newRows.filter((row) => row.Reference > 0).map((row) => row.Reference))];
   }
 
   // TODO: this component was originally meant to avoid duplicating code
   //  but because of it now we need this duplication. Consider refactoring the architecture.
-  /* istanbul ignore next */
+  /* v8 ignore next */
   ngOnInit(): void {
     this.subscriptions.push(
       this.editorService.form.valueChanges.pipe(debounceTime(200), distinctUntilChanged(compareObjFn)).subscribe(() => {
@@ -64,7 +63,16 @@ export class LootEditorComponent<T extends LootTemplate> extends SubscriptionHan
           this.changeDetectorRef.markForCheck();
         });
       }),
+      this.editorService.form.valueChanges.subscribe(() => this.syncReferenceMinCount()),
     );
+  }
+
+  // The core ignores MinCount on reference rows and its startup check expects it to equal MaxCount
+  private syncReferenceMinCount(): void {
+    const { Reference, MinCount, MaxCount } = this.editorService.form.controls;
+    if (!this.editorService.loading && Reference.value !== 0 && MinCount.value !== MaxCount.value) {
+      MinCount.setValue(MaxCount.value);
+    }
   }
 
   isReference(row: LootTemplate): boolean {

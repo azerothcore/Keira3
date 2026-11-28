@@ -1,5 +1,8 @@
+import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MysqlQueryService, SqliteService } from '@keira/shared/db-layer';
 
 import { ToastrService } from 'ngx-toastr';
@@ -11,8 +14,10 @@ import { GameobjectSpawnAddonService } from './gameobject-spawn-addon.service';
 describe('GameobjectSpawnAddonService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule],
       providers: [
+        provideRouter([]),
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
         { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         { provide: SqliteService, useValue: instance(mock(SqliteService)) },
@@ -25,7 +30,7 @@ describe('GameobjectSpawnAddonService', () => {
 
   it('selectQuery should correctly work', () => {
     const service: GameobjectSpawnAddonService = TestBed.inject(GameobjectSpawnAddonService);
-    const querySpy = spyOn(TestBed.inject(MysqlQueryService), 'query');
+    const querySpy = vi.spyOn(TestBed.inject(MysqlQueryService), 'query').mockImplementation(() => undefined);
     const id = 123;
 
     service.selectQuery(id);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, Input, OnChanges } from '@angular/core';
+import { Component, inject, input, OnChanges } from '@angular/core';
 
 import { AsyncPipe } from '@angular/common';
 import { SmartScripts } from '@keira/shared/acore-world-model';
@@ -12,12 +12,10 @@ import { SaiHandlerService } from '../sai-handler.service';
 @Component({
   selector: 'keira-timed-actionlist',
   templateUrl: './timed-actionlist.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
   imports: [NgxDatatableModule, AsyncPipe],
 })
 export class TimedActionlistComponent extends SelectComplexKeyComponent<SmartScripts> implements OnChanges {
-  @Input({ required: true }) creatureId!: string | number;
+  readonly creatureId = input.required<string | number>();
 
   private readonly queryService = inject(MysqlQueryService);
   protected override readonly handlerService = inject(SaiHandlerService);
@@ -29,11 +27,10 @@ export class TimedActionlistComponent extends SelectComplexKeyComponent<SmartScr
   }
 
   ngOnChanges(): void {
-    this._timedActionLists$ = this.queryService.getTimedActionlists(this.creatureId);
+    this._timedActionLists$ = this.queryService.getTimedActionlists(this.creatureId());
   }
 
   override onSelect(event: { selected: SmartScripts[] }): void {
-    console.log('### event 2', event);
     this.handlerService.select(false, event.selected[0], `Timed Actionlist ID ${event.selected[0].entryorguid}`);
   }
 }

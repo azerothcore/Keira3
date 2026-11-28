@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
@@ -16,6 +16,7 @@ import {
   ITEM_FLAGS_EXTRA,
   ITEM_MATERIAL,
   ITEM_QUALITY,
+  ITEM_SCALING_STAT_VALUE,
   ITEM_SHEAT,
   ITEM_SUBCLASS,
   ItemTemplate,
@@ -26,7 +27,7 @@ import {
 } from '@keira/shared/acore-world-model';
 import { SingleRowEditorComponent } from '@keira/shared/base-abstract-classes';
 import { IconComponent, QueryOutputComponent, TopBarComponent } from '@keira/shared/base-editor-components';
-import { Model3DViewerComponent, VIEWER_TYPE } from '@keira/shared/model-3d-viewer';
+import { InventoryType, Model3DViewerComponent, VIEWER_TYPE } from '@keira/shared/model-3d-viewer';
 import {
   AreaSelectorBtnComponent,
   FactionSelectorBtnComponent,
@@ -36,13 +37,15 @@ import {
   ItemLimitCategorySelectorBtnComponent,
   LanguageSelectorBtnComponent,
   MapSelectorBtnComponent,
+  MoneyInputComponent,
   QuestSelectorBtnComponent,
   SingleValueSelectorBtnComponent,
   SkillSelectorBtnComponent,
   SpellSelectorBtnComponent,
 } from '@keira/shared/selectors';
-import { TranslateModule } from '@ngx-translate/core';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { compareObjFn } from '@keira/shared/utils';
+import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { ItemHandlerService } from '../item-handler.service';
 import { SPELL_TRIGGERS } from './item-constants';
@@ -50,19 +53,17 @@ import { ItemPreviewService } from './item-preview.service';
 import { ItemTemplateService } from './item-template.service';
 
 @Component({
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
-  changeDetection: ChangeDetectionStrategy.Default,
   selector: 'keira-item-template',
   templateUrl: './item-template.component.html',
   styleUrls: ['./item-template.component.scss'],
-  standalone: true,
   imports: [
     TopBarComponent,
-    TranslateModule,
+    TranslateDirective,
+    TranslatePipe,
     QueryOutputComponent,
     FormsModule,
     ReactiveFormsModule,
-    TooltipModule,
+    TooltipDirective,
     SingleValueSelectorBtnComponent,
     QuestSelectorBtnComponent,
     FlagsSelectorBtnComponent,
@@ -75,12 +76,13 @@ import { ItemTemplateService } from './item-template.service';
     AreaSelectorBtnComponent,
     HolidaySelectorBtnComponent,
     ItemEnchantmentSelectorBtnComponent,
+    MoneyInputComponent,
     IconComponent,
     Model3DViewerComponent,
   ],
 })
 export class ItemTemplateComponent extends SingleRowEditorComponent<ItemTemplate> implements OnInit {
-  override readonly editorService = inject(ItemTemplateService);
+  protected override readonly editorService = inject(ItemTemplateService);
   readonly handlerService = inject(ItemHandlerService);
   private readonly itemPreviewService = inject(ItemPreviewService);
   private readonly sanitizer = inject(DomSanitizer);
@@ -102,13 +104,16 @@ export class ItemTemplateComponent extends SingleRowEditorComponent<ItemTemplate
   readonly TOTEM_CATEGORY = TOTEM_CATEGORY;
   readonly FOOD_TYPE = FOOD_TYPE;
   readonly ITEM_FLAGS_CUSTOM = ITEM_FLAGS_CUSTOM;
+  protected readonly ITEM_SCALING_STAT_VALUE = ITEM_SCALING_STAT_VALUE;
   readonly DAMAGE_TYPE = DAMAGE_TYPE;
   readonly STAT_TYPE = STAT_TYPE;
   readonly PVP_RANK = PVP_RANK;
   readonly ITEM_VIEWER_TYPE = VIEWER_TYPE.ITEM;
+  readonly NPC_VIEWER_TYPE = VIEWER_TYPE.NPC;
   readonly SPELL_TRIGGERS = SPELL_TRIGGERS;
 
-  showItemPreview = true;
+  protected showItemPreview = true;
+  protected npcDisplayId: number | undefined;
 
   public itemPreview: SafeHtml = this.sanitizer.bypassSecurityTrustHtml('loading...');
 
@@ -116,6 +121,22 @@ export class ItemTemplateComponent extends SingleRowEditorComponent<ItemTemplate
     this.itemPreview = this.sanitizer.bypassSecurityTrustHtml(
       await this.itemPreviewService.calculatePreview(this.editorService.form.getRawValue()),
     );
+
+    const _class = this.editorService.form.controls.class.value;
+    const subclass = this.editorService.form.controls.subclass.value;
+    const inventoryType = this.editorService.form.controls.InventoryType.value;
+    const spellid_2 = this.editorService.form.controls.spellid_2.value;
+    const spellid_1 = this.editorService.form.controls.spellid_1.value;
+
+    const isNpc =
+      _class === 15 &&
+      (subclass === 5 || subclass === 2 || subclass === 0) &&
+      (spellid_2 !== 0 || spellid_1 !== 0) &&
+      inventoryType === InventoryType.NON_EQUIP;
+    if (isNpc) {
+      this.npcDisplayId = await this.itemPreviewService.getNpcDisplayIdBySpell(spellid_2 !== 0 ? spellid_2 : spellid_1);
+    }
+
     this.changeDetectorRef.markForCheck();
   }
 
@@ -123,27 +144,12 @@ export class ItemTemplateComponent extends SingleRowEditorComponent<ItemTemplate
     this.subscriptions.push(
       this.editorService.form.valueChanges
         .pipe(
-          debounceTime(600),
+          debounceTime(300),
           /* TODO */
-          distinctUntilChanged(
-            /* istanbul ignore next */
-            (a, b) => JSON.stringify(a) === JSON.stringify(b),
-          ),
+          distinctUntilChanged(compareObjFn),
         )
         .subscribe(this.loadItemPreview.bind(this)),
     );
-  }
-
-  protected calculateCount(): void {
-    const countValue = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].reduce((count, i) => {
-      if (Number(this.editorService.form.controls[`stat_value${i}`].value) != 0) {
-        return count + 1;
-      }
-
-      return count;
-    }, 0);
-
-    this.editorService.form.controls.StatsCount.setValue(countValue);
   }
 
   override ngOnInit(): void {

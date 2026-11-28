@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Directive, inject, OnInit } from '@angular/core';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { TableRow, WIKI_BASE_URL } from '@keira/shared/constants';
@@ -6,12 +6,9 @@ import { compareObjFn, SubscriptionHandler } from '@keira/shared/utils';
 import { EditorService } from '../../service/editors/editor.service';
 import { HandlerService } from '../../service/handlers/handler.service';
 
-@Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '',
-})
+@Directive()
 export abstract class EditorComponent<T extends TableRow> extends SubscriptionHandler implements OnInit {
-  public abstract readonly editorService: EditorService<T>;
+  protected abstract readonly editorService: EditorService<T>;
   protected abstract readonly handlerService: HandlerService<T>;
 
   readonly WIKI_BASE_URL = WIKI_BASE_URL;
@@ -36,7 +33,7 @@ export abstract class EditorComponent<T extends TableRow> extends SubscriptionHa
   protected watchFormForChanges(): void {
     this.subscriptions.push(
       this.editorService.form.valueChanges.pipe(debounceTime(200), distinctUntilChanged(compareObjFn)).subscribe(
-        /* istanbul ignore next */
+        /* v8 ignore next */
         () => {
           setTimeout(() => {
             this.changeDetectorRef.markForCheck();

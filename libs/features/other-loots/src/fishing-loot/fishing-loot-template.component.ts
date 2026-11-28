@@ -1,20 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { LootTemplateComponent } from '@keira/shared/base-abstract-classes';
 import { FishingLootTemplate } from '@keira/shared/acore-world-model';
 import { FishingLootHandlerService } from './fishing-loot-handler.service';
 import { FishingLootTemplateService } from './fishing-loot-template.service';
 import { LootEditorComponent } from '@keira/shared/loot-editor';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateDirective } from '@ngx-translate/core';
 import { TopBarComponent } from '@keira/shared/base-editor-components';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-fishing-loot-template',
   templateUrl: '../../../../shared/base-abstract-classes/src/components/editors/loot-template/loot-template.component.html',
-  standalone: true,
-  imports: [TopBarComponent, TranslateModule, LootEditorComponent],
+  imports: [TopBarComponent, TranslateDirective, LootEditorComponent],
 })
 export class FishingLootTemplateComponent extends LootTemplateComponent<FishingLootTemplate> {
-  override readonly editorService = inject(FishingLootTemplateService);
+  protected override readonly editorService = inject(FishingLootTemplateService);
   readonly handlerService = inject(FishingLootHandlerService);
 }

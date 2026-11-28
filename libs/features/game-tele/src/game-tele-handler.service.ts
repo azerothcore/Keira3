@@ -1,0 +1,16 @@
+import { Service, signal, Signal } from '@angular/core';
+import { HandlerService } from '@keira/shared/base-abstract-classes';
+import { GAME_TELE_TABLE, GameTele } from '@keira/shared/acore-world-model';
+
+@Service()
+export class GameTeleHandlerService extends HandlerService<GameTele> {
+  protected readonly mainEditorRoutePath = 'game-tele/tele';
+
+  get isGameTeleUnsaved(): Signal<boolean> {
+    return this.statusMap[GAME_TELE_TABLE].asReadonly();
+  }
+
+  protected _statusMap = {
+    [GAME_TELE_TABLE]: signal(false),
+  };
+}

@@ -1,12 +1,15 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, viewChild, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { FormGroup } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModelForm } from '@keira/shared/utils';
 import { SpellDbc } from '@keira/shared/acore-world-model';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { SpellSelectorBtnComponent } from '@keira/shared/selectors';
+import { ModalDirective } from 'ngx-bootstrap/modal';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { ToastrModule } from 'ngx-toastr';
 import { SpellHandlerService } from '../../../spell-handler.service';
 import { SpellDbcService } from '../../spell-dbc.service';
@@ -29,11 +32,10 @@ describe('SpellDbcSpellEffectComponent', () => {
 
   @Component({
     template: '<keira-spell-dbc-spell-effect [formGroup]="form" [index]="index" />',
-    standalone: true,
-    imports: [RouterTestingModule, TranslateTestingModule, SpellDbcSpellEffectComponent],
+    imports: [TranslateTestingModule, SpellDbcSpellEffectComponent],
   })
   class TestHostComponent {
-    @ViewChild(SpellDbcSpellEffectComponent) child!: SpellDbcSpellEffectComponent;
+    readonly child = viewChild.required(SpellDbcSpellEffectComponent);
     form!: FormGroup<ModelForm<SpellDbc>>;
     index!: number;
   }
@@ -41,15 +43,14 @@ describe('SpellDbcSpellEffectComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
-        ModalModule.forRoot(),
+        ModalDirective,
         ToastrModule.forRoot(),
-        TooltipModule.forRoot(),
-        RouterTestingModule,
+        TooltipDirective,
         TranslateTestingModule,
         TestHostComponent,
         SpellDbcSpellEffectComponent,
       ],
-      providers: [SpellHandlerService],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
     }).compileComponents();
   });
 
@@ -60,10 +61,7 @@ describe('SpellDbcSpellEffectComponent', () => {
     const page = new SpellDbcSpellEffectComponentPage(fixture);
     host.form = form;
 
-    fixture.detectChanges();
-    const component = host.child;
-
-    return { fixture, component, page, host, form };
+    return { fixture, page, host, form };
   };
 
   const testIndex = 3;
@@ -110,5 +108,16 @@ describe('SpellDbcSpellEffectComponent', () => {
     for (const field of SPELL_DBC_SPELL_EFFECT_FIELDS) {
       expect(form.get(`${field}_${testIndex}`)?.value).toEqual(createMockVal(field));
     }
+  });
+
+  it('should render spell selector for EffectTriggerSpell', async () => {
+    const { host, fixture, page } = setup();
+    host.index = testIndex;
+    page.detectChanges();
+    await page.whenStable();
+
+    const spellSelectors = fixture.debugElement.queryAll(By.directive(SpellSelectorBtnComponent));
+    const spellSelectorNames = spellSelectors.map((s) => s.componentInstance.config()?.name);
+    expect(spellSelectorNames).toContain(`EffectTriggerSpell_${testIndex}`);
   });
 });

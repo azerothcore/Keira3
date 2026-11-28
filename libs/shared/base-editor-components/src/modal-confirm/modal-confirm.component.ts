@@ -1,15 +1,12 @@
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { Subject } from 'rxjs';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateDirective } from '@ngx-translate/core';
 
 @Component({
-  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
-  changeDetection: ChangeDetectionStrategy.Default,
   selector: 'keira-modal-confirm',
   templateUrl: './modal-confirm.component.html',
-  standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslateDirective],
 })
 export class ModalConfirmComponent implements OnInit {
   private readonly _bsModalRef = inject(BsModalRef);

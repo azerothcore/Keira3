@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { inject, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TableRow } from '@keira/shared/constants';
 import { SubscriptionHandler } from '@keira/shared/utils';
@@ -6,16 +6,18 @@ import { SubscriptionHandler } from '@keira/shared/utils';
 export abstract class HandlerService<T extends TableRow> extends SubscriptionHandler {
   protected readonly router = inject(Router);
 
+  private _customItemScssClass: string = '';
   protected _selected!: string;
+
   selectedName!: string;
   isNew = false;
   forceReload = false;
 
-  protected abstract _statusMap: { [key: string]: boolean };
+  protected abstract _statusMap: { [key: string]: WritableSignal<boolean> };
   protected abstract readonly mainEditorRoutePath: string;
 
-  /* istanbul ignore next */ // TODO: fix coverage
-  get statusMap(): { [key: string]: boolean } {
+  /* v8 ignore next -- TODO: fix coverage */
+  get statusMap(): { [key: string]: WritableSignal<boolean> } {
     return this._statusMap;
   }
 
@@ -23,21 +25,29 @@ export abstract class HandlerService<T extends TableRow> extends SubscriptionHan
     return this._selected;
   }
 
-  /* istanbul ignore next */ // TODO: fix coverage
+  /* v8 ignore next -- TODO: fix coverage */
   get parsedSelected(): { entryorguid: number; source_type: number } {
     return JSON.parse(this.selected);
   }
 
   private resetStatus(): void {
-    /* istanbul ignore next */ // not reachable under normal circumstances
+    /* v8 ignore next -- not reachable under normal circumstances */
     if (!this._statusMap) {
       return; // prevent test error: TypeError: Cannot convert undefined or null to object
     }
 
-    /* istanbul ignore next */ // TODO: fix coverage
+    /* v8 ignore next -- TODO: fix coverage */
     for (const key of Object.keys(this._statusMap)) {
-      this._statusMap[key] = false;
+      this._statusMap[key].set(false);
     }
+  }
+
+  set itemQualityScssClass(quality: number) {
+    this._customItemScssClass = `item-quality-q${quality || '0'}`;
+  }
+
+  get itemQualityScssClass(): string {
+    return this._customItemScssClass;
   }
 
   select(isNew: boolean, id: string | number | Partial<T>, name?: string, navigate = true) {

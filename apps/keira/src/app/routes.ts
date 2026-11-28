@@ -5,6 +5,7 @@ import { DashboardComponent } from '@keira/features/dashboard';
 import { ConditionsComponent, ConditionsHandlerService, SelectConditionsComponent } from '@keira/features/conditions';
 import {
   CreatureEquipTemplateComponent,
+  CreatureFormationsComponent,
   CreatureHandlerService,
   CreatureLootTemplateComponent,
   CreatureOnkillReputationComponent,
@@ -18,7 +19,7 @@ import {
   CreatureTemplateResistanceComponent,
   CreatureTemplateSpellComponent,
   CreatureTextComponent,
-  NpcTrainerComponent,
+  CreatureDefaultTrainerComponent,
   NpcVendorComponent,
   PickpocketingLootTemplateComponent,
   SaiCreatureComponent,
@@ -66,10 +67,13 @@ import {
   CreatureQueststarterComponent,
   GameobjectQuestenderComponent,
   GameobjectQueststarterComponent,
+  QuestChainComponent,
   QuestHandlerService,
   QuestOfferRewardComponent,
+  QuestOfferRewardLocaleComponent,
   QuestRequestItemsComponent,
   QuestTemplateAddonComponent,
+  QuestTemplateLocaleComponent,
   QuestTemplateComponent,
   SelectQuestComponent,
 } from '@keira/features/quest';
@@ -87,7 +91,19 @@ import {
   SelectBroadcastTextComponent,
   SelectNpcTextComponent,
   SelectPageTextComponent,
-} from 'texts';
+  AcoreStringComponent,
+  AcoreStringHandlerService,
+  AcoreStringLocaleComponent,
+  SelectAcoreStringComponent,
+} from '@keira/features/texts';
+import { GameTeleComponent, GameTeleHandlerService, SelectGameTeleComponent } from '@keira/features/game-tele';
+import {
+  CreatureImmunitiesComponent,
+  CreatureImmunitiesHandlerService,
+  SelectCreatureImmunitiesComponent,
+} from '@keira/features/creature-immunities';
+import { SelectTrainerComponent, TrainerComponent, TrainerHandlerService, TrainerSpellComponent } from '@keira/features/trainer';
+import { UnusedGuidSearchComponent } from '@keira/features/unused-guid-search';
 
 export const KEIRA_ROUTES: Routes = [
   {
@@ -171,10 +187,11 @@ export const KEIRA_ROUTES: Routes = [
         canActivate: [CreatureHandlerService],
       },
       {
-        path: 'npc-trainer',
-        component: NpcTrainerComponent,
+        path: 'creature-default-trainer',
+        component: CreatureDefaultTrainerComponent,
         canActivate: [CreatureHandlerService],
       },
+
       {
         path: 'creature-spawn',
         component: CreatureSpawnComponent,
@@ -193,6 +210,11 @@ export const KEIRA_ROUTES: Routes = [
       {
         path: 'creature-text',
         component: CreatureTextComponent,
+        canActivate: [CreatureHandlerService],
+      },
+      {
+        path: 'creature-formations',
+        component: CreatureFormationsComponent,
         canActivate: [CreatureHandlerService],
       },
     ],
@@ -215,8 +237,18 @@ export const KEIRA_ROUTES: Routes = [
         canActivate: [QuestHandlerService],
       },
       {
+        path: 'quest-template-locale',
+        component: QuestTemplateLocaleComponent,
+        canActivate: [QuestHandlerService],
+      },
+      {
         path: 'quest-offer-reward',
         component: QuestOfferRewardComponent,
+        canActivate: [QuestHandlerService],
+      },
+      {
+        path: 'quest-offer-reward-locale',
+        component: QuestOfferRewardLocaleComponent,
         canActivate: [QuestHandlerService],
       },
       {
@@ -242,6 +274,11 @@ export const KEIRA_ROUTES: Routes = [
       {
         path: 'gameobject-questender',
         component: GameobjectQuestenderComponent,
+        canActivate: [QuestHandlerService],
+      },
+      {
+        path: 'quest-chain',
+        component: QuestChainComponent,
         canActivate: [QuestHandlerService],
       },
     ],
@@ -400,6 +437,20 @@ export const KEIRA_ROUTES: Routes = [
         component: NpcTextComponent,
         canActivate: [NpcTextHandlerService],
       },
+      {
+        path: 'acore-string',
+        component: AcoreStringComponent,
+        canActivate: [AcoreStringHandlerService],
+      },
+      {
+        path: 'acore-string-locale',
+        component: AcoreStringLocaleComponent,
+        canActivate: [AcoreStringHandlerService],
+      },
+      {
+        path: 'select-acore-string',
+        component: SelectAcoreStringComponent,
+      },
     ],
   },
   {
@@ -465,5 +516,56 @@ export const KEIRA_ROUTES: Routes = [
         component: SpellDbcComponent,
       },
     ],
+  },
+  {
+    path: 'game-tele',
+    children: [
+      {
+        path: 'select',
+        component: SelectGameTeleComponent,
+      },
+      {
+        path: 'tele',
+        component: GameTeleComponent,
+        canActivate: [GameTeleHandlerService],
+      },
+    ],
+  },
+  {
+    path: 'creature-immunities',
+    children: [
+      {
+        path: 'select',
+        component: SelectCreatureImmunitiesComponent,
+      },
+      {
+        path: 'creature-immunities',
+        component: CreatureImmunitiesComponent,
+        canActivate: [CreatureImmunitiesHandlerService],
+      },
+    ],
+  },
+  {
+    path: 'trainer',
+    children: [
+      {
+        path: 'select',
+        component: SelectTrainerComponent,
+      },
+      {
+        path: 'trainer',
+        component: TrainerComponent,
+        canActivate: [TrainerHandlerService],
+      },
+      {
+        path: 'trainer-spell',
+        component: TrainerSpellComponent,
+        canActivate: [TrainerHandlerService],
+      },
+    ],
+  },
+  {
+    path: 'unused-guid-search',
+    component: UnusedGuidSearchComponent,
   },
 ];

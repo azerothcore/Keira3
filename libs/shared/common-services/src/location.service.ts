@@ -1,10 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Service } from '@angular/core';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Service()
 export class LocationService {
-  /* istanbul ignore next */
+  /* v8 ignore next */
   reload() {
     location.reload();
   }

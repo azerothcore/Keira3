@@ -1,4 +1,7 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { FlagsService } from './flags.service';
 import { Flag } from '@keira/shared/constants';
@@ -6,7 +9,11 @@ import { Flag } from '@keira/shared/constants';
 describe('FlagsService', () => {
   const toInt = (binary: string) => parseInt(binary, 2);
 
-  beforeEach(() => TestBed.configureTestingModule({}));
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), provideNoopAnimations()],
+    }),
+  );
 
   describe('getBitsFromValue', () => {
     for (const { id, value, count, expected } of [
@@ -56,9 +63,34 @@ describe('FlagsService', () => {
     const mockResult = [true, false, true];
     const value = 123;
     const flags: Flag[] = [{ bit: 1, name: 'test' }];
-    const getBitsFromValueSpy = spyOn(service, 'getBitsFromValue').and.returnValue(mockResult);
+    const getBitsFromValueSpy = vi.spyOn(service, 'getBitsFromValue').mockReturnValue(mockResult);
 
     expect(service.getBitsArray(flags, value)).toEqual(mockResult);
     expect(getBitsFromValueSpy).toHaveBeenCalledWith(value, flags[0].bit + 1);
+  });
+
+  it('should handle value -1 (all bits not set)', () => {
+    const service = TestBed.inject(FlagsService);
+    expect(service.getBitsFromValue(-1, 5)).toEqual([false, false, false, false, false]);
+  });
+
+  it('should handle value 0 (all bits unset)', () => {
+    const service = TestBed.inject(FlagsService);
+    expect(service.getBitsFromValue(0, 3)).toEqual([false, false, false]);
+  });
+
+  it('should handle count 0 (empty bits array)', () => {
+    const service = TestBed.inject(FlagsService);
+    expect(service.getBitsFromValue(5, 0)).toEqual([]);
+  });
+
+  it('should return -1 when overrideDefaultBehavior is true and all bits are false', () => {
+    const service = TestBed.inject(FlagsService);
+    expect(service.getValueFromBits([false, false, false], true)).toEqual(-1);
+  });
+
+  it('should return 0 when overrideDefaultBehavior is false and all bits are false', () => {
+    const service = TestBed.inject(FlagsService);
+    expect(service.getValueFromBits([false, false, false], false)).toEqual(0);
   });
 });

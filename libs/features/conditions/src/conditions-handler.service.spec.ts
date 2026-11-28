@@ -1,14 +1,15 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, Router } from '@angular/router';
 import { Conditions } from '@keira/shared/acore-world-model';
 import { ConditionsHandlerService } from './conditions-handler.service';
 
 describe('ConditionsHandlerService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule],
-      providers: [ConditionsHandlerService],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), ConditionsHandlerService],
     }),
   );
 
@@ -45,7 +46,7 @@ describe('ConditionsHandlerService', () => {
     const res = service['getIdObject'](input);
     expect(res).toEqual(output);
 
-    spyOn(TestBed.inject(Router), 'navigate');
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(() => undefined);
 
     service.select(true, input);
     expect(service.selected).toBe(JSON.stringify(res));

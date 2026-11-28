@@ -22,6 +22,10 @@ export interface MaxRow extends TableRow {
   max: number;
 }
 
+export interface MinRow extends TableRow {
+  min: number;
+}
+
 export interface VersionRow extends TableRow {
   core_version: string;
   core_revision: string;
@@ -42,9 +46,18 @@ export interface Option {
   value: number | string | null;
   name: string;
   comment?: string;
+  icon?: string;
 }
 
 export interface FieldDefinition {
   name: string;
   tooltip: string;
+}
+
+// Defines a type for the ngx datatable page event
+export interface DataTablePageEvent {
+  count: number; // Total number of rows in the table
+  pageSize: number; // Number of rows per page (same as the 'limit' property)
+  limit: number; // Maximum rows displayed per page (also same as 'pageSize')
+  offset: number; // Current page index (0-based)
 }

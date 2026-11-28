@@ -1,11 +1,13 @@
-import { TestBed, waitForAsync } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MysqlQueryService, SqliteService } from '@keira/shared/db-layer';
 import { MultiRowEditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { SAI_TYPES, SmartScripts } from '@keira/shared/acore-world-model';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { SaiCreatureHandlerService } from '../sai-creature-handler.service';
@@ -27,19 +29,19 @@ describe('SaiCreatureComponent integration tests', () => {
   originalRow1.id = 1;
   originalRow2.id = 2;
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        ToastrModule.forRoot(),
-        ModalModule.forRoot(),
-        SaiCreatureComponent,
-        RouterTestingModule,
-        TranslateTestingModule,
+      imports: [ToastrModule.forRoot(), ModalDirective, SaiCreatureComponent, TranslateTestingModule],
+      providers: [
+        provideRouter([]),
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        CreatureHandlerService,
+        SaiCreatureHandlerService,
+        { provide: SqliteService, useValue: instance(mock(SqliteService)) },
       ],
-      providers: [CreatureHandlerService, SaiCreatureHandlerService, { provide: SqliteService, useValue: instance(mock(SqliteService)) }],
     }).compileComponents();
-  }));
+  });
 
   function setup(creatingNew: boolean, hasTemplateQuery = false, st = sourceType) {
     const selected = { source_type: st, entryorguid: id };
@@ -52,9 +54,9 @@ describe('SaiCreatureComponent integration tests', () => {
     }
 
     const queryService = TestBed.inject(MysqlQueryService);
-    const querySpy = spyOn(queryService, 'query').and.returnValue(of([]));
+    const querySpy = vi.spyOn(queryService, 'query').mockReturnValue(of([]));
 
-    spyOn(queryService, 'selectAllMultipleKeys').and.returnValue(of(creatingNew ? [] : [originalRow0, originalRow1, originalRow2]));
+    vi.spyOn(queryService, 'selectAllMultipleKeys').mockReturnValue(of(creatingNew ? [] : [originalRow0, originalRow1, originalRow2]));
 
     const fixture = TestBed.createComponent(SaiCreatureComponent);
     const component = fixture.componentInstance;
@@ -106,11 +108,11 @@ describe('SaiCreatureComponent integration tests', () => {
     it('should correctly update the unsaved status', () => {
       const { page } = setup(true);
       const creatureHandlerService = TestBed.inject(CreatureHandlerService);
-      expect(creatureHandlerService.isCreatureSaiUnsaved).toBe(false);
+      expect(creatureHandlerService.isCreatureSaiUnsaved()).toBe(false);
       page.addNewRow();
-      expect(creatureHandlerService.isCreatureSaiUnsaved).toBe(true);
+      expect(creatureHandlerService.isCreatureSaiUnsaved()).toBe(true);
       page.deleteRow();
-      expect(creatureHandlerService.isCreatureSaiUnsaved).toBe(false);
+      expect(creatureHandlerService.isCreatureSaiUnsaved()).toBe(false);
     });
   });
 

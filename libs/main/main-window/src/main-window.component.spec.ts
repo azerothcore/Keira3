@@ -1,5 +1,7 @@
-import { TestBed, waitForAsync } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { instance, mock } from 'ts-mockito';
 import { ConditionsHandlerService } from '@keira/features/conditions';
@@ -16,15 +18,17 @@ import {
 import { QuestHandlerService } from '@keira/features/quest';
 import { SpellHandlerService } from '@keira/features/spell';
 import { MainWindowComponent } from './main-window.component';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { ElectronService } from '@keira/shared/common-services';
 import { MysqlService } from '@keira/shared/db-layer';
 
 describe('MainWindowComponent', () => {
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [BrowserAnimationsModule, MainWindowComponent, RouterTestingModule, TranslateTestingModule],
+      imports: [MainWindowComponent, TranslateTestingModule],
       providers: [
+        provideRouter([]),
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
         { provide: ElectronService, useValue: instance(mock(ElectronService)) },
         { provide: MysqlService, useValue: instance(mock(MysqlService)) },
         CreatureHandlerService,
@@ -42,7 +46,7 @@ describe('MainWindowComponent', () => {
         SpellHandlerService,
       ],
     }).compileComponents();
-  }));
+  });
 
   const setup = () => {
     const fixture = TestBed.createComponent(MainWindowComponent);

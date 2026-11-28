@@ -1,4 +1,9 @@
-<keira-top-bar [selected]="handlerService.selected" [selectedName]="handlerService.selectedName" [isNew]="handlerService.isNew" />
+<keira-top-bar
+  [selected]="handlerService.selected"
+  [selectedName]="handlerService.selectedName"
+  [isNew]="handlerService.isNew"
+  [customScssClass]="handlerService.itemQualityScssClass"
+/>
 
 <div class="container-fluid editor-with-preview" [class.show-preview]="showItemPreview">
   @if (editorService.loading) {
@@ -8,7 +13,16 @@
   @if (editorService.form && !!editorService.loadedEntityId && !editorService.loading) {
     <div>
       <div class="content-block">
-        <keira-query-output [docUrl]="docUrl" [editorService]="editorService" (executeQuery)="save($event)" />
+        <keira-query-output
+          [docUrl]="docUrl"
+          [isNew]="editorService.isNew"
+          [diffQuery]="editorService.diffQuery"
+          [fullQuery]="editorService.fullQuery"
+          [error]="editorService.error"
+          [entityTable]="editorService.entityTable"
+          [editorService]="editorService"
+          (executeQuery)="save($event)"
+        />
       </div>
       <form [formGroup]="editorService.form" class="form-group edit-form">
         <div class="content-block">
@@ -22,7 +36,11 @@
             <div class="form-group col-12 col-sm-8 col-md-8 col-lg-4 col-xl-3">
               <label class="control-label" for="name">name</label>
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.NAME' | translate"></i>
-              <input [formControlName]="'name'" id="name" class="form-control form-control-sm" />
+              <input
+                [formControlName]="'name'"
+                id="name"
+                [class]="'form-control form-control-sm item-quality-q' + (editorService.form.controls.Quality.value || '0')"
+              />
             </div>
             <div class="form-group col-12 col-sm-7 col-md-7 col-lg-5 col-xl-4">
               <label class="control-label" for="description">description</label>
@@ -94,15 +112,15 @@
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.BUY_COUNT' | translate"></i>
               <input [formControlName]="'BuyCount'" id="BuyCount" type="number" class="form-control form-control-sm" />
             </div>
-            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="form-group col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">
               <label class="control-label" for="BuyPrice">BuyPrice</label>
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.BUY_PRICE' | translate"></i>
-              <input [formControlName]="'BuyPrice'" id="BuyPrice" type="number" class="form-control form-control-sm" />
+              <keira-money-input [control]="editorService.form.controls.BuyPrice" id="BuyPrice" />
             </div>
-            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="form-group col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">
               <label class="control-label" for="SellPrice">SellPrice</label>
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.SELL_PRICE' | translate"></i>
-              <input [formControlName]="'SellPrice'" id="SellPrice" type="number" class="form-control form-control-sm" />
+              <keira-money-input [control]="editorService.form.controls.SellPrice" id="SellPrice" />
             </div>
             <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
               <label class="control-label" for="InventoryType">InventoryType</label>
@@ -171,11 +189,11 @@
               <input [formControlName]="'ContainerSlots'" id="ContainerSlots" type="number" class="form-control form-control-sm" />
             </div>
             <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
-              <label class="control-label" for="TotemCategory">TotemCategory</label>
+              <label class="control-label" for="TotemCategory">Tools Category</label>
               <keira-single-value-selector-btn
                 [control]="editorService.form.controls.TotemCategory"
                 [disabled]="editorService.form.controls.TotemCategory.disabled"
-                [config]="{ options: TOTEM_CATEGORY, name: 'TotemCategory' }"
+                [config]="{ options: TOTEM_CATEGORY, name: 'Tools Category' }"
                 [modalClass]="'modal-md'"
               />
               <input [formControlName]="'TotemCategory'" id="TotemCategory" type="number" class="form-control form-control-sm" />
@@ -209,15 +227,15 @@
               />
               <input [formControlName]="'FoodType'" id="FoodType" type="number" class="form-control form-control-sm" />
             </div>
-            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="form-group col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">
               <label class="control-label" for="minMoneyLoot">minMoneyLoot</label>
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.MIN_MONEY_LOOT' | translate"></i>
-              <input [formControlName]="'minMoneyLoot'" id="minMoneyLoot" type="number" class="form-control form-control-sm" />
+              <keira-money-input [control]="editorService.form.controls.minMoneyLoot" id="minMoneyLoot" />
             </div>
-            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+            <div class="form-group col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">
               <label class="control-label" for="maxMoneyLoot">maxMoneyLoot</label>
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.MAX_MONEY_LOOT' | translate"></i>
-              <input [formControlName]="'maxMoneyLoot'" id="maxMoneyLoot" type="number" class="form-control form-control-sm" />
+              <keira-money-input [control]="editorService.form.controls.maxMoneyLoot" id="maxMoneyLoot" />
             </div>
             <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
               <label class="control-label" for="itemset">itemset</label>
@@ -310,7 +328,7 @@
               <keira-flags-selector-btn
                 [control]="editorService.form.controls.AllowableClass"
                 [disabled]="editorService.form.controls.AllowableClass.disabled"
-                [config]="{ flags: ALLOWABLE_CLASSES, name: 'AllowableClass' }"
+                [config]="{ flags: ALLOWABLE_CLASSES, name: 'AllowableClass', overrideDefaultBehavior: true }"
                 [modalClass]="'modal-lg'"
               />
               <input [formControlName]="'AllowableClass'" id="AllowableClass" type="number" class="form-control form-control-sm" />
@@ -320,7 +338,7 @@
               <keira-flags-selector-btn
                 [control]="editorService.form.controls.AllowableRace"
                 [disabled]="editorService.form.controls.AllowableRace.disabled"
-                [config]="{ flags: ALLOWABLE_RACES, name: 'AllowableRace' }"
+                [config]="{ flags: ALLOWABLE_RACES, name: 'AllowableRace', overrideDefaultBehavior: true }"
                 [modalClass]="'modal-lg'"
               />
               <input [formControlName]="'AllowableRace'" id="AllowableRace" type="number" class="form-control form-control-sm" />
@@ -384,6 +402,7 @@
                 [control]="editorService.form.controls.RequiredReputationFaction"
                 [disabled]="editorService.form.controls.RequiredReputationFaction.disabled"
               />
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.REQUIRED_FACTION' | translate"></i>
               <input
                 [formControlName]="'RequiredReputationFaction'"
                 id="RequiredReputationFaction"
@@ -399,6 +418,7 @@
                 [config]="{ options: FACTION_RANK, name: 'RequiredReputationRank' }"
                 [modalClass]="'modal-md'"
               />
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.REQUIRED_FACTION_RANK' | translate"></i>
               <input
                 [formControlName]="'RequiredReputationRank'"
                 id="RequiredReputationRank"
@@ -488,12 +508,13 @@
             <div class="form-group col-12 col-sm-6 col-lg-4 col-xl-3">
               <label class="control-label" for="ScalingStatValue">ScalingStatValue</label>
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.SCALING_STAT_VALUE' | translate"></i>
+              <keira-flags-selector-btn
+                [control]="editorService.form.controls.ScalingStatValue"
+                [disabled]="editorService.form.controls.ScalingStatValue.disabled"
+                [config]="{ flags: ITEM_SCALING_STAT_VALUE, name: 'ScalingStatValue' }"
+                [modalClass]="'modal-lg'"
+              />
               <input [formControlName]="'ScalingStatValue'" id="ScalingStatValue" type="number" class="form-control form-control-sm" />
-            </div>
-            <div class="form-group col-12 col-sm-6 col-lg-4 col-xl-3">
-              <label class="control-label" for="StatsCount">count</label>
-              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.STATS_COUNT' | translate"></i>
-              <input [formControlName]="'StatsCount'" id="StatsCount" type="number" class="form-control form-control-sm" />
             </div>
           </div>
           <div class="row">
@@ -513,13 +534,7 @@
                   <div class="col-12">
                     <label class="control-label" for="stat_value{{ i }}">value{{ i }}</label>
                     <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'ITEM.TEMPLATE.STAT_VALUE' | translate"></i>
-                    <input
-                      [formControlName]="'stat_value' + i"
-                      id="stat_value{{ i }}"
-                      type="number"
-                      class="form-control form-control-sm"
-                      (change)="calculateCount()"
-                    />
+                    <input [formControlName]="'stat_value' + i" id="stat_value{{ i }}" type="number" class="form-control form-control-sm" />
                   </div>
                 </div>
               </div>
@@ -767,12 +782,17 @@
             <div class="item-stats">
               <div [innerHTML]="itemPreview"></div>
               <br />
-              <keira-model-3d-viewer
-                [viewerType]="ITEM_VIEWER_TYPE"
-                [displayId]="editorService.form.controls.displayid.value"
-                [itemClass]="editorService.form.controls.class.value"
-                [itemInventoryType]="editorService.form.controls.InventoryType.value"
-              />
+              @if (npcDisplayId) {
+                <keira-model-3d-viewer [viewerType]="NPC_VIEWER_TYPE" [displayId]="npcDisplayId" [enableBgSettings]="true" />
+              } @else {
+                <keira-model-3d-viewer
+                  [viewerType]="ITEM_VIEWER_TYPE"
+                  [displayId]="editorService.form.controls.displayid.value"
+                  [itemClass]="editorService.form.controls.class.value"
+                  [itemInventoryType]="editorService.form.controls.InventoryType.value"
+                  [enableBgSettings]="true"
+                />
+              }
             </div>
           </div>
         </div>

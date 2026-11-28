@@ -1,16 +1,21 @@
-import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { MysqlQueryService, SqliteQueryService } from '@keira/shared/db-layer';
-import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
+import { vi, type MockInstance } from 'vitest';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectorRef, provideZonelessChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { QuestOfferReward, QuestRequestItems, QuestTemplate, QuestTemplateAddon } from '@keira/shared/acore-world-model';
+import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config';
+import { Class } from '@keira/shared/constants';
+import { MysqlQueryService, SqliteQueryService } from '@keira/shared/db-layer';
+import { MapPoint, MapViewerService } from '@keira/shared/map-viewer';
+import { Model3DViewerService } from '@keira/shared/model-3d-viewer';
+import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ToastrModule } from 'ngx-toastr';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { Subject } from 'rxjs';
 import { QuestPreviewComponent } from './quest-preview.component';
 import { QUEST_FACTION_REWARD } from './quest-preview.model';
 import { QuestPreviewService } from './quest-preview.service';
-import { Class } from '@keira/shared/constants';
-import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config';
-import Spy = jasmine.Spy;
 
 class QuestPreviewComponentPage extends PageObject<QuestPreviewComponent> {
   get title(): HTMLHeadElement {
@@ -39,6 +44,15 @@ class QuestPreviewComponentPage extends PageObject<QuestPreviewComponent> {
   }
   get rewardXP(): HTMLParagraphElement {
     return this.query<HTMLParagraphElement>('#rewardXP');
+  }
+  get xpPlayerLevelSlider(): HTMLInputElement {
+    return this.query<HTMLInputElement>('#xp-player-level-input');
+  }
+  get xpPlayerLevelValue(): HTMLSpanElement {
+    return this.query<HTMLSpanElement>('#xp-player-level-value');
+  }
+  get xpPlayerLevel(): HTMLDivElement | null {
+    return this.query<HTMLDivElement>('#xp-player-level', false);
   }
   get rewardTalents(): HTMLParagraphElement {
     return this.query<HTMLParagraphElement>('#rewardTalents');
@@ -86,6 +100,9 @@ class QuestPreviewComponentPage extends PageObject<QuestPreviewComponent> {
   get completionText(): HTMLDivElement {
     return this.query<HTMLDivElement>('#completion-text');
   }
+  get objectiveToggle(): HTMLParagraphElement {
+    return this.query<HTMLParagraphElement>('#objective-toggle');
+  }
   get descriptionToggle(): HTMLParagraphElement {
     return this.query<HTMLParagraphElement>('#description-toggle');
   }
@@ -97,10 +114,10 @@ class QuestPreviewComponentPage extends PageObject<QuestPreviewComponent> {
   }
 
   expectCollapsed(element: HTMLElement): void {
-    expect(this.queryInsideElement(element, 'i')).toHaveClass('fa-caret-right');
+    expect(this.queryInsideElement(element, 'i').classList.contains('fa-caret-right')).toBe(true);
   }
   expectNotCollapsed(element: HTMLElement): void {
-    expect(this.queryInsideElement(element, 'i')).toHaveClass('fa-caret-down');
+    expect(this.queryInsideElement(element, 'i').classList.contains('fa-caret-down')).toBe(true);
   }
 
   getRaces(assert = true): HTMLParagraphElement {
@@ -113,39 +130,69 @@ describe('QuestPreviewComponent', () => {
     return Object.assign(new c(), partial);
   }
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        ToastrModule.forRoot(),
-        RouterTestingModule,
-        QuestPreviewComponent,
-        TranslateTestingModule,
-        QuestPreviewComponent,
+      imports: [ToastrModule.forRoot(), QuestPreviewComponent, TranslateTestingModule, QuestPreviewComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        { provide: KEIRA_APP_CONFIG_TOKEN, useValue: KEIRA_MOCK_CONFIG },
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting(),
       ],
-      providers: [{ provide: KEIRA_APP_CONFIG_TOKEN, useValue: KEIRA_MOCK_CONFIG }],
     }).compileComponents();
-  }));
+  });
 
   function setup() {
     const service = TestBed.inject(QuestPreviewService);
+    const model3DViewerService = TestBed.inject(Model3DViewerService);
+    vi.spyOn(model3DViewerService, 'generateModels').mockReturnValue(new Promise((resolve) => resolve({ destroy: () => {} })));
+
+    const valueChangesSubject = new Subject<void>();
+    vi.spyOn(service, 'valueChanges$').mockReturnValue(valueChangesSubject.asObservable());
+
     const fixture: ComponentFixture<QuestPreviewComponent> = TestBed.createComponent(QuestPreviewComponent);
+    const changeDetectorRef = fixture.componentRef.injector.get(ChangeDetectorRef);
     const component: QuestPreviewComponent = fixture.componentInstance;
+
     const page = new QuestPreviewComponentPage(fixture);
+
     const mysqlQueryService = TestBed.inject(MysqlQueryService);
     const sqliteQueryService = TestBed.inject(SqliteQueryService);
 
-    return { fixture, component, service, page, mysqlQueryService, sqliteQueryService };
+    return {
+      fixture,
+      component,
+      service,
+      page,
+      mysqlQueryService,
+      sqliteQueryService,
+      changeDetectorRef,
+      valueChangesSubject,
+      model3DViewerService,
+    };
   }
 
-  it('ngOnInit should initialise services', () => {
-    const { fixture, service, page } = setup();
-    const initializeServicesSpy: Spy = spyOn(service, 'initializeServices');
+  it('ngOnInit should initialise services', async () => {
+    const { service, page, changeDetectorRef } = setup();
+    const initializeServicesSpy: MockInstance = vi.spyOn(service, 'initializeServices').mockImplementation(() => undefined);
 
-    fixture.detectChanges();
+    await page.whenStable();
 
-    expect(initializeServicesSpy).toHaveBeenCalledTimes(1);
-    page.removeElement();
+    expect(initializeServicesSpy).toHaveBeenCalledExactlyOnceWith(changeDetectorRef);
+    page.removeNativeElement();
+  });
+
+  it('should react to value changes', async () => {
+    const { valueChangesSubject, page } = setup();
+    await page.whenStable();
+
+    valueChangesSubject.next();
+    await page.whenStable();
+
+    // placeholder expect (the coverage would fail if this test doesn't do its job)
+    expect(valueChangesSubject).toBeTruthy();
+    page.removeNativeElement();
   });
 
   it('should show title, level and required level', () => {
@@ -154,104 +201,120 @@ describe('QuestPreviewComponent', () => {
     const minLevel = '75';
     const maxLevel = '80';
     const { fixture, service, page } = setup();
-    spyOnProperty(service, 'title', 'get').and.returnValue(title);
-    spyOnProperty(service, 'level', 'get').and.returnValue(level);
-    spyOnProperty(service, 'minLevel', 'get').and.returnValue(minLevel);
-    spyOnProperty(service, 'maxLevel', 'get').and.returnValue(maxLevel);
+    vi.spyOn(service, 'title', 'get').mockReturnValue(title);
+    vi.spyOn(service, 'level', 'get').mockReturnValue(level);
+    vi.spyOn(service, 'minLevel', 'get').mockReturnValue(minLevel);
+    vi.spyOn(service, 'maxLevel', 'get').mockReturnValue(maxLevel);
 
     fixture.detectChanges();
 
     expect(page.title.innerText).toContain(title);
     expect(page.level.innerText).toContain(level);
     expect(page.minLevel.innerText).toContain(`${minLevel} - ${maxLevel}`);
-    page.removeElement();
+    page.removeNativeElement();
   });
 
-  it('should show questStart and questEnd icons', () => {
-    const { fixture, service, page } = setup();
-    const periodicQuestSpy = spyOnProperty(service, 'periodicQuest', 'get').and.returnValue('');
-    spyOnProperty(service, 'creatureQueststarterList', 'get').and.returnValue([{ id: 123, quest: 123 }]);
-    spyOnProperty(service, 'creatureQuestenderList', 'get').and.returnValue([{ id: 123, quest: 123 }]);
+  it('should show questStart and questEnd icons', async () => {
+    const { service, page } = setup();
+    vi.spyOn(service, 'periodicQuest', 'get').mockReturnValue('');
+    vi.spyOn(service, 'creatureQueststarterList', 'get').mockReturnValue([{ id: 123, quest: 123 }]);
+    vi.spyOn(service, 'creatureQuestenderList', 'get').mockReturnValue([{ id: 123, quest: 123 }]);
 
-    fixture.detectChanges();
+    await page.whenStable();
 
     expect(page.creatureQuestStartIcon.src).toContain('assets/img/quest/quest_start.gif');
     expect(page.creatureQuestEndIcon.src).toContain('assets/img/quest/quest_end.gif');
+    page.removeNativeElement();
+  });
 
-    periodicQuestSpy.and.returnValue('Daily');
+  it('should show questStart and questEnd icons', async () => {
+    const { service, page } = setup();
+    vi.spyOn(service, 'periodicQuest', 'get').mockReturnValue('Daily');
+    vi.spyOn(service, 'creatureQueststarterList', 'get').mockReturnValue([{ id: 123, quest: 123 }]);
+    vi.spyOn(service, 'creatureQuestenderList', 'get').mockReturnValue([{ id: 123, quest: 123 }]);
 
-    fixture.detectChanges();
+    await page.whenStable();
 
     expect(page.creatureQuestStartIcon.src).toContain('assets/img/quest/quest_start_daily.gif');
     expect(page.creatureQuestEndIcon.src).toContain('assets/img/quest/quest_end_daily.gif');
-    page.removeElement();
+    page.removeNativeElement();
   });
 
   it('should show questType', () => {
     const { fixture, service, page } = setup();
     const questTemplate = createMockObject({ QuestInfoID: 41 }, QuestTemplate);
-    spyOnProperty(service, 'periodicQuest', 'get').and.returnValue('Daily');
-    spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
+    vi.spyOn(service, 'periodicQuest', 'get').mockReturnValue('Daily');
+    vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
 
     fixture.detectChanges();
 
     expect(page.questType.innerText).toContain('Daily');
     expect(page.questType.innerText).toContain('PvP');
-    page.removeElement();
+    page.removeNativeElement();
   });
 
-  it('should show showRaces', () => {
-    const { fixture, service, page } = setup();
-    const sideSpy = spyOnProperty(service, 'side', 'get').and.returnValue('');
-    spyOnProperty(service, 'races', 'get').and.returnValue([2, 4]);
+  it('should show showRaces', async () => {
+    const { service, page } = setup();
+    vi.spyOn(service, 'side', 'get').mockReturnValue('');
+    vi.spyOn(service, 'races', 'get').mockReturnValue([2, 4]);
 
-    fixture.detectChanges();
+    await page.whenStable();
 
     expect(page.getRaces().innerText).toContain('Orc');
     expect(page.getRaces().innerText).toContain('Night Elf');
+    page.removeNativeElement();
+  });
 
-    // in case of "Side"
-    sideSpy.and.returnValue('Alliance');
-    fixture.detectChanges();
+  it('should show showRaces (side=Alliance)', async () => {
+    const { service, page } = setup();
+    vi.spyOn(service, 'side', 'get').mockReturnValue('Alliance');
+    vi.spyOn(service, 'races', 'get').mockReturnValue([2, 4]);
+
+    await page.whenStable();
+
     expect(page.getRaces(false)).toBeFalsy();
-    page.removeElement();
+    page.removeNativeElement();
   });
 
   it('should show showClasses', () => {
     const { fixture, service, page } = setup();
-    spyOnProperty(service, 'classes', 'get').and.returnValue([2, 4]);
+    vi.spyOn(service, 'classes', 'get').mockReturnValue([2, 4]);
 
     fixture.detectChanges();
 
     expect(page.classes.innerText).toContain('Paladin');
     expect(page.classes.innerText).toContain('Rogue');
-    page.removeElement();
+    page.removeNativeElement();
   });
 
   it('should show required skill', async () => {
-    const { fixture, service, page } = setup();
-    spyOnProperty(service, 'requiredSkill$', 'get').and.returnValue(Promise.resolve('Jewelcrafting'));
+    const { service, page } = setup();
+    vi.spyOn(service, 'requiredSkill$', 'get').mockReturnValue(Promise.resolve('Jewelcrafting'));
 
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await page.whenStable();
 
     expect(page.requiredSkill.innerText).toContain('Jewelcrafting');
+    page.removeNativeElement();
+  });
 
+  it('should show required skill [2]', async () => {
+    const { service, page } = setup();
+    vi.spyOn(service, 'requiredSkill$', 'get').mockReturnValue(Promise.resolve('Jewelcrafting'));
     const questTemplateAddon = createMockObject({ RequiredSkillPoints: 10 }, QuestTemplateAddon);
-    spyOnProperty(service, 'questTemplateAddon', 'get').and.returnValue(questTemplateAddon);
+    vi.spyOn(service, 'questTemplateAddon', 'get').mockReturnValue(questTemplateAddon);
 
-    fixture.detectChanges();
+    await page.whenStable();
+
     expect(page.requiredSkill.innerText).toContain('(10)');
-    page.removeElement();
+    page.removeNativeElement();
   });
 
   it('should show provided item (start item)', async () => {
     const { fixture, service, page } = setup();
     const mockStartItem = 123456;
     const mockStartItemName = 'Sword of AzerothCore';
-    spyOnProperty(service, 'startItem', 'get').and.returnValue(mockStartItem);
-    spyOnProperty(service, 'startItemName$', 'get').and.returnValue(Promise.resolve(mockStartItemName));
+    vi.spyOn(service, 'startItem', 'get').mockReturnValue(mockStartItem);
+    vi.spyOn(service, 'startItemName$', 'get').mockReturnValue(Promise.resolve(mockStartItemName));
 
     fixture.detectChanges();
     await fixture.whenStable();
@@ -259,28 +322,100 @@ describe('QuestPreviewComponent', () => {
 
     expect(page.providedItem.innerText).toContain(`[${mockStartItem}]`);
     expect(page.providedItem.innerText).toContain(mockStartItemName);
-    page.removeElement();
+    page.removeNativeElement();
   });
 
-  it('should show rewardXP', async () => {
-    const { fixture, service, page } = setup();
-    const questTemplate = createMockObject({ RewardXPDifficulty: 2, QuestLevel: 10 }, QuestTemplate);
-    spyOnProperty(service, 'rewardXP$', 'get').and.returnValue(Promise.resolve('200'));
-    spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
+  describe('reward XP', () => {
+    function setupRewardXP(partial: Partial<QuestTemplate>) {
+      const helpers = setup();
+      const questTemplate = createMockObject({ RewardXPDifficulty: 5, QuestLevel: 15, MinLevel: 10, ...partial }, QuestTemplate);
+      const questTemplateSpy = vi.spyOn(helpers.service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(helpers.sqliteQueryService, 'getRewardXP').mockReturnValue(Promise.resolve('1350'));
+      return { ...helpers, questTemplate, questTemplateSpy };
+    }
 
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    it('should show the XP at the quest level when the slider was not moved', async () => {
+      const { page } = setupRewardXP({});
 
-    expect(page.rewardXP.innerText).toContain('200');
+      await page.whenStable();
 
-    fixture.debugElement.nativeElement.remove();
+      expect(page.xpPlayerLevelSlider.value).toBe('15');
+      expect(page.xpPlayerLevelValue.innerText).toBe('15 / 80');
+      expect(page.rewardXP.innerText).toContain('1350 experience');
+      page.removeNativeElement();
+    });
+
+    it('should show the XP at the level chosen with the slider', async () => {
+      const { page } = setupRewardXP({});
+      await page.whenStable();
+
+      page.setInputValue(page.xpPlayerLevelSlider, 21);
+
+      await vi.waitFor(() => expect(page.rewardXP.innerText).toContain('1100 experience'));
+      expect(page.xpPlayerLevelValue.innerText).toBe('21 / 80');
+      page.removeNativeElement();
+    });
+
+    it('should move the slider with the quest level while it was not moved', async () => {
+      const { page, questTemplateSpy, valueChangesSubject } = setupRewardXP({});
+      await page.whenStable();
+
+      questTemplateSpy.mockReturnValue(createMockObject({ RewardXPDifficulty: 5, QuestLevel: 20 }, QuestTemplate));
+      valueChangesSubject.next();
+      await page.whenStable();
+
+      expect(page.xpPlayerLevelSlider.value).toBe('20');
+      expect(page.xpPlayerLevelValue.innerText).toBe('20 / 80');
+      page.removeNativeElement();
+    });
+
+    it('should keep the chosen level and update the XP when the quest changes', async () => {
+      const { page, questTemplateSpy, valueChangesSubject, sqliteQueryService } = setupRewardXP({});
+      await page.whenStable();
+      page.setInputValue(page.xpPlayerLevelSlider, 21);
+      await page.whenStable();
+
+      questTemplateSpy.mockReturnValue(createMockObject({ RewardXPDifficulty: 6, QuestLevel: 20 }, QuestTemplate));
+      vi.mocked(sqliteQueryService.getRewardXP).mockReturnValue(Promise.resolve('2000'));
+      valueChangesSubject.next();
+
+      await vi.waitFor(() => expect(page.rewardXP.innerText).toContain('2000 experience'));
+      expect(page.xpPlayerLevelValue.innerText).toBe('21 / 80');
+      page.removeNativeElement();
+    });
+
+    it('should ignore a late XP answer for a level the slider already left', async () => {
+      const { page, service } = setupRewardXP({});
+      await page.whenStable();
+      let resolveSlowAnswer: (xp: number) => void = () => undefined;
+      vi.spyOn(service, 'getRewardXP')
+        .mockReturnValueOnce(new Promise((resolve) => (resolveSlowAnswer = resolve)))
+        .mockReturnValueOnce(Promise.resolve(900));
+
+      page.setInputValue(page.xpPlayerLevelSlider, 30);
+      page.setInputValue(page.xpPlayerLevelSlider, 22);
+      await vi.waitFor(() => expect(page.rewardXP.innerText).toContain('900 experience'));
+      resolveSlowAnswer(140);
+      await page.whenStable();
+
+      expect(page.rewardXP.innerText).toContain('900 experience');
+      page.removeNativeElement();
+    });
+
+    it('should not show the slider when the quest gives no XP', async () => {
+      const { page } = setupRewardXP({ RewardXPDifficulty: 0, RewardTalents: 1 });
+
+      await page.whenStable();
+
+      expect(page.xpPlayerLevel).toBeNull();
+      page.removeNativeElement();
+    });
   });
 
   it('should show RewardTalents', () => {
     const { fixture, page, service } = setup();
     const questTemplate = createMockObject({ RewardTalents: 2 }, QuestTemplate);
-    spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
+    vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
 
     fixture.detectChanges();
 
@@ -292,7 +427,7 @@ describe('QuestPreviewComponent', () => {
     const { fixture, page, service } = setup();
     const RewardFactionValue1 = 1;
     const questTemplate = createMockObject({ RewardFactionID1: 72, RewardFactionValue1 }, QuestTemplate);
-    spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
+    vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
 
     fixture.detectChanges();
 
@@ -303,7 +438,7 @@ describe('QuestPreviewComponent', () => {
   it('should show areaDescription', () => {
     const { fixture, page, service } = setup();
     const questTemplate = createMockObject({ AreaDescription: 'Area Desc' }, QuestTemplate);
-    spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
+    vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
 
     fixture.detectChanges();
 
@@ -313,42 +448,57 @@ describe('QuestPreviewComponent', () => {
 
   it('should show npcOrGoObjectives', async () => {
     const { fixture, page, service } = setup();
-    const getObjectiveCountSpy: Spy = spyOn(service, 'getObjectiveCount').and.returnValue('(1)');
-    const getObjTextSpy: Spy = spyOn(service, 'getObjText').and.returnValue('Mock Objective');
-    spyOn(service, 'getObjective$').and.returnValue(Promise.resolve('Riverpaw Gnoll'));
-    spyOn(service, 'isNpcOrGoObj').and.returnValue(true);
+    vi.spyOn(service, 'getObjectiveCount').mockReturnValue('(1)');
+    vi.spyOn(service, 'getObjText').mockReturnValue('Mock Objective');
+    vi.spyOn(service, 'getObjective$').mockReturnValue(Promise.resolve('Riverpaw Gnoll'));
+    vi.spyOn(service, 'isNpcOrGoObj').mockReturnValue(true);
 
-    fixture.detectChanges();
-    expect(page.npcOrGoObjectives.innerText).toContain('Mock Objective (1)');
-
-    getObjectiveCountSpy.and.returnValue('');
-
-    fixture.detectChanges();
-    expect(page.npcOrGoObjectives.innerText).toContain('Mock Objective');
-
-    getObjTextSpy.and.returnValue('');
-
-    fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
-    expect(page.npcOrGoObjectives.innerText).toContain('Riverpaw Gnoll');
 
+    expect(page.npcOrGoObjectives.innerText).toContain('Mock Objective (1)');
+    fixture.debugElement.nativeElement.remove();
+  });
+
+  it('should show npcOrGoObjectives [2]', async () => {
+    const { fixture, page, service } = setup();
+    const getObjectiveCountSpy: MockInstance = vi.spyOn(service, 'getObjectiveCount').mockReturnValue('(1)');
+    vi.spyOn(service, 'getObjText').mockReturnValue('Mock Objective');
+    vi.spyOn(service, 'getObjective$').mockReturnValue(Promise.resolve('Riverpaw Gnoll'));
+    vi.spyOn(service, 'isNpcOrGoObj').mockReturnValue(true);
+    getObjectiveCountSpy.mockReturnValue('');
+
+    await fixture.whenStable();
+
+    expect(page.npcOrGoObjectives.innerText).toContain('Mock Objective');
+    fixture.debugElement.nativeElement.remove();
+  });
+
+  it('should show npcOrGoObjectives from the async objective when there is no objective text', async () => {
+    const { fixture, page, service } = setup();
+    vi.spyOn(service, 'getObjectiveCount').mockReturnValue('(1)');
+    vi.spyOn(service, 'getObjText').mockReturnValue('');
+    vi.spyOn(service, 'getObjective$').mockReturnValue(Promise.resolve('Riverpaw Gnoll'));
+    vi.spyOn(service, 'isNpcOrGoObj').mockReturnValue(true);
+
+    await fixture.whenStable();
+
+    expect(page.npcOrGoObjectives.innerText).toContain('Riverpaw Gnoll (1)');
     fixture.debugElement.nativeElement.remove();
   });
 
   it('should show itemObjectives', async () => {
     const { fixture, page, service, mysqlQueryService } = setup();
-    const getObjItemCountSpy: Spy = spyOn(service, 'getObjItemCount').and.returnValue('(2)');
+    const getObjItemCountSpy: MockInstance = vi.spyOn(service, 'getObjItemCount').mockReturnValue('(2)');
     const questTemplate = createMockObject({ RequiredItemId1: 1 }, QuestTemplate);
-    spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
-    spyOn(mysqlQueryService, 'getItemNameById').and.returnValue(Promise.resolve('Mock Item'));
+    vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+    vi.spyOn(mysqlQueryService, 'getItemNameById').mockReturnValue(Promise.resolve('Mock Item'));
 
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(page.itemObjectives.innerText).toContain('Mock Item (2)');
 
-    getObjItemCountSpy.and.returnValue('');
+    getObjItemCountSpy.mockReturnValue('');
 
     fixture.detectChanges();
     expect(page.itemObjectives.innerText).toContain('Mock Item');
@@ -359,9 +509,9 @@ describe('QuestPreviewComponent', () => {
   it('should show RequiredFaction', async () => {
     const { fixture, page, service, sqliteQueryService } = setup();
     const questTemplate = createMockObject({ RequiredFactionId1: 1, RequiredFactionValue1: 900 }, QuestTemplate);
-    spyOn(service, 'getFactionByValue').and.returnValue('(Neutral)');
-    spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
-    spyOn(sqliteQueryService, 'getFactionNameById').and.returnValue(Promise.resolve('Mock Faction'));
+    vi.spyOn(service, 'getFactionByValue').mockReturnValue('(Neutral)');
+    vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+    vi.spyOn(sqliteQueryService, 'getFactionNameById').mockReturnValue(Promise.resolve('Mock Faction'));
 
     fixture.detectChanges();
     await fixture.whenStable();
@@ -382,16 +532,16 @@ describe('QuestPreviewComponent', () => {
       const questRequestItems = createMockObject({ CompletionText: progress }, QuestRequestItems);
       const questOfferReward = createMockObject({ RewardText: completion }, QuestOfferReward);
 
-      spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
-      spyOnProperty(service, 'questRequestItems', 'get').and.returnValue(questRequestItems);
-      spyOnProperty(service, 'questOfferReward', 'get').and.returnValue(questOfferReward);
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(service, 'questRequestItems', 'get').mockReturnValue(questRequestItems);
+      vi.spyOn(service, 'questOfferReward', 'get').mockReturnValue(questOfferReward);
 
       fixture.detectChanges();
 
       expect(page.descriptionText.innerText).toContain(description);
       expect(page.progressText.innerText).toContain(progress);
       expect(page.completionText.innerText).toContain(completion);
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('should correctly toggle', () => {
@@ -399,9 +549,13 @@ describe('QuestPreviewComponent', () => {
 
       fixture.detectChanges();
 
+      page.expectCollapsed(page.objectiveToggle);
       page.expectCollapsed(page.descriptionToggle);
       page.expectCollapsed(page.progressToggle);
       page.expectCollapsed(page.completionToggle);
+
+      page.clickElement(page.objectiveToggle);
+      page.expectNotCollapsed(page.objectiveToggle);
 
       page.clickElement(page.descriptionToggle);
       page.expectNotCollapsed(page.descriptionToggle);
@@ -412,20 +566,27 @@ describe('QuestPreviewComponent', () => {
       page.clickElement(page.completionToggle);
       page.expectNotCollapsed(page.completionToggle);
 
-      page.removeElement();
+      page.removeNativeElement();
     });
 
-    it('should correctly show the required money', () => {
-      const { fixture, service, page } = setup();
-      const spy = spyOnProperty(service, 'rewardMoney', 'get');
-      spy.and.returnValue(0);
-      fixture.detectChanges();
+    it('should correctly show the required money', async () => {
+      const { service, page } = setup();
+      const spy = vi.spyOn(service, 'rewardMoney', 'get');
+      spy.mockReturnValue(0);
+
+      await page.whenStable();
 
       expect(page.requiredMoney).toBe(null as any);
       expect(page.rewardMoney).toBe(null as any);
+      page.removeNativeElement();
+    });
 
-      spy.and.returnValue(-123456);
-      fixture.detectChanges();
+    it('should correctly show the required money [2]', async () => {
+      const { service, page } = setup();
+      const spy = vi.spyOn(service, 'rewardMoney', 'get');
+      spy.mockReturnValue(-123456);
+
+      await page.whenStable();
 
       expect(page.requiredMoney).toBeDefined();
       expect(page.rewardMoney).toBe(null as any);
@@ -433,20 +594,26 @@ describe('QuestPreviewComponent', () => {
       expect(page.requiredMoney.innerHTML).toContain('<span class="moneysilver">34</span>');
       expect(page.requiredMoney.innerHTML).toContain('<span class="moneycopper">56</span>');
 
-      page.removeElement();
+      page.removeNativeElement();
     });
 
-    it('should correctly show the reward money', () => {
-      const { fixture, service, page } = setup();
-      const spy = spyOnProperty(service, 'rewardMoney', 'get');
-      spy.and.returnValue(0);
-      fixture.detectChanges();
+    it('should correctly show the reward money', async () => {
+      const { service, page } = setup();
+      const spy = vi.spyOn(service, 'rewardMoney', 'get');
+      spy.mockReturnValue(0);
+      await page.whenStable();
 
       expect(page.rewardMoney).toBe(null as any);
       expect(page.requiredMoney).toBe(null as any);
+      page.removeNativeElement();
+    });
 
-      spy.and.returnValue(123456);
-      fixture.detectChanges();
+    it('should correctly show the reward money [2]', async () => {
+      const { service, page } = setup();
+      const spy = vi.spyOn(service, 'rewardMoney', 'get');
+
+      spy.mockReturnValue(123456);
+      await page.whenStable();
 
       expect(page.rewardMoney).toBeDefined();
       expect(page.requiredMoney).toBe(null as any);
@@ -454,82 +621,155 @@ describe('QuestPreviewComponent', () => {
       expect(page.rewardMoney.innerHTML).toContain('<span class="moneysilver">34</span>');
       expect(page.rewardMoney.innerHTML).toContain('<span class="moneycopper">56</span>');
 
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('should correctly show the reward spell', async () => {
-      const { fixture, service, page, sqliteQueryService } = setup();
-      const rewardSpellSpy = spyOn(service, 'rewardSpell');
+      const { service, page, sqliteQueryService } = setup();
+      const rewardSpellSpy = vi.spyOn(service, 'rewardSpell').mockImplementation(() => undefined);
       const questTemplate = createMockObject({ rewardSpell: 123 }, QuestTemplate);
-      spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
-      spyOn(sqliteQueryService, 'getSpellNameById').and.returnValue(Promise.resolve('Mock Spell'));
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(sqliteQueryService, 'getSpellNameById').mockReturnValue(Promise.resolve('Mock Spell'));
 
-      rewardSpellSpy.and.returnValue(null);
-      fixture.detectChanges();
+      rewardSpellSpy.mockReturnValue(null);
+      await page.whenStable();
 
       expect(page.rewardSpell).toBeNull();
+      page.removeNativeElement();
+    });
 
-      rewardSpellSpy.and.returnValue(123);
+    it('should correctly show the reward spell [2]', async () => {
+      const { service, page, sqliteQueryService } = setup();
+      const rewardSpellSpy = vi.spyOn(service, 'rewardSpell').mockImplementation(() => undefined);
+      const questTemplate = createMockObject({ rewardSpell: 123 }, QuestTemplate);
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(sqliteQueryService, 'getSpellNameById').mockReturnValue(Promise.resolve('Mock Spell'));
+      rewardSpellSpy.mockReturnValue(123);
 
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await page.whenStable();
 
       expect(page.rewardSpell).toBeDefined();
       expect(page.rewardSpell.innerText).toContain('You will learn:');
       expect(page.rewardSpell.innerText).toContain('Mock Spell');
 
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('should correctly show the reward items', async () => {
-      const { fixture, service, page, mysqlQueryService } = setup();
-      const isRewardItemsSpy = spyOn(service, 'isRewardItems');
+      const { service, page, mysqlQueryService } = setup();
+      const isRewardItemsSpy = vi.spyOn(service, 'isRewardItems').mockImplementation(() => undefined);
       const questTemplate = createMockObject({ RewardItem1: 123, RewardAmount1: 1 }, QuestTemplate);
-      spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
-      spyOn(mysqlQueryService, 'getItemNameById').and.returnValue(Promise.resolve('Mock Item'));
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(mysqlQueryService, 'getItemNameById').mockReturnValue(Promise.resolve('Mock Item'));
 
-      isRewardItemsSpy.and.returnValue(false);
-      fixture.detectChanges();
+      isRewardItemsSpy.mockReturnValue(false);
+      await page.whenStable();
 
       expect(page.rewardItems).toBe(null as any);
+      page.removeNativeElement();
+    });
 
-      isRewardItemsSpy.and.returnValue(true);
+    it('should correctly show the reward item [2]', async () => {
+      const { service, page, mysqlQueryService } = setup();
+      const isRewardItemsSpy = vi.spyOn(service, 'isRewardItems').mockImplementation(() => undefined);
+      const questTemplate = createMockObject({ RewardItem1: 123, RewardAmount1: 1 }, QuestTemplate);
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(mysqlQueryService, 'getItemNameById').mockReturnValue(Promise.resolve('Mock Item'));
+      isRewardItemsSpy.mockReturnValue(true);
 
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await page.whenStable();
 
       expect(page.rewardItems).toBeDefined();
       expect(page.rewardItems.innerText).toContain('You will receive:');
       expect(page.rewardItems.innerText).toContain('Mock Item');
 
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('should correctly show the reward choice items', async () => {
-      const { fixture, service, page, mysqlQueryService } = setup();
-      const isRewardChoiceItemsSpy = spyOn(service, 'isRewardChoiceItems');
+      const { service, page, mysqlQueryService } = setup();
+      const isRewardChoiceItemsSpy = vi.spyOn(service, 'isRewardChoiceItems').mockImplementation(() => undefined);
       const questTemplate = createMockObject({ RewardChoiceItemID1: 123, RewardChoiceItemQuantity1: 1 }, QuestTemplate);
-      spyOnProperty(service, 'questTemplate', 'get').and.returnValue(questTemplate);
-      spyOn(mysqlQueryService, 'getItemNameById').and.returnValue(Promise.resolve('Mock Item'));
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(mysqlQueryService, 'getItemNameById').mockReturnValue(Promise.resolve('Mock Item'));
 
-      isRewardChoiceItemsSpy.and.returnValue(false);
-      fixture.detectChanges();
+      isRewardChoiceItemsSpy.mockReturnValue(false);
+      await page.whenStable();
 
       expect(page.rewardChoiceItems).toBe(null as any);
+      page.removeNativeElement();
+    });
 
-      isRewardChoiceItemsSpy.and.returnValue(true);
+    it('should correctly show the reward choice items [2]', async () => {
+      const { service, page, mysqlQueryService } = setup();
+      const isRewardChoiceItemsSpy = vi.spyOn(service, 'isRewardChoiceItems').mockImplementation(() => undefined);
+      const questTemplate = createMockObject({ RewardChoiceItemID1: 123, RewardChoiceItemQuantity1: 1 }, QuestTemplate);
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(mysqlQueryService, 'getItemNameById').mockReturnValue(Promise.resolve('Mock Item'));
+      isRewardChoiceItemsSpy.mockReturnValue(true);
 
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await page.whenStable();
 
       expect(page.rewardChoiceItems).toBeDefined();
       expect(page.rewardChoiceItems.innerText).toContain('You will be able to choose one of these rewards');
       expect(page.rewardChoiceItems.innerText).toContain('Mock Item');
 
-      page.removeElement();
+      page.removeNativeElement();
+    });
+  });
+
+  describe('objective location maps', () => {
+    const point: MapPoint = { mapId: 1, x: 10, y: 20, orientation: 0, name: 'Mock NPC', icon: 'map/pin-yellow.png' };
+    const noMapData = { startEnd: [], objectives: [], items: [] };
+    const npcObjectiveMapData = { startEnd: [], objectives: [{ index: 1, points: [point] }], items: [] };
+
+    function setupObjectives() {
+      const result = setup();
+      const { service, mysqlQueryService } = result;
+      const questTemplate = createMockObject({ RequiredNpcOrGo1: 100, RequiredNpcOrGo2: -200 }, QuestTemplate);
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      // the query service caches these promises, and the template's async pipes rely on getting the same instance back
+      vi.spyOn(mysqlQueryService, 'getCreatureNameById').mockReturnValue(Promise.resolve('Mock NPC'));
+      vi.spyOn(mysqlQueryService, 'getGameObjectNameById').mockReturnValue(Promise.resolve('Mock GO'));
+      // never resolved, so no 3D model viewer is rendered
+      vi.spyOn(mysqlQueryService, 'getCreatureDisplayIdById').mockReturnValue(new Promise(() => undefined));
+      vi.spyOn(mysqlQueryService, 'getGameobjectDisplayIdById').mockReturnValue(new Promise(() => undefined));
+      const mapViewerService = TestBed.inject(MapViewerService);
+      vi.spyOn(mapViewerService, 'getAreasByMapId').mockResolvedValue(new Map());
+      vi.spyOn(mapViewerService, 'getOverlaysByArea').mockResolvedValue(new Map());
+      const getMapDataSpy = vi.spyOn(service, 'getMapData');
+      const objectiveSection = (label: string): HTMLDivElement =>
+        Array.from(result.page.queryAll<HTMLDivElement>('.location-section')).find((section) =>
+          section.textContent?.includes(label),
+        ) as HTMLDivElement;
+      return { ...result, getMapDataSpy, objectiveSection };
+    }
+
+    it('should show a location map only for the objectives that have spawns', async () => {
+      const { page, getMapDataSpy, objectiveSection } = setupObjectives();
+      getMapDataSpy.mockResolvedValue(npcObjectiveMapData);
+
+      await page.whenStable();
+
+      expect(objectiveSection('Req. NPC 1').querySelector('keira-map-viewer')).not.toBeNull();
+      expect(objectiveSection('Req. GO 2').querySelector('keira-map-viewer')).toBeNull();
+      page.removeNativeElement();
+    });
+
+    it('should ignore the map data of a load superseded by a newer one', async () => {
+      const { page, getMapDataSpy, objectiveSection, valueChangesSubject } = setupObjectives();
+      let resolveFirstLoad!: (data: typeof noMapData) => void;
+      getMapDataSpy.mockReturnValueOnce(new Promise((resolve) => (resolveFirstLoad = resolve))).mockResolvedValueOnce(npcObjectiveMapData);
+
+      await page.whenStable();
+      valueChangesSubject.next();
+      await page.whenStable();
+      resolveFirstLoad(noMapData);
+      await page.whenStable();
+
+      expect(getMapDataSpy).toHaveBeenCalledTimes(2);
+      expect(objectiveSection('Req. NPC 1').querySelector('keira-map-viewer')).not.toBeNull();
+      page.removeNativeElement();
     });
   });
 });

@@ -1,7 +1,13 @@
-import { TestBed, waitForAsync } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { SAI_TYPES, SmartScripts } from '@keira/shared/acore-world-model';
+import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 import { lastValueFrom, of } from 'rxjs';
+import { instance, mock } from 'ts-mockito';
+import { SAI_ACTIONS } from './constants/sai-actions';
 import {
   DYNAMIC_FLAGS,
   EVENT_FLAGS,
@@ -14,18 +20,20 @@ import {
   unitStandFlags,
   unitStandStateType,
 } from './constants/sai-constants';
+import { SAI_EVENTS } from './constants/sai-event';
 import { SAI_TARGETS } from './constants/sai-targets';
 import { SaiCommentGeneratorService } from './sai-comment-generator.service';
-import { SAI_EVENTS } from './constants/sai-event';
-import { SAI_ACTIONS } from './constants/sai-actions';
-import { instance, mock } from 'ts-mockito';
-import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 
 describe('SaiCommentGeneratorService', () => {
-  beforeEach(waitForAsync(() =>
+  beforeEach(() =>
     TestBed.configureTestingModule({
-      providers: [{ provide: SqliteService, useValue: instance(mock(SqliteService)) }],
-    })));
+      providers: [
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        { provide: SqliteService, useValue: instance(mock(SqliteService)) },
+      ],
+    }),
+  );
 
   describe('Comment generation should correctly work', () => {
     const createSai = (partial: Partial<SmartScripts>) => Object.assign(new SmartScripts(), partial);
@@ -38,22 +46,30 @@ describe('SaiCommentGeneratorService', () => {
     const mockItemNameById = 'mockItemNameById';
     const mockQuestTitleByCriteria = 'mockQuestTitleByCriteria';
     const mockGetSpellNameById = 'mockGetSpellNameById';
+    const commentedPathId = 1240;
+    const emptyCommentPathId = 1250;
+    const mockWaypointPathComment = 'Test Creature Path';
 
     beforeEach(() => {
       const queryService = TestBed.inject(MysqlQueryService);
-      spyOn(queryService, 'getCreatureNameById').and.callFake((i) => lastValueFrom(of(mockCreatureNameById + i)));
-      spyOn(queryService, 'getCreatureNameByGuid').and.callFake((i) => lastValueFrom(of(mockCreatureNameByGuid + i)));
-      spyOn(queryService, 'getGameObjectNameById').and.callFake((i) => lastValueFrom(of(mockGameobjectNameById + i)));
-      spyOn(queryService, 'getGameObjectNameByGuid').and.callFake((i) => lastValueFrom(of(mockGameobjectNameByGuid + i)));
-      spyOn(queryService, 'getQuestTitleById').and.callFake((i) => lastValueFrom(of(mockQuestTitleById + i)));
-      spyOn(queryService, 'getItemNameById').and.callFake((i) => lastValueFrom(of(mockItemNameById + i)));
-      spyOn(queryService, 'getQuestTitleByCriteria').and.callFake((i) => lastValueFrom(of(mockQuestTitleByCriteria + i)));
+      vi.spyOn(queryService, 'getCreatureNameById').mockImplementation((i) => lastValueFrom(of(mockCreatureNameById + i)));
+      vi.spyOn(queryService, 'getCreatureNameByGuid').mockImplementation((i) => lastValueFrom(of(mockCreatureNameByGuid + i)));
+      vi.spyOn(queryService, 'getGameObjectNameById').mockImplementation((i) => lastValueFrom(of(mockGameobjectNameById + i)));
+      vi.spyOn(queryService, 'getGameObjectNameByGuid').mockImplementation((i) => lastValueFrom(of(mockGameobjectNameByGuid + i)));
+      vi.spyOn(queryService, 'getQuestTitleById').mockImplementation((i) => lastValueFrom(of(mockQuestTitleById + i)));
+      vi.spyOn(queryService, 'getItemNameById').mockImplementation((i) => lastValueFrom(of(mockItemNameById + i)));
+      vi.spyOn(queryService, 'getWaypointPathCommentById').mockImplementation((i) =>
+        lastValueFrom(
+          of(Number(i) === commentedPathId ? mockWaypointPathComment : Number(i) === emptyCommentPathId ? '' : (null as unknown as string)),
+        ),
+      );
+      vi.spyOn(queryService, 'getQuestTitleByCriteria').mockImplementation((i) => lastValueFrom(of(mockQuestTitleByCriteria + i)));
 
       const sqliteQueryService = TestBed.inject(SqliteQueryService);
-      spyOn(sqliteQueryService, 'getSpellNameById').and.callFake((i) => lastValueFrom(of(mockGetSpellNameById + i)));
+      vi.spyOn(sqliteQueryService, 'getSpellNameById').mockImplementation((i) => lastValueFrom(of(mockGetSpellNameById + i)));
     });
 
-    it('should correctly handle linked events', waitForAsync(async () => {
+    it('should correctly handle linked events', async () => {
       const rows: SmartScripts[] = [
         createSai({ id: 1, event_type: SAI_EVENTS.ACCEPTED_QUEST, link: 2 }),
         createSai({ id: 2, event_type: SAI_EVENTS.LINK, link: 3 }),
@@ -63,7 +79,7 @@ describe('SaiCommentGeneratorService', () => {
       const service: SaiCommentGeneratorService = TestBed.inject(SaiCommentGeneratorService);
 
       expect(await service.generateComment(rows, rows[2], mockName)).toEqual(expected);
-    }));
+    });
 
     const cases: { name: string; input: Partial<SmartScripts>; expected: string }[] = [
       {
@@ -144,7 +160,7 @@ describe('SaiCommentGeneratorService', () => {
           action_param5: 55,
           action_param6: 66,
         },
-        expected: `MockEntity - In Combat - Pick Closest Waypoint 11 22 33 44 55 66`,
+        expected: `MockEntity - In Combat - Start closest Waypoint 11 - 22`,
       },
       {
         name: 'SAI_ACTIONS.FAIL_QUEST check action params 1',
@@ -221,7 +237,41 @@ describe('SaiCommentGeneratorService', () => {
           action_param5: 5,
           action_param6: 6,
         },
-        expected: `MockEntity - In Combat - Play Random Emote (1, 2, 3, 4, 5, 6)`,
+        expected:
+          'MockEntity - In Combat - Play Random Emote (1 (ONESHOT_TALK), 2 (ONESHOT_BOW), 3 (ONESHOT_WAVE), 4 (ONESHOT_CHEER), 5 (ONESHOT_EXCLAMATION), 6 (ONESHOT_QUESTION))',
+      },
+      {
+        name: 'SAI_ACTIONS.RANDOM_EMOTE skips unset params 3,4,5,6 and keeps unknown emote ids as numbers',
+        input: {
+          action_type: SAI_ACTIONS.RANDOM_EMOTE,
+          action_param1: 10,
+          action_param2: 99999,
+        },
+        expected: `MockEntity - In Combat - Play Random Emote (10 (STATE_DANCE), 99999)`,
+      },
+      {
+        name: 'SAI_ACTIONS.PLAY_EMOTE check emote name',
+        input: {
+          action_type: SAI_ACTIONS.PLAY_EMOTE,
+          action_param1: 13,
+        },
+        expected: `MockEntity - In Combat - Play Emote 13 (STATE_SIT)`,
+      },
+      {
+        name: 'SAI_ACTIONS.PLAY_EMOTE unknown emote id',
+        input: {
+          action_type: SAI_ACTIONS.PLAY_EMOTE,
+          action_param1: 99999,
+        },
+        expected: `MockEntity - In Combat - Play Emote 99999`,
+      },
+      {
+        name: 'SAI_ACTIONS.SET_EMOTE_STATE check emote name',
+        input: {
+          action_type: SAI_ACTIONS.SET_EMOTE_STATE,
+          action_param1: 12,
+        },
+        expected: `MockEntity - In Combat - Set Emote State 12 (STATE_SLEEP)`,
       },
       {
         name: 'SAI_ACTIONS.RANDOM_PHASE check action params 1,2,3,4,5,6',
@@ -669,7 +719,7 @@ describe('SaiCommentGeneratorService', () => {
           action_type: SAI_ACTIONS.AUTO_ATTACK,
           action_param1: 1,
         },
-        expected: `MockEntity - In Combat - Start Attacking`,
+        expected: `MockEntity - In Combat - Continue Attacking`,
       },
       {
         name: 'SAI_ACTIONS.ALLOW_COMBAT_MOVEMENT check action params 1 (0)',
@@ -978,7 +1028,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.CREATURE_RANGE,
           target_param1: UNIT_FLAGS.SERVER_CONTROLLED,
         },
-        expected: `MockEntity - In Combat - Move To Closest Creature 'mockCreatureNameById1'`,
+        expected: `MockEntity - In Combat - Move To Creature in Range 'mockCreatureNameById1'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.CREATURE_DISTANCE)`,
@@ -987,7 +1037,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.CREATURE_DISTANCE,
           target_param1: 0,
         },
-        expected: `MockEntity - In Combat - Move To Closest Creature 'mockCreatureNameById0'`,
+        expected: `MockEntity - In Combat - Move To Creature in Distance 'mockCreatureNameById0'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.CLOSEST_CREATURE)`,
@@ -1023,7 +1073,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.GAMEOBJECT_RANGE,
           target_param1: 0,
         },
-        expected: `MockEntity - In Combat - Move To Closest Creature 'mockGameobjectNameById0'`,
+        expected: `MockEntity - In Combat - Move To Gameobject in Range 'mockGameobjectNameById0'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.GAMEOBJECT_DISTANCE)`,
@@ -1032,7 +1082,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.GAMEOBJECT_DISTANCE,
           target_param1: 0,
         },
-        expected: `MockEntity - In Combat - Move To Closest Creature 'mockGameobjectNameById0'`,
+        expected: `MockEntity - In Combat - Move To Gameobject in Distance 'mockGameobjectNameById0'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.CLOSEST_GAMEOBJECT)`,
@@ -1041,7 +1091,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.CLOSEST_GAMEOBJECT,
           target_param1: 0,
         },
-        expected: `MockEntity - In Combat - Move To Closest Creature 'mockGameobjectNameById0'`,
+        expected: `MockEntity - In Combat - Move To Closest Gameobject 'mockGameobjectNameById0'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.GAMEOBJECT_GUID)`,
@@ -1050,7 +1100,7 @@ describe('SaiCommentGeneratorService', () => {
           target_type: SAI_TARGETS.GAMEOBJECT_GUID,
           target_param1: 0,
         },
-        expected: `MockEntity - In Combat - Move To Closest Creature 'mockGameobjectNameByGuid0'`,
+        expected: `MockEntity - In Combat - Move To Closest Gameobject 'mockGameobjectNameByGuid0'`,
       },
       {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.INVOKER_PARTY)`,
@@ -1131,6 +1181,14 @@ describe('SaiCommentGeneratorService', () => {
           target_type: 27,
         },
         expected: `MockEntity - In Combat - Move To Loot Recipients`,
+      },
+      {
+        name: `SAI_ACTIONS.MOVE_TO_POS check target type (unsupported target type)`,
+        input: {
+          action_type: SAI_ACTIONS.MOVE_TO_POS,
+          target_type: 99999,
+        },
+        expected: `MockEntity - In Combat - Move To [unsupported target type]`,
       },
       {
         name: `SAI_ACTIONS.GO_SET_LOOT_STATE check action param 1 (0)`,
@@ -1652,6 +1710,86 @@ describe('SaiCommentGeneratorService', () => {
         expected: `MockEntity - In Combat - Mount To Model 1`,
       },
       {
+        name: `SAI_ACTIONS.SET_INST_DATA check boss state 0 (NOT_STARTED)`,
+        input: {
+          action_type: SAI_ACTIONS.SET_INST_DATA,
+          action_param1: 5,
+          action_param2: 0,
+          action_param3: 1,
+        },
+        expected: `MockEntity - In Combat - SetBossState 5 to NOT_STARTED`,
+      },
+      {
+        name: `SAI_ACTIONS.SET_INST_DATA check boss state 1 (IN_PROGRESS)`,
+        input: {
+          action_type: SAI_ACTIONS.SET_INST_DATA,
+          action_param1: 5,
+          action_param2: 1,
+          action_param3: 1,
+        },
+        expected: `MockEntity - In Combat - SetBossState 5 to IN_PROGRESS`,
+      },
+      {
+        name: `SAI_ACTIONS.SET_INST_DATA check boss state 2 (FAIL)`,
+        input: {
+          action_type: SAI_ACTIONS.SET_INST_DATA,
+          action_param1: 5,
+          action_param2: 2,
+          action_param3: 1,
+        },
+        expected: `MockEntity - In Combat - SetBossState 5 to FAIL`,
+      },
+      {
+        name: `SAI_ACTIONS.SET_INST_DATA check boss state 3 (DONE)`,
+        input: {
+          action_type: SAI_ACTIONS.SET_INST_DATA,
+          action_param1: 5,
+          action_param2: 3,
+          action_param3: 1,
+        },
+        expected: `MockEntity - In Combat - SetBossState 5 to DONE`,
+      },
+      {
+        name: `SAI_ACTIONS.SET_INST_DATA check boss state 4 (SPECIAL)`,
+        input: {
+          action_type: SAI_ACTIONS.SET_INST_DATA,
+          action_param1: 5,
+          action_param2: 4,
+          action_param3: 1,
+        },
+        expected: `MockEntity - In Combat - SetBossState 5 to SPECIAL`,
+      },
+      {
+        name: `SAI_ACTIONS.SET_INST_DATA check boss state 5 (TO_BE_DECIDED)`,
+        input: {
+          action_type: SAI_ACTIONS.SET_INST_DATA,
+          action_param1: 5,
+          action_param2: 5,
+          action_param3: 1,
+        },
+        expected: `MockEntity - In Combat - SetBossState 5 to TO_BE_DECIDED`,
+      },
+      {
+        name: `SAI_ACTIONS.SET_INST_DATA check boss state 6 ([Unknown Encounter State])`,
+        input: {
+          action_type: SAI_ACTIONS.SET_INST_DATA,
+          action_param1: 5,
+          action_param2: 6,
+          action_param3: 1,
+        },
+        expected: `MockEntity - In Combat - SetBossState 5 to [Unknown Encounter State]`,
+      },
+      {
+        name: `SAI_ACTIONS.SET_INST_DATA check instance data`,
+        input: {
+          action_type: SAI_ACTIONS.SET_INST_DATA,
+          action_param1: 5,
+          action_param2: 7,
+          action_param3: 0,
+        },
+        expected: `MockEntity - In Combat - Set Instance Data 5 to 7`,
+      },
+      {
         name: `SAI_ACTIONS.FOLLOW check target_type 2 (SAI_TARGETS.VICTIM)`,
         input: {
           action_type: SAI_ACTIONS.FOLLOW,
@@ -1767,35 +1905,134 @@ describe('SaiCommentGeneratorService', () => {
         expected: `MockEntity - On Spellhit 'mockGetSpellNameById123' - Cast 'mockGetSpellNameById456'`,
       },
       {
-        name: `SAI_EVENTS.WAYPOINT_START`,
+        name: `SAI_EVENTS.ESCORT_START`,
         input: {
-          event_type: SAI_EVENTS.WAYPOINT_START,
+          event_type: SAI_EVENTS.ESCORT_START,
           event_param2: 124,
         },
         expected: `MockEntity - On Path 124 Started - No Action Type`,
       },
       {
-        name: `SAI_EVENTS.WAYPOINT_START`,
+        name: `SAI_EVENTS.ESCORT_START`,
         input: {
-          event_type: SAI_EVENTS.WAYPOINT_START,
+          event_type: SAI_EVENTS.ESCORT_START,
         },
         expected: `MockEntity - On Path Any Started - No Action Type`,
       },
       {
-        name: `SAI_EVENTS.WAYPOINT_REACHED`,
+        name: `SAI_EVENTS.ESCORT_REACHED`,
         input: {
-          event_type: SAI_EVENTS.WAYPOINT_REACHED,
+          event_type: SAI_EVENTS.ESCORT_REACHED,
           event_param1: 123,
           event_param2: 124,
         },
         expected: `MockEntity - On Point 123 of Path 124 Reached - No Action Type`,
       },
       {
-        name: `SAI_EVENTS.WAYPOINT_REACHED`,
+        name: `SAI_EVENTS.ESCORT_REACHED`,
+        input: {
+          event_type: SAI_EVENTS.ESCORT_REACHED,
+        },
+        expected: `MockEntity - On Point Any of Path Any Reached - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.ESCORT_START with a path comment`,
+        input: {
+          event_type: SAI_EVENTS.ESCORT_START,
+          event_param2: commentedPathId,
+        },
+        expected: `MockEntity - On Path 'Test Creature Path' Started - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.ESCORT_REACHED with a path comment`,
+        input: {
+          event_type: SAI_EVENTS.ESCORT_REACHED,
+          event_param1: 4,
+          event_param2: commentedPathId,
+        },
+        expected: `MockEntity - On Point 4 of Path 'Test Creature Path' Reached - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.ESCORT_REACHED with an empty path comment`,
+        input: {
+          event_type: SAI_EVENTS.ESCORT_REACHED,
+          event_param1: 4,
+          event_param2: emptyCommentPathId,
+        },
+        expected: `MockEntity - On Point 4 of Path 1250 Reached - No Action Type`,
+      },
+      ...[
+        { event_type: SAI_EVENTS.ESCORT_PAUSED, comment: 'Paused' },
+        { event_type: SAI_EVENTS.ESCORT_RESUMED, comment: 'Resumed' },
+        { event_type: SAI_EVENTS.ESCORT_STOPPED, comment: 'Stopped' },
+        { event_type: SAI_EVENTS.ESCORT_ENDED, comment: 'Finished' },
+      ].flatMap(({ event_type, comment }) => [
+        {
+          name: `SAI_EVENTS.ESCORT ${comment} with a path comment`,
+          input: { event_type, event_param2: commentedPathId },
+          expected: `MockEntity - On Path 'Test Creature Path' ${comment} - No Action Type`,
+        },
+        {
+          name: `SAI_EVENTS.ESCORT ${comment} without a path comment`,
+          input: { event_type, event_param2: 124 },
+          expected: `MockEntity - On Path 124 ${comment} - No Action Type`,
+        },
+        {
+          name: `SAI_EVENTS.ESCORT ${comment} on any path`,
+          input: { event_type },
+          expected: `MockEntity - On Path Any ${comment} - No Action Type`,
+        },
+      ]),
+      {
+        name: `SAI_EVENTS.WAYPOINT_REACHED keeps the path id`,
+        input: {
+          event_type: SAI_EVENTS.WAYPOINT_REACHED,
+          event_param1: 4,
+          event_param2: commentedPathId,
+        },
+        expected: `MockEntity - On Point 4 of Path 1240 Reached - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.WAYPOINT_REACHED on any path`,
         input: {
           event_type: SAI_EVENTS.WAYPOINT_REACHED,
         },
         expected: `MockEntity - On Point Any of Path Any Reached - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.MOVEMENTINFORM`,
+        input: {
+          event_type: SAI_EVENTS.MOVEMENTINFORM,
+          event_param1: 8,
+          event_param2: 10,
+        },
+        expected: `MockEntity - On Point 10 Reached (Point Movement) - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.MOVEMENTINFORM with path`,
+        input: {
+          event_type: SAI_EVENTS.MOVEMENTINFORM,
+          event_param1: 2,
+          event_param2: 5,
+          event_param3: 2840610,
+        },
+        expected: `MockEntity - On Point 5 of Path 2840610 Reached (Waypoint Movement) - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.MOVEMENTINFORM any`,
+        input: {
+          event_type: SAI_EVENTS.MOVEMENTINFORM,
+        },
+        expected: `MockEntity - On Point Any Reached (Any Movement) - No Action Type`,
+      },
+      {
+        name: `SAI_EVENTS.MOVEMENTINFORM unknown motion type`,
+        input: {
+          event_type: SAI_EVENTS.MOVEMENTINFORM,
+          event_param1: 99,
+          event_param2: 1,
+        },
+        expected: `MockEntity - On Point 1 Reached (Type 99 Movement) - No Action Type`,
       },
       {
         name: `SAI_EVENTS.VICTIM_CASTING, SAI_ACTIONS.INTERRUPT_SPELL`,
@@ -1832,28 +2069,44 @@ describe('SaiCommentGeneratorService', () => {
         expected: `MockEntity - In Combat - Enable Evade`,
       },
       {
-        name: `SAI_ACTIONS.WP_START`,
+        name: `SAI_ACTIONS.ESCORT_START`,
         input: {
-          action_type: SAI_ACTIONS.WP_START,
+          action_type: SAI_ACTIONS.ESCORT_START,
           action_param3: 0,
         },
         expected: `MockEntity - In Combat - Start Waypoint Path 0`,
       },
       {
-        name: `SAI_ACTIONS.WP_START`,
+        name: `SAI_ACTIONS.ESCORT_START`,
         input: {
-          action_type: SAI_ACTIONS.WP_START,
+          action_type: SAI_ACTIONS.ESCORT_START,
           action_param3: 1,
         },
         expected: `MockEntity - In Combat - Start Patrol Path 0`,
       },
       {
-        name: `SAI_ACTIONS.WP_START`,
+        name: `SAI_ACTIONS.ESCORT_START`,
         input: {
-          action_type: SAI_ACTIONS.WP_START,
+          action_type: SAI_ACTIONS.ESCORT_START,
           action_param3: 123,
         },
         expected: `MockEntity - In Combat - Start [Unknown Value] Path 0`,
+      },
+      {
+        name: `SAI_ACTIONS.ESCORT_START with a path comment`,
+        input: {
+          action_type: SAI_ACTIONS.ESCORT_START,
+          action_param2: commentedPathId,
+        },
+        expected: `MockEntity - In Combat - Start Waypoint Path 'Test Creature Path'`,
+      },
+      {
+        name: `SAI_ACTIONS.ESCORT_START without a path comment`,
+        input: {
+          action_type: SAI_ACTIONS.ESCORT_START,
+          action_param2: 124,
+        },
+        expected: `MockEntity - In Combat - Start Waypoint Path 124`,
       },
       {
         name: `SAI_ACTIONS.SET_MOVEMENT_SPEED`,
@@ -1955,6 +2208,24 @@ describe('SaiCommentGeneratorService', () => {
         expected: `MockEntity - In Combat - Move To Instance Storage`,
       },
       {
+        name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.FORMATION)`,
+        input: {
+          action_type: SAI_ACTIONS.MOVE_TO_POS,
+          target_type: SAI_TARGETS.FORMATION,
+          target_param1: 0,
+        },
+        expected: `MockEntity - In Combat - Move To Formation`,
+      },
+      {
+        name: `SAI_ACTIONS.MOVE_TO_POS check target type (SAI_TARGETS.SHARED_OWNER_ENTITIES)`,
+        input: {
+          action_type: SAI_ACTIONS.MOVE_TO_POS,
+          target_type: SAI_TARGETS.SHARED_OWNER_ENTITIES,
+          target_param1: 0,
+        },
+        expected: `MockEntity - In Combat - Move To Shared Owner Entities`,
+      },
+      {
         name: `SAI_ACTIONS.MOVE_TO_POS check target type (unsupported target type)`,
         input: {
           action_type: SAI_ACTIONS.MOVE_TO_POS,
@@ -1963,14 +2234,25 @@ describe('SaiCommentGeneratorService', () => {
         },
         expected: `MockEntity - In Combat - Move To [unsupported target type]`,
       },
+      ...[
+        { action_param2: 0, comment: 'Off' },
+        { action_param2: 1, comment: 'On' },
+      ].map(({ action_param2, comment }) => ({
+        name: `SAI_ACTIONS.DISABLE_REWARD _onOffActionParamTwo_ ${comment}`,
+        input: {
+          action_type: SAI_ACTIONS.DISABLE_REWARD,
+          action_param2,
+        },
+        expected: `MockEntity - In Combat - Disable reward: Disable Reputation Off, Disable Loot ${comment}`,
+      })),
     ];
 
     for (const { name, input, expected } of cases) {
-      it(`Case: ${name}`, waitForAsync(async () => {
+      it(`Case: ${name}`, async () => {
         const service: SaiCommentGeneratorService = TestBed.inject(SaiCommentGeneratorService);
         const sai = createSai(input);
         expect(await service.generateComment([sai], sai, mockName)).toEqual(expected);
-      }));
+      });
     }
   });
 });

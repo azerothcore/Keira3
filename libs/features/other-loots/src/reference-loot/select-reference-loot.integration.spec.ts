@@ -1,11 +1,12 @@
-import { TestBed, waitForAsync } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
+import { vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { SelectPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
 import { ReferenceLootHandlerService } from './reference-loot-handler.service';
 import { SelectReferenceLootComponent } from './select-reference-loot.component';
@@ -18,24 +19,17 @@ class SelectReferenceLootComponentPage extends SelectPageObject<SelectReferenceL
 describe('SelectReferenceLoot integration tests', () => {
   const value = 1200;
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        ToastrModule.forRoot(),
-        ModalModule.forRoot(),
-        SelectReferenceLootComponent,
-        RouterTestingModule,
-        TranslateTestingModule,
-      ],
-      providers: [ReferenceLootHandlerService],
+      imports: [ToastrModule.forRoot(), ModalDirective, SelectReferenceLootComponent, TranslateTestingModule],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), ReferenceLootHandlerService],
     }).compileComponents();
-  }));
+  });
 
   function setup() {
-    const navigateSpy = spyOn(TestBed.inject(Router), 'navigate');
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(() => undefined);
     const queryService = TestBed.inject(MysqlQueryService);
-    const querySpy = spyOn(queryService, 'query').and.returnValue(of([{ max: 1 }]));
+    const querySpy = vi.spyOn(queryService, 'query').mockReturnValue(of([{ max: 1 }]));
 
     const selectService = TestBed.inject(SelectReferenceLootService);
 
@@ -48,7 +42,7 @@ describe('SelectReferenceLoot integration tests', () => {
     return { component, fixture, selectService, page, queryService, querySpy, navigateSpy };
   }
 
-  it('should correctly initialise', waitForAsync(async () => {
+  it('should correctly initialise', async () => {
     const { fixture, page, querySpy, component } = setup();
 
     await fixture.whenStable();
@@ -56,14 +50,14 @@ describe('SelectReferenceLoot integration tests', () => {
     page.expectNewEntityFree();
     expect(querySpy).toHaveBeenCalledWith('SELECT MAX(Entry) AS max FROM reference_loot_template;');
     expect(page.queryWrapper.innerText).toContain('SELECT `Entry` FROM `reference_loot_template` GROUP BY Entry LIMIT 50');
-  }));
+  });
 
-  it('should correctly behave when inserting and selecting free entry', waitForAsync(async () => {
+  it('should correctly behave when inserting and selecting free entry', async () => {
     const { fixture, page, querySpy, navigateSpy } = setup();
 
     await fixture.whenStable();
-    querySpy.calls.reset();
-    querySpy.and.returnValue(of([]));
+    querySpy.mockClear();
+    querySpy.mockReturnValue(of([]));
 
     page.setInputValue(page.createInput, value);
 
@@ -76,21 +70,21 @@ describe('SelectReferenceLoot integration tests', () => {
     expect(navigateSpy).toHaveBeenCalledTimes(1);
     expect(navigateSpy).toHaveBeenCalledWith(['other-loots/reference']);
     page.expectTopBarCreatingNew(value);
-  }));
+  });
 
-  it('should correctly behave when inserting an existing entity', waitForAsync(async () => {
+  it('should correctly behave when inserting an existing entity', async () => {
     const { fixture, page, querySpy } = setup();
 
     await fixture.whenStable();
-    querySpy.calls.reset();
-    querySpy.and.returnValue(of([{}]));
+    querySpy.mockClear();
+    querySpy.mockReturnValue(of([{}]));
 
     page.setInputValue(page.createInput, value);
 
     expect(querySpy).toHaveBeenCalledTimes(1);
     expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`reference_loot_template\` WHERE (Entry = ${value})`);
     page.expectEntityAlreadyInUse();
-  }));
+  });
 
   for (const { id, entry, limit, expectedQuery } of [
     {
@@ -103,7 +97,7 @@ describe('SelectReferenceLoot integration tests', () => {
     it(`searching an existing entity should correctly work [${id}]`, () => {
       const { page, querySpy } = setup();
 
-      querySpy.calls.reset();
+      querySpy.mockClear();
       if (entry) {
         page.setInputValue(page.searchIdInput, entry);
       }
@@ -122,8 +116,8 @@ describe('SelectReferenceLoot integration tests', () => {
     const { navigateSpy, page, querySpy } = setup();
 
     const results = [{ Entry: 1 }, { Entry: 2 }, { Entry: 3 }];
-    querySpy.calls.reset();
-    querySpy.and.returnValue(of(results));
+    querySpy.mockClear();
+    querySpy.mockReturnValue(of(results));
 
     page.clickElement(page.searchBtn);
 
@@ -141,5 +135,25 @@ describe('SelectReferenceLoot integration tests', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['other-loots/reference']);
     // Note: this is different than in other editors
     expect(page.topBar.innerText).toContain(`Editing: reference_loot_template (${results[0].Entry})`);
+  });
+
+  describe('opening a reference via query params', () => {
+    it('should open the given reference in the Reference Loot editor', async () => {
+      TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParams: { id: '35009' } } } });
+      const { fixture, navigateSpy, page } = setup();
+      await fixture.whenStable();
+
+      expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['other-loots/reference']);
+      expect(TestBed.inject(ReferenceLootHandlerService).selected).toBe('35009');
+      expect(page.topBar.innerText).toContain('Editing: reference_loot_template (35009)');
+    });
+
+    it('should not open any reference when no id is given', async () => {
+      const { fixture, navigateSpy } = setup();
+      await fixture.whenStable();
+
+      expect(navigateSpy).not.toHaveBeenCalled();
+      expect(TestBed.inject(ReferenceLootHandlerService).selected).toBeUndefined();
+    });
   });
 });

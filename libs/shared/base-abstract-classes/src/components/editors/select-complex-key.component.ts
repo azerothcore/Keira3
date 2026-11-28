@@ -1,10 +1,10 @@
 import { ChangeDetectorRef, inject } from '@angular/core';
 import { DTCFG } from '@keira/shared/config';
-import { TableRow, WIKI_BASE_URL } from '@keira/shared/constants';
+import { DataTablePageEvent, TableRow, WIKI_BASE_URL } from '@keira/shared/constants';
 import { ComplexKeyHandlerService } from '../../service/handlers/complex-key.handler.service';
 import { SearchService } from '../../service/select/search.service';
 
-/* istanbul ignore next */ // TODO: fix coverage
+/* v8 ignore next -- TODO: fix coverage */
 export abstract class SelectComplexKeyComponent<T extends TableRow> {
   readonly DTCFG = DTCFG;
   readonly WIKI_BASE_URL = WIKI_BASE_URL;
@@ -15,7 +15,6 @@ export abstract class SelectComplexKeyComponent<T extends TableRow> {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   onSelect(event: { selected: Array<Partial<T>> }): void {
-    console.log('### event', event);
     this.handlerService.select(false, event.selected[0]);
   }
 
@@ -25,5 +24,9 @@ export abstract class SelectComplexKeyComponent<T extends TableRow> {
 
   onSearch(): void {
     this.selectService.onSearch(this.changeDetectorRef);
+  }
+
+  onPage(event: DataTablePageEvent): void {
+    this.selectService.pageOffset = event.offset;
   }
 }

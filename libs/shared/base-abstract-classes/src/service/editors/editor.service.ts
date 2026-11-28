@@ -7,7 +7,7 @@ import { Class, StringKeys, TableRow } from '@keira/shared/constants';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { ModelForm, SubscriptionHandler } from '@keira/shared/utils';
 import { HandlerService } from '../handlers/handler.service';
-import { ChangeDetectorRef, inject } from '@angular/core';
+import { ChangeDetectorRef, inject, signal } from '@angular/core';
 
 export abstract class EditorService<T extends TableRow> extends SubscriptionHandler {
   readonly queryService = inject(MysqlQueryService);
@@ -15,14 +15,14 @@ export abstract class EditorService<T extends TableRow> extends SubscriptionHand
 
   protected _loading = false;
   protected _loadedEntityId: string | number | Partial<T> | undefined;
-  protected readonly fields: StringKeys<T>[];
+  protected fields: StringKeys<T>[] = [];
   protected _diffQuery: string | undefined;
   protected _fullQuery: string | undefined;
   protected _isNew = false;
   protected _form!: FormGroup<ModelForm<T>>;
   protected _error: QueryError | undefined;
 
-  /* istanbul ignore next */ // TODO: fix coverage
+  /* v8 ignore next -- TODO: fix coverage */
   get loadedEntityId(): string {
     return typeof this._loadedEntityId === 'object' ? JSON.stringify(this._loadedEntityId) : String(this._loadedEntityId);
   }
@@ -48,17 +48,16 @@ export abstract class EditorService<T extends TableRow> extends SubscriptionHand
     return this._error as QueryError;
   }
 
-  protected constructor(
-    protected _entityClass: Class,
-    protected _entityTable: string,
-    protected _entityIdField: string | undefined,
-    protected handlerService: HandlerService<T>,
-  ) {
-    super();
+  protected abstract handlerService: HandlerService<T>;
+  protected abstract _entityClass: Class;
+  protected abstract _entityTable: string;
+  protected abstract _entityIdField: string | undefined;
+
+  protected init(): void {
     this.fields = this.getClassAttributes(this._entityClass);
   }
 
-  /* istanbul ignore next */ // TODO: fix coverage
+  /* v8 ignore next -- TODO: fix coverage */
   clearCache(): void {
     this.queryService.clearCache();
   }
@@ -67,9 +66,12 @@ export abstract class EditorService<T extends TableRow> extends SubscriptionHand
   protected abstract updateFullQuery(): void;
   protected abstract onReloadSuccessful(data: T[], id: string | number): void;
 
-  /* istanbul ignore next */ // TODO: fix coverage
+  /* v8 ignore next -- TODO: fix coverage */
   protected updateEditorStatus(): void {
-    this.handlerService.statusMap[this._entityTable] = !!this._diffQuery;
+    if (!this.handlerService.statusMap[this._entityTable]) {
+      this.handlerService.statusMap[this._entityTable] = signal(false);
+    }
+    this.handlerService.statusMap[this._entityTable].set(!!this._diffQuery);
   }
 
   private getClassAttributes(c: Class): StringKeys<T>[] {

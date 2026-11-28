@@ -1,12 +1,16 @@
+import { vi } from 'vitest';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed, waitForAsync } from '@angular/core/testing';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ReactiveFormsModule } from '@angular/forms';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { CreatureTemplateModel } from '@keira/shared/acore-world-model';
 import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config';
 import { MysqlQueryService, SqliteService } from '@keira/shared/db-layer';
+import { Model3DViewerService } from '@keira/shared/model-3d-viewer';
 import { MultiRowEditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
@@ -14,29 +18,28 @@ import { CreatureHandlerService } from '../creature-handler.service';
 import { CreatureTemplateModelComponent } from './creature-template-model.component';
 
 describe('CreatureTemplateModel integration tests', () => {
-  class CreatureTemplateModelPage extends MultiRowEditorPageObject<CreatureTemplateModelComponent> {}
+  class CreatureTemplateModelPage extends MultiRowEditorPageObject<CreatureTemplateModelComponent> {
+    getAllModelViewers(): HTMLElement[] {
+      return this.queryAll('keira-model-3d-viewer');
+    }
+  }
 
   const id = 1234;
 
-  beforeEach(waitForAsync(() => {
+  function setup(creatingNew: boolean) {
     TestBed.configureTestingModule({
-      imports: [
-        BrowserAnimationsModule,
-        ToastrModule.forRoot(),
-        ModalModule.forRoot(),
-        CreatureTemplateModelComponent,
-        TranslateTestingModule,
-      ],
+      imports: [ToastrModule.forRoot(), ModalDirective, CreatureTemplateModelComponent, TranslateTestingModule, ReactiveFormsModule],
       providers: [
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        { provide: Model3DViewerService, useValue: { generateModels: () => new Promise((resolve) => resolve({ destroy: () => {} })) } },
         { provide: SqliteService, useValue: instance(mock(SqliteService)) },
         { provide: KEIRA_APP_CONFIG_TOKEN, useValue: KEIRA_MOCK_CONFIG },
         provideHttpClient(withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
     }).compileComponents();
-  }));
 
-  function setup(creatingNew: boolean) {
     const originalRow0 = new CreatureTemplateModel();
     const originalRow1 = new CreatureTemplateModel();
     const originalRow2 = new CreatureTemplateModel();
@@ -51,14 +54,15 @@ describe('CreatureTemplateModel integration tests', () => {
 
     const httpTestingController = TestBed.inject(HttpTestingController);
     const queryService = TestBed.inject(MysqlQueryService);
-    const querySpy = spyOn(queryService, 'query').and.returnValue(of([]));
-    spyOn(queryService, 'queryValue').and.returnValue(of());
+    const querySpy = vi.spyOn(queryService, 'query').mockReturnValue(of([]));
+    vi.spyOn(queryService, 'queryValue').mockReturnValue(of());
 
-    spyOn(queryService, 'selectAll').and.returnValue(of(creatingNew ? [] : [originalRow0, originalRow1, originalRow2]));
+    vi.spyOn(queryService, 'selectAll').mockReturnValue(of(creatingNew ? [] : [originalRow0, originalRow1, originalRow2]));
 
     const fixture = TestBed.createComponent(CreatureTemplateModelComponent);
     const component = fixture.componentInstance;
     const page = new CreatureTemplateModelPage(fixture);
+
     fixture.autoDetectChanges(true);
     fixture.detectChanges();
 
@@ -79,17 +83,17 @@ describe('CreatureTemplateModel integration tests', () => {
       expect(page.getInputById('Probability').disabled).toBe(true);
       expect(page.getInputById('VerifiedBuild').disabled).toBe(true);
       expect(page.getEditorTableRowsCount()).toBe(0);
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('should correctly update the unsaved status', () => {
       const { page, handlerService } = setup(true);
-      expect(handlerService.isCreatureTemplateModelUnsaved).toBe(false);
+      expect(handlerService.isCreatureTemplateModelUnsaved()).toBe(false);
       page.addNewRow();
-      expect(handlerService.isCreatureTemplateModelUnsaved).toBe(true);
+      expect(handlerService.isCreatureTemplateModelUnsaved()).toBe(true);
       page.deleteRow();
-      expect(handlerService.isCreatureTemplateModelUnsaved).toBe(false);
-      page.removeElement();
+      expect(handlerService.isCreatureTemplateModelUnsaved()).toBe(false);
+      page.removeNativeElement();
     });
 
     it('adding new rows and executing the query should correctly work', () => {
@@ -97,10 +101,10 @@ describe('CreatureTemplateModel integration tests', () => {
       const expectedQuery =
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234) AND (`Idx` IN (0, 1, 2));\n' +
         'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-        '(1234, 0, 0, 1, 0, 0),\n' +
-        '(1234, 1, 0, 1, 0, 0),\n' +
-        '(1234, 2, 0, 1, 0, 0);';
-      querySpy.calls.reset();
+        '(1234, 0, 0, 1, 1, 0),\n' +
+        '(1234, 1, 0, 1, 1, 0),\n' +
+        '(1234, 2, 0, 1, 1, 0);';
+      querySpy.mockClear();
 
       page.addNewRow();
       expect(page.getEditorTableRowsCount()).toBe(1);
@@ -109,11 +113,12 @@ describe('CreatureTemplateModel integration tests', () => {
       page.addNewRow();
       expect(page.getEditorTableRowsCount()).toBe(3);
       page.expectDiffQueryToContain(expectedQuery);
+      expect(page.getAllModelViewers().length).toBe(3); // check one model viewer per row
 
       page.clickExecuteQuery();
       expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy.calls.mostRecent().args[0]).toContain(expectedQuery);
-      page.removeElement();
+      expect(querySpy.mock.calls.at(-1)[0]).toContain(expectedQuery);
+      page.removeNativeElement();
     });
 
     it('adding a row and changing its values should correctly update the queries', () => {
@@ -122,12 +127,12 @@ describe('CreatureTemplateModel integration tests', () => {
       page.expectDiffQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234) AND (`Idx` IN (0));\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 0, 0, 1, 0, 0);',
+          '(1234, 0, 0, 1, 1, 0);',
       );
       page.expectFullQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234);\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 0, 0, 1, 0, 0)',
+          '(1234, 0, 0, 1, 1, 0)',
       );
 
       page.setInputValueById('Idx', '28');
@@ -135,14 +140,14 @@ describe('CreatureTemplateModel integration tests', () => {
       page.expectDiffQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234) AND (`Idx` IN (28));\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 28, 0, 1, 0, 0);',
+          '(1234, 28, 0, 1, 1, 0);',
       );
       page.expectFullQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234);\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 28, 0, 1, 0, 0);',
+          '(1234, 28, 0, 1, 1, 0);',
       );
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('adding a row changing its values and duplicate it should correctly update the queries', () => {
@@ -156,16 +161,16 @@ describe('CreatureTemplateModel integration tests', () => {
       page.expectDiffQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234) AND (`Idx` IN (28, 0));\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 28, 0, 1, 0, 0),\n' +
-          '(1234, 0, 0, 1, 0, 0);',
+          '(1234, 28, 0, 1, 1, 0),\n' +
+          '(1234, 0, 0, 1, 1, 0);',
       );
       page.expectFullQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234);\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 28, 0, 1, 0, 0),\n' +
-          '(1234, 0, 0, 1, 0, 0);',
+          '(1234, 28, 0, 1, 1, 0),\n' +
+          '(1234, 0, 0, 1, 1, 0);',
       );
-      page.removeElement();
+      page.removeNativeElement();
     });
   });
 
@@ -178,12 +183,13 @@ describe('CreatureTemplateModel integration tests', () => {
       page.expectFullQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234);\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 0, 0, 1, 0, 0),\n' +
-          '(1234, 1, 0, 1, 0, 0),\n' +
-          '(1234, 2, 0, 1, 0, 0);',
+          '(1234, 0, 0, 1, 1, 0),\n' +
+          '(1234, 1, 0, 1, 1, 0),\n' +
+          '(1234, 2, 0, 1, 1, 0);',
       );
       expect(page.getEditorTableRowsCount()).toBe(3);
-      page.removeElement();
+      expect(page.getAllModelViewers().length).toBe(3); // check one model viewer per row
+      page.removeNativeElement();
     });
 
     it('deleting rows should correctly work', () => {
@@ -193,8 +199,8 @@ describe('CreatureTemplateModel integration tests', () => {
       page.expectDiffQueryToContain('DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234) AND (`Idx` IN (1));');
       page.expectFullQueryToContain(
         'creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 0, 0, 1, 0, 0),\n' +
-          '(1234, 2, 0, 1, 0, 0);',
+          '(1234, 0, 0, 1, 1, 0),\n' +
+          '(1234, 2, 0, 1, 1, 0);',
       );
 
       page.deleteRow(1);
@@ -203,14 +209,14 @@ describe('CreatureTemplateModel integration tests', () => {
       page.expectFullQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234);\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 0, 0, 1, 0, 0);',
+          '(1234, 0, 0, 1, 1, 0);',
       );
 
       page.deleteRow(0);
       expect(page.getEditorTableRowsCount()).toBe(0);
       page.expectDiffQueryToContain('DELETE FROM `creature_template_model` WHERE `CreatureID` = 1234;');
       page.expectFullQueryToBeEmpty();
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('editing existing rows should correctly work', () => {
@@ -229,11 +235,11 @@ describe('CreatureTemplateModel integration tests', () => {
       page.expectFullQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234);\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 0, 0, 1, 0, 0),\n' +
+          '(1234, 0, 0, 1, 1, 0),\n' +
           '(1234, 1, 1111, 222, 333, 0),\n' +
-          '(1234, 2, 0, 1, 0, 0);',
+          '(1234, 2, 0, 1, 1, 0);',
       );
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('combining add, edit and delete should correctly work', () => {
@@ -252,17 +258,17 @@ describe('CreatureTemplateModel integration tests', () => {
       page.expectDiffQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234) AND (`Idx` IN (1, 2, 28, 3));\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 28, 0, 1, 0, 0),\n' +
-          '(1234, 3, 0, 1, 0, 0);',
+          '(1234, 28, 0, 1, 1, 0),\n' +
+          '(1234, 3, 0, 1, 1, 0);',
       );
       page.expectFullQueryToContain(
         'DELETE FROM `creature_template_model` WHERE (`CreatureID` = 1234);\n' +
           'INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`, `VerifiedBuild`) VALUES\n' +
-          '(1234, 0, 0, 1, 0, 0),\n' +
-          '(1234, 28, 0, 1, 0, 0),\n' +
-          '(1234, 3, 0, 1, 0, 0);',
+          '(1234, 0, 0, 1, 1, 0),\n' +
+          '(1234, 28, 0, 1, 1, 0),\n' +
+          '(1234, 3, 0, 1, 1, 0);',
       );
-      page.removeElement();
+      page.removeNativeElement();
     });
 
     it('using the same row id for multiple rows should correctly show an error', () => {
@@ -271,7 +277,7 @@ describe('CreatureTemplateModel integration tests', () => {
       page.setInputValueById('Idx', 0);
 
       page.expectUniqueError();
-      page.removeElement();
+      page.removeNativeElement();
     });
   });
 });

@@ -1,5 +1,9 @@
-import { TestBed, waitForAsync } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideLocationMocks } from '@angular/common/testing';
+import { provideRouter, Router } from '@angular/router';
 
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { instance, mock } from 'ts-mockito';
@@ -16,9 +20,9 @@ import {
 } from '@keira/features/other-loots';
 import { QuestHandlerService } from '@keira/features/quest';
 import { SpellHandlerService } from '@keira/features/spell';
+import { CreatureImmunitiesHandlerService } from '@keira/features/creature-immunities';
 import { SidebarComponent } from './sidebar.component';
 import { SidebarService } from './sidebar.service';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { MysqlService } from '@keira/shared/db-layer';
 import { ElectronService, LocationService } from '@keira/shared/common-services';
 
@@ -35,10 +39,18 @@ class SidebarComponentPage extends PageObject<SidebarComponent> {
 }
 
 describe('SidebarComponent', () => {
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [BrowserAnimationsModule, SidebarComponent, RouterTestingModule, TranslateTestingModule],
+      imports: [SidebarComponent, TranslateTestingModule],
       providers: [
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        provideRouter([
+          { path: 'conditions/select', children: [] },
+          { path: 'creature/select', children: [] },
+          { path: 'sql-editor', children: [] },
+        ]),
+        provideLocationMocks(),
         { provide: ElectronService, useValue: instance(mock(ElectronService)) },
         { provide: MysqlService, useValue: instance(mock(MysqlService)) },
         CreatureHandlerService,
@@ -54,9 +66,10 @@ describe('SidebarComponent', () => {
         FishingLootHandlerService,
         MailLootHandlerService,
         SpellHandlerService,
+        CreatureImmunitiesHandlerService,
       ],
     }).compileComponents();
-  }));
+  });
 
   const setup = () => {
     const sidebarService = TestBed.inject(SidebarService);
@@ -80,7 +93,7 @@ describe('SidebarComponent', () => {
     page.clickElement(page.toggleSidebarBtn);
     expect(sidebarService.getSidebarState()).toBe(false);
 
-    page.removeElement();
+    page.removeNativeElement();
   });
 
   it('toggling a section should correctly work', () => {
@@ -93,7 +106,7 @@ describe('SidebarComponent', () => {
     page.clickElement(page.creatureEditorToggle);
     expect(component.menuStates['creature']).toBe('down');
 
-    page.removeElement();
+    page.removeNativeElement();
   });
 
   it('collapse all button should correctly work ', () => {
@@ -104,21 +117,73 @@ describe('SidebarComponent', () => {
     page.clickElement(page.collapseAll);
 
     for (const key of Object.keys(component.menuStates)) {
-      // @ts-ignore
-      expect(component.menuStates[key]).toEqual('up');
+      expect(component.menuStates[key as keyof typeof component.menuStates]).toEqual('up');
     }
 
-    page.removeElement();
+    page.removeNativeElement();
+  });
+
+  it('navigating to an editor should expand the menu listing it', async () => {
+    const { page, component, fixture } = setup();
+    const router = TestBed.inject(Router);
+    expect(component.menuStates['conditions']).toBe('up');
+
+    await router.navigateByUrl('/conditions/select?sourceType=19&sourceEntry=42');
+    await fixture.whenStable();
+
+    expect(component.menuStates['conditions']).toBe('down');
+
+    await router.navigateByUrl('/creature/select');
+    await fixture.whenStable();
+
+    expect(component.menuStates['creature']).toBe('down');
+
+    page.removeNativeElement();
+  });
+
+  it('navigating to a route without a menu should leave the sections alone', async () => {
+    const { page, component, fixture } = setup();
+
+    await TestBed.inject(Router).navigateByUrl('/sql-editor');
+    await fixture.whenStable();
+
+    for (const key of Object.keys(component.menuStates)) {
+      expect(component.menuStates[key as keyof typeof component.menuStates]).toEqual('up');
+    }
+
+    page.removeNativeElement();
+  });
+
+  it('creature immunities section should list the search page and hide the editor link while nothing is selected', () => {
+    const { page } = setup();
+
+    const searchLink = page.query<HTMLAnchorElement>('a[href="/creature-immunities/select"]');
+    expect(searchLink.innerText).toContain('SIDEBAR.CREATURE_IMMUNITIES.SEARCH');
+
+    expect(page.query('a[href="/creature-immunities/creature-immunities"]', false)).toBeFalsy();
+
+    page.removeNativeElement();
+  });
+
+  it('creature immunities section should list the editor link once an entry is selected', () => {
+    TestBed.inject(CreatureImmunitiesHandlerService).select(false, -430, 'creature_immunities', false);
+
+    const { page } = setup();
+
+    const editorLink = page.query<HTMLAnchorElement>('a[href="/creature-immunities/creature-immunities"]');
+    expect(editorLink.innerText).toContain('SIDEBAR.CREATURE_IMMUNITIES.EDITOR');
+
+    page.removeNativeElement();
   });
 
   it('reload the app on logout', () => {
     const { page, component } = setup();
-    const reloadSpy = spyOn(TestBed.inject(LocationService), 'reload');
+    const reloadSpy = vi.spyOn(TestBed.inject(LocationService), 'reload').mockImplementation(() => undefined);
 
     component.logout();
 
     expect(reloadSpy).toHaveBeenCalledTimes(1);
 
-    page.removeElement();
+    page.removeNativeElement();
   });
 });

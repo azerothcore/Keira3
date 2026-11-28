@@ -1,12 +1,15 @@
-import { Component, ViewChild } from '@angular/core';
-import { TestBed, waitForAsync } from '@angular/core/testing';
+import { Component, provideZonelessChangeDetection, viewChild } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
+import { By } from '@angular/platform-browser';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { SpellDbc } from '@keira/shared/acore-world-model';
+import { SingleValueSelectorBtnComponent, SpellSelectorBtnComponent } from '@keira/shared/selectors';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModelForm } from '@keira/shared/utils';
-import { SpellDbc } from '@keira/shared/acore-world-model';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { ModalDirective } from 'ngx-bootstrap/modal';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { ToastrModule } from 'ngx-toastr';
 import { SpellHandlerService } from '../../spell-handler.service';
 
@@ -18,11 +21,10 @@ describe('SpellDbcBaseComponent', () => {
 
   @Component({
     template: '<keira-spell-dbc-base [formGroup]="form" />',
-    standalone: true,
-    imports: [RouterTestingModule, TranslateTestingModule, SpellDbcBaseComponent],
+    imports: [TranslateTestingModule, SpellDbcBaseComponent],
   })
   class TestHostComponent {
-    @ViewChild(SpellDbcBaseComponent) child!: SpellDbcBaseComponent;
+    readonly child = viewChild.required(SpellDbcBaseComponent);
     form!: FormGroup<ModelForm<SpellDbc>>;
   }
 
@@ -77,20 +79,12 @@ describe('SpellDbcBaseComponent', () => {
   ];
   const createMockVal = (field: string): number => field.length;
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        ModalModule.forRoot(),
-        ToastrModule.forRoot(),
-        TooltipModule.forRoot(),
-        RouterTestingModule,
-        TranslateTestingModule,
-        TestHostComponent,
-        SpellDbcBaseComponent,
-      ],
-      providers: [SpellHandlerService],
+      imports: [ModalDirective, ToastrModule.forRoot(), TooltipDirective, TranslateTestingModule, TestHostComponent, SpellDbcBaseComponent],
+      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations(), SpellHandlerService],
     }).compileComponents();
-  }));
+  });
 
   const setup = () => {
     const fixture = TestBed.createComponent(TestHostComponent);
@@ -100,7 +94,7 @@ describe('SpellDbcBaseComponent', () => {
     host.form = form;
 
     fixture.detectChanges();
-    const component = host.child;
+    const component = host.child();
 
     return { fixture, component, page, form };
   };
@@ -113,7 +107,7 @@ describe('SpellDbcBaseComponent', () => {
     }
   });
 
-  it('should correctly display the values of the form', async () => {
+  it('should correctly display the values of the form', () => {
     const { page, form } = setup();
 
     for (const field of fields) {
@@ -138,5 +132,21 @@ describe('SpellDbcBaseComponent', () => {
     for (const field of fields) {
       expect(form.get(field)?.value).toEqual(createMockVal(field));
     }
+  });
+
+  it('should render selectors for aura states and aura spells', () => {
+    const { fixture } = setup();
+
+    const spellSelectors = fixture.debugElement.queryAll(By.directive(SpellSelectorBtnComponent));
+    const spellSelectorNames = spellSelectors.map((s) => s.componentInstance.config()?.name);
+    expect(spellSelectorNames).toContain('CasterAuraSpell');
+    expect(spellSelectorNames).toContain('ExcludeCasterAuraSpell');
+    expect(spellSelectorNames).toContain('TargetAuraSpell');
+    expect(spellSelectorNames).toContain('ExcludeTargetAuraSpell');
+
+    const singleSelectors = fixture.debugElement.queryAll(By.directive(SingleValueSelectorBtnComponent));
+    const singleSelectorNames = singleSelectors.map((s) => s.componentInstance.config()?.name);
+    expect(singleSelectorNames).toContain('ExcludeCasterAuraState');
+    expect(singleSelectorNames).toContain('ExcludeTargetAuraState');
   });
 });

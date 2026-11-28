@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MultiRowEditorComponent } from '@keira/shared/base-abstract-classes';
 import { ItemEnchantmentTemplate } from '@keira/shared/acore-world-model';
 import { ItemHandlerService } from '../item-handler.service';
@@ -6,17 +6,16 @@ import { ItemEnchantmentTemplateService } from './item-enchantment-template.serv
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
 import { EditorButtonsComponent, QueryOutputComponent, TopBarComponent } from '@keira/shared/base-editor-components';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 
 @Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'keira-item-enchantment-template',
   templateUrl: './item-enchantment-template.component.html',
   styleUrls: ['./item-enchantment-template.component.scss'],
-  standalone: true,
   imports: [
     TopBarComponent,
-    TranslateModule,
+    TranslateDirective,
+    TranslatePipe,
     QueryOutputComponent,
     FormsModule,
     ReactiveFormsModule,
@@ -25,6 +24,6 @@ import { TranslateModule } from '@ngx-translate/core';
   ],
 })
 export class ItemEnchantmentTemplateComponent extends MultiRowEditorComponent<ItemEnchantmentTemplate> {
-  override readonly editorService = inject(ItemEnchantmentTemplateService);
+  protected override readonly editorService = inject(ItemEnchantmentTemplateService);
   readonly handlerService = inject(ItemHandlerService);
 }

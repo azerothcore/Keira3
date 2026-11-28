@@ -1,22 +1,24 @@
-import { Injectable } from '@angular/core';
+import { Service, inject } from '@angular/core';
 import { MultiRowEditorService } from '@keira/shared/base-abstract-classes';
 import { ItemExtendedCost, NPC_VENDOR_ID, NPC_VENDOR_ID_2, NPC_VENDOR_TABLE, NpcVendor } from '@keira/shared/acore-world-model';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { IconService } from '@keira/shared/base-editor-components';
 import { MysqlQueryService, SqliteQueryService } from '@keira/shared/db-layer';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Service()
 export class NpcVendorService extends MultiRowEditorService<NpcVendor> {
-  /* istanbul ignore next */ // because of: https://github.com/gotwarlost/istanbul/issues/690
-  constructor(
-    protected override readonly handlerService: CreatureHandlerService,
-    override readonly queryService: MysqlQueryService,
-    readonly sqliteQueryService: SqliteQueryService,
-    private iconService: IconService,
-  ) {
-    super(NpcVendor, NPC_VENDOR_TABLE, NPC_VENDOR_ID, NPC_VENDOR_ID_2, handlerService);
+  protected override readonly handlerService = inject(CreatureHandlerService);
+  override readonly queryService = inject(MysqlQueryService);
+  readonly sqliteQueryService = inject(SqliteQueryService);
+  private iconService = inject(IconService);
+  protected override readonly _entityClass = NpcVendor;
+  protected override readonly _entityTable = NPC_VENDOR_TABLE;
+  protected override readonly _entityIdField = NPC_VENDOR_ID;
+  protected override readonly _entitySecondIdField = NPC_VENDOR_ID_2;
+
+  constructor() {
+    super();
+    this.init();
   }
 
   private cache: Promise<string>[] = [];
@@ -64,4 +66,30 @@ export class NpcVendorService extends MultiRowEditorService<NpcVendor> {
   getItemExtendedCost(extendedCost: number): Promise<string> {
     return this.extendedCostCache(extendedCost);
   }
+
+  private readonly itemNamePromises = new Map<number, Promise<string>>();
+  private readonly itemNames = new Map<number, string>();
+
+  // The datatable comparator is synchronous, so the resolved names are kept for compareItemNames.
+  // Each promise is cached so that the async pipe always gets the same instance.
+  getItemName(item: number): Promise<string> {
+    let name = this.itemNamePromises.get(item);
+    if (!name) {
+      name = this.queryService.getItemNameById(item).then((itemName) => {
+        this.itemNames.set(item, itemName);
+        return itemName;
+      });
+      this.itemNamePromises.set(item, name);
+    }
+    return name;
+  }
+
+  override clearCache(): void {
+    super.clearCache();
+    this.itemNamePromises.clear();
+    this.itemNames.clear();
+  }
+
+  readonly compareItemNames = (_nameA: unknown, _nameB: unknown, rowA: NpcVendor, rowB: NpcVendor): number =>
+    (this.itemNames.get(rowA.item) ?? '').localeCompare(this.itemNames.get(rowB.item) ?? '');
 }

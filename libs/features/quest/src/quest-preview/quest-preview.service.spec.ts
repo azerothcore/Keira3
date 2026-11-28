@@ -1,5 +1,14 @@
-import { TestBed, waitForAsync } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
+import { vi, type MockInstance } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import {
+  CREATURE_QUESTENDER_TABLE,
+  CREATURE_QUESTSTARTER_TABLE,
+  GAMEOBJECT_QUESTENDER_TABLE,
+  GAMEOBJECT_QUESTSTARTER_TABLE,
+} from '@keira/shared/acore-world-model';
 import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config';
 import {
   QUEST_FLAG_DAILY,
@@ -23,15 +32,20 @@ import { QuestTemplateAddonService } from '../quest-template-addon/quest-templat
 import { QuestTemplateService } from '../quest-template/quest-template.service';
 import { DifficultyLevel, QUEST_FACTION_REWARD, QuestFactionRewardKey } from './quest-preview.model';
 import { QuestPreviewService } from './quest-preview.service';
-import Spy = jasmine.Spy;
 
 describe('QuestPreviewService', () => {
-  beforeEach(waitForAsync(() => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [ToastrModule.forRoot(), RouterTestingModule],
-      providers: [QuestTemplateService, { provide: KEIRA_APP_CONFIG_TOKEN, useValue: KEIRA_MOCK_CONFIG }],
+      imports: [ToastrModule.forRoot()],
+      providers: [
+        provideRouter([]),
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        QuestTemplateService,
+        { provide: KEIRA_APP_CONFIG_TOKEN, useValue: KEIRA_MOCK_CONFIG },
+      ],
     });
-  }));
+  });
 
   const setup = () => {
     const service = TestBed.inject(QuestPreviewService);
@@ -46,11 +60,13 @@ describe('QuestPreviewService', () => {
     const creatureQuestenderService = TestBed.inject(CreatureQuestenderService);
     const MAX_NEXT_QUEST_ID = 7;
 
-    spyOn(mysqlQueryService, 'getQuestTitleById').and.callFake((i) => Promise.resolve('Title' + i));
-    spyOn(mysqlQueryService, 'getPrevQuestById').and.callFake((id: number) => Promise.resolve(String(id > 0 ? id - 1 : 0)));
-    spyOn(mysqlQueryService, 'getNextQuestById').and.callFake((id: number) => Promise.resolve(String(id < MAX_NEXT_QUEST_ID ? id + 1 : 0)));
-    spyOn(mysqlQueryService, 'getGameObjectNameById').and.callFake(() => Promise.resolve('Helias Gameobject'));
-    spyOn(mysqlQueryService, 'getCreatureNameById').and.callFake(() => Promise.resolve('Helias Creature'));
+    vi.spyOn(mysqlQueryService, 'getQuestTitleById').mockImplementation((i) => Promise.resolve('Title' + i));
+    vi.spyOn(mysqlQueryService, 'getPrevQuestById').mockImplementation((id: number) => Promise.resolve(String(id > 0 ? id - 1 : 0)));
+    vi.spyOn(mysqlQueryService, 'getNextQuestById').mockImplementation((id: number) =>
+      Promise.resolve(String(id < MAX_NEXT_QUEST_ID ? id + 1 : 0)),
+    );
+    vi.spyOn(mysqlQueryService, 'getGameObjectNameById').mockImplementation(() => Promise.resolve('Helias Gameobject'));
+    vi.spyOn(mysqlQueryService, 'getCreatureNameById').mockImplementation(() => Promise.resolve('Helias Creature'));
 
     return {
       service,
@@ -115,18 +131,18 @@ describe('QuestPreviewService', () => {
     expect(service.sharable).toBe('Not sharable');
   });
 
-  it('start item', waitForAsync(async () => {
+  it('start item', async () => {
     const { service, questTemplateService, mysqlQueryService } = setup();
     const mockStartItem = 123456;
     const mockStartItemName = 'Sword of AzerothCore';
-    spyOn(mysqlQueryService, 'getItemNameById').and.callFake(() => Promise.resolve(mockStartItemName));
+    vi.spyOn(mysqlQueryService, 'getItemNameById').mockImplementation(() => Promise.resolve(mockStartItemName));
 
     questTemplateService.form.controls.StartItem.setValue(mockStartItem);
 
     expect(service.startItem).toEqual(mockStartItem);
     expect(await service.startItemName$).toEqual(mockStartItemName);
     expect(mysqlQueryService.getItemNameById).toHaveBeenCalledWith(mockStartItem);
-  }));
+  });
 
   it('handle questTemplateAddon values', () => {
     const { service, questTemplateAddonService } = setup();
@@ -155,9 +171,9 @@ describe('QuestPreviewService', () => {
       spell_rate: 1,
     };
 
-    spyOn(mysqlQueryService, 'getItemByStartQuest').and.callFake(() => Promise.resolve(mockItem));
-    spyOn(mysqlQueryService, 'getItemNameByStartQuest').and.callFake(() => Promise.resolve(mockItemName));
-    spyOn(mysqlQueryService, 'getReputationRewardByFaction').and.callFake(() => Promise.resolve([mockQuestReputationReward]));
+    vi.spyOn(mysqlQueryService, 'getItemByStartQuest').mockImplementation(() => Promise.resolve(mockItem));
+    vi.spyOn(mysqlQueryService, 'getItemNameByStartQuest').mockImplementation(() => Promise.resolve(mockItemName));
+    vi.spyOn(mysqlQueryService, 'getReputationRewardByFaction').mockImplementation(() => Promise.resolve([mockQuestReputationReward]));
     questTemplateService.form.controls.ID.setValue(mockID);
 
     expect(await service.questGivenByItem$).toBe(mockItem);
@@ -173,26 +189,45 @@ describe('QuestPreviewService', () => {
   });
 
   it('sqliteQuery', async () => {
-    const { service, sqliteQueryService, questTemplateService, questTemplateAddonService } = setup();
+    const { service, sqliteQueryService, questTemplateAddonService } = setup();
     const mockSkillName = 'Mock Skill';
     const mockSkill = 755;
-    const mockRewardXP = '450';
-    const mockDifficulty = 1;
-    const mockQuestLevel = 2;
     questTemplateAddonService.form.controls.RequiredSkillID.setValue(mockSkill);
-    questTemplateService.form.controls.RewardXPDifficulty.setValue(mockDifficulty);
-    questTemplateService.form.controls.QuestLevel.setValue(mockQuestLevel);
-
-    spyOn(sqliteQueryService, 'getSkillNameById').and.callFake(() => Promise.resolve(mockSkillName));
-    spyOn(sqliteQueryService, 'getRewardXP').and.callFake(() => Promise.resolve(mockRewardXP));
+    vi.spyOn(sqliteQueryService, 'getSkillNameById').mockImplementation(() => Promise.resolve(mockSkillName));
 
     expect(await service.requiredSkill$).toBe(mockSkillName);
-    expect(await service.rewardXP$).toBe(mockRewardXP);
+    expect(sqliteQueryService.getSkillNameById).toHaveBeenCalledExactlyOnceWith(mockSkill);
+  });
 
-    expect(sqliteQueryService.getSkillNameById).toHaveBeenCalledTimes(1);
-    expect(sqliteQueryService.getSkillNameById).toHaveBeenCalledWith(mockSkill);
-    expect(sqliteQueryService.getRewardXP).toHaveBeenCalledTimes(1);
-    expect(sqliteQueryService.getRewardXP).toHaveBeenCalledWith(mockDifficulty, mockQuestLevel);
+  describe('getRewardXP', () => {
+    function setupRewardXP(config: { questLevel: number; baseXp: string | undefined }) {
+      const { service, sqliteQueryService, questTemplateService } = setup();
+      const difficulty = 5;
+      questTemplateService.form.controls.RewardXPDifficulty.setValue(difficulty);
+      questTemplateService.form.controls.QuestLevel.setValue(config.questLevel);
+      vi.spyOn(sqliteQueryService, 'getRewardXP').mockReturnValue(Promise.resolve(config.baseXp as string));
+      return { service, sqliteQueryService, difficulty };
+    }
+
+    it('should give the XP of the quest level reduced for the player level', async () => {
+      const { service, sqliteQueryService, difficulty } = setupRewardXP({ questLevel: 15, baseXp: '1350' });
+
+      expect(await service.getRewardXP(21)).toBe(1100);
+      expect(sqliteQueryService.getRewardXP).toHaveBeenCalledExactlyOnceWith(difficulty, 15);
+    });
+
+    it('should use the player level as quest level when the quest scales with the player', async () => {
+      const { service, sqliteQueryService, difficulty } = setupRewardXP({ questLevel: -1, baseXp: '1350' });
+
+      expect(await service.getRewardXP(30)).toBe(1350);
+      expect(sqliteQueryService.getRewardXP).toHaveBeenCalledExactlyOnceWith(difficulty, 30);
+    });
+
+    it('should give no XP when the quest level has no XP row', async () => {
+      const { service } = setupRewardXP({ questLevel: 0, baseXp: undefined });
+
+      expect(await service.getRewardXP(10)).toBe(0);
+    });
   });
 
   it('difficultyLevels', () => {
@@ -262,15 +297,31 @@ describe('QuestPreviewService', () => {
 
   it('initializeService', () => {
     const { service, questTemplateService } = setup();
-    const initServiceSpy: Spy = spyOn<any>(service, 'initService').and.callThrough();
-    const questTemplateLoadReloadSpy: Spy = spyOn(TestBed.inject(QuestTemplateService), 'reload');
-    const questRequestItemLoadReloadSpy: Spy = spyOn(TestBed.inject(QuestRequestItemsService), 'reload');
-    const questTemplateAddonLoadReloadSpy: Spy = spyOn(TestBed.inject(QuestTemplateAddonService), 'reload');
-    const gameObjectQueststarterLoadReloadSpy: Spy = spyOn(TestBed.inject(GameobjectQueststarterService), 'reload');
-    const gameObjectQuestenderLoadReloadSpy: Spy = spyOn(TestBed.inject(GameobjectQuestenderService), 'reload');
-    const creatureQueststarterLoadReloadSpy: Spy = spyOn(TestBed.inject(CreatureQueststarterService), 'reload');
-    const creatureQuestenderLoadReloadSpy: Spy = spyOn(TestBed.inject(CreatureQuestenderService), 'reload');
-    const questOfferRewardServiceLoadReloadSpy: Spy = spyOn(TestBed.inject(QuestOfferRewardService), 'reload');
+    const initServiceSpy: MockInstance = vi.spyOn<any>(service, 'initService');
+    const questTemplateLoadReloadSpy: MockInstance = vi
+      .spyOn(TestBed.inject(QuestTemplateService), 'reload')
+      .mockImplementation(() => undefined);
+    const questRequestItemLoadReloadSpy: MockInstance = vi
+      .spyOn(TestBed.inject(QuestRequestItemsService), 'reload')
+      .mockImplementation(() => undefined);
+    const questTemplateAddonLoadReloadSpy: MockInstance = vi
+      .spyOn(TestBed.inject(QuestTemplateAddonService), 'reload')
+      .mockImplementation(() => undefined);
+    const gameObjectQueststarterLoadReloadSpy: MockInstance = vi
+      .spyOn(TestBed.inject(GameobjectQueststarterService), 'reload')
+      .mockImplementation(() => undefined);
+    const gameObjectQuestenderLoadReloadSpy: MockInstance = vi
+      .spyOn(TestBed.inject(GameobjectQuestenderService), 'reload')
+      .mockImplementation(() => undefined);
+    const creatureQueststarterLoadReloadSpy: MockInstance = vi
+      .spyOn(TestBed.inject(CreatureQueststarterService), 'reload')
+      .mockImplementation(() => undefined);
+    const creatureQuestenderLoadReloadSpy: MockInstance = vi
+      .spyOn(TestBed.inject(CreatureQuestenderService), 'reload')
+      .mockImplementation(() => undefined);
+    const questOfferRewardServiceLoadReloadSpy: MockInstance = vi
+      .spyOn(TestBed.inject(QuestOfferRewardService), 'reload')
+      .mockImplementation(() => undefined);
     const mockEntity = '123';
 
     questTemplateService['_loadedEntityId'] = mockEntity;
@@ -307,7 +358,7 @@ describe('QuestPreviewService', () => {
   });
 
   describe('prevQuestList', () => {
-    it('should correctly work when PrevQuestID is set', waitForAsync(async () => {
+    it('should correctly work when PrevQuestID is set', async () => {
       const { service, mysqlQueryService, questTemplateService, questTemplateAddonService } = setup();
       questTemplateService.form.controls.ID.setValue(4);
       questTemplateAddonService.form.controls.PrevQuestID.setValue(3);
@@ -327,9 +378,9 @@ describe('QuestPreviewService', () => {
       expect(mysqlQueryService.getPrevQuestById).toHaveBeenCalledWith(3);
       expect(mysqlQueryService.getPrevQuestById).toHaveBeenCalledWith(2);
       expect(mysqlQueryService.getPrevQuestById).toHaveBeenCalledWith(1);
-    }));
+    });
 
-    it('should correctly work when PrevQuestID is NOT set', waitForAsync(async () => {
+    it('should correctly work when PrevQuestID is NOT set', async () => {
       const { service, mysqlQueryService, questTemplateService, questTemplateAddonService } = setup();
       questTemplateService.form.controls.ID.setValue(4);
       questTemplateAddonService.form.controls.PrevQuestID.setValue(0);
@@ -337,11 +388,11 @@ describe('QuestPreviewService', () => {
       expect(await service.prevQuestList$).toEqual([]);
       expect(await service.prevQuestList$).toEqual([]); // check cache
       expect(mysqlQueryService.getPrevQuestById).toHaveBeenCalledTimes(0);
-    }));
+    });
   });
 
   describe('nextQuestList', () => {
-    it('should correctly work when NextQuestID is set', waitForAsync(async () => {
+    it('should correctly work when NextQuestID is set', async () => {
       const { service, mysqlQueryService, questTemplateService, questTemplateAddonService } = setup();
       questTemplateService.form.controls.ID.setValue(4);
       questTemplateAddonService.form.controls.NextQuestID.setValue(5);
@@ -361,9 +412,9 @@ describe('QuestPreviewService', () => {
       expect(mysqlQueryService.getNextQuestById).toHaveBeenCalledWith(5);
       expect(mysqlQueryService.getNextQuestById).toHaveBeenCalledWith(6);
       expect(mysqlQueryService.getNextQuestById).toHaveBeenCalledWith(7);
-    }));
+    });
 
-    it('should correctly work when NextQuestID is NOT set', waitForAsync(async () => {
+    it('should correctly work when NextQuestID is NOT set', async () => {
       const { service, mysqlQueryService, questTemplateService, questTemplateAddonService } = setup();
       questTemplateService.form.controls.ID.setValue(4);
       questTemplateAddonService.form.controls.NextQuestID.setValue(0);
@@ -384,7 +435,7 @@ describe('QuestPreviewService', () => {
       expect(mysqlQueryService.getNextQuestById).toHaveBeenCalledWith(5, true);
       expect(mysqlQueryService.getNextQuestById).toHaveBeenCalledWith(6, true);
       expect(mysqlQueryService.getNextQuestById).toHaveBeenCalledWith(7, true);
-    }));
+    });
   });
 
   describe('enabledByQuestId', () => {
@@ -404,7 +455,7 @@ describe('QuestPreviewService', () => {
     });
   });
 
-  it('enabledByQuestTitle$ should return the quest name', waitForAsync(async () => {
+  it('enabledByQuestTitle$ should return the quest name', async () => {
     const id = 123;
     const { service, questTemplateAddonService, mysqlQueryService } = setup();
     questTemplateAddonService.form.controls.PrevQuestID.setValue(-id);
@@ -412,7 +463,7 @@ describe('QuestPreviewService', () => {
     expect(await service.enabledByQuestTitle$).toEqual(`Title${id}`);
     expect(mysqlQueryService.getQuestTitleById).toHaveBeenCalledTimes(1);
     expect(mysqlQueryService.getQuestTitleById).toHaveBeenCalledWith(id);
-  }));
+  });
 
   it('isRepeatable', () => {
     const { service, questTemplateService, questTemplateAddonService } = setup();
@@ -480,30 +531,30 @@ describe('QuestPreviewService', () => {
 
     it('all dailyType and normal quest_rate', () => {
       const { service, questTemplateService } = setup();
-      const getPeriodicQuestSpy: Spy = spyOn<any>(service, 'getPeriodicQuest');
+      const getPeriodicQuestSpy: MockInstance = vi.spyOn<any>(service, 'getPeriodicQuest').mockImplementation(() => undefined);
       questTemplateService.form.controls.RewardFactionID1.setValue(mockRepFaction);
       questTemplateService.form.controls.RewardFactionValue1.setValue(mockRepValue);
 
       let mockOutput = QUEST_FACTION_REWARD[(mockRepValue * (dailyRate - 1)) as QuestFactionRewardKey];
-      getPeriodicQuestSpy.and.returnValue(QUEST_PERIOD.DAILY);
+      getPeriodicQuestSpy.mockReturnValue(QUEST_PERIOD.DAILY);
       expect(service.getRewardReputation(1, [mockQuestReputationReward2])).toBe(mockOutput);
 
       mockOutput = QUEST_FACTION_REWARD[(mockRepValue * (weeklyRate - 1)) as QuestFactionRewardKey];
-      getPeriodicQuestSpy.and.returnValue(QUEST_PERIOD.WEEKLY);
+      getPeriodicQuestSpy.mockReturnValue(QUEST_PERIOD.WEEKLY);
       expect(service.getRewardReputation(1, [mockQuestReputationReward2])).toBe(mockOutput);
 
       mockOutput = QUEST_FACTION_REWARD[(mockRepValue * (monthlyRate - 1)) as QuestFactionRewardKey];
-      getPeriodicQuestSpy.and.returnValue(QUEST_PERIOD.MONTHLY);
+      getPeriodicQuestSpy.mockReturnValue(QUEST_PERIOD.MONTHLY);
       expect(service.getRewardReputation(1, [mockQuestReputationReward2])).toBe(mockOutput);
 
       mockOutput = QUEST_FACTION_REWARD[(mockRepValue * (questRate - 1)) as QuestFactionRewardKey];
-      getPeriodicQuestSpy.and.returnValue('mockPeriod');
+      getPeriodicQuestSpy.mockReturnValue('mockPeriod');
       expect(service.getRewardReputation(1, [mockQuestReputationReward2])).toBe(mockOutput);
     });
 
     it('in case of repeatable quest', () => {
       const { service, questTemplateService } = setup();
-      spyOn(service, 'isRepeatable').and.returnValue(true);
+      vi.spyOn(service, 'isRepeatable').mockReturnValue(true);
       questTemplateService.form.controls.RewardFactionID1.setValue(mockRepFaction);
       questTemplateService.form.controls.RewardFactionValue1.setValue(mockRepValue);
       const mockOutput = QUEST_FACTION_REWARD[(mockRepValue * (repeatableRate - 1)) as QuestFactionRewardKey];
@@ -542,10 +593,10 @@ describe('QuestPreviewService', () => {
       const { service, questTemplateService } = setup();
 
       questTemplateService.form.controls.RequiredNpcOrGoCount1.setValue(0);
-      expect(service.isNpcOrGoObj(1)).toBeFalse();
+      expect(service.isNpcOrGoObj(1)).toBe(false);
 
       questTemplateService.form.controls.RequiredNpcOrGoCount1.setValue(1);
-      expect(service.isNpcOrGoObj(1)).toBeTrue();
+      expect(service.isNpcOrGoObj(1)).toBe(true);
     });
 
     it('getObjItemCount', () => {
@@ -600,46 +651,46 @@ describe('QuestPreviewService', () => {
     it('isFieldAvailable', () => {
       const { service, questTemplateService } = setup();
 
-      expect(service.isFieldAvailable('RewardFactionID', 'RewardFactionValue', 1)).toBeFalse();
+      expect(service.isFieldAvailable('RewardFactionID', 'RewardFactionValue', 1)).toBe(false);
 
       questTemplateService.form.controls.RewardFactionID1.setValue(123);
       questTemplateService.form.controls.RewardFactionValue1.setValue(10);
 
-      expect(service.isFieldAvailable('RewardFactionID', 'RewardFactionValue', 1)).toBeTrue();
+      expect(service.isFieldAvailable('RewardFactionID', 'RewardFactionValue', 1)).toBe(true);
     });
 
     it('isRewardReputation', () => {
       const { service } = setup();
-      const isFieldAvailableSpy = spyOn(service, 'isFieldAvailable').and.returnValue(false);
+      const isFieldAvailableSpy = vi.spyOn(service, 'isFieldAvailable').mockReturnValue(false);
 
-      expect(service.isRewardReputation()).toBeFalse();
+      expect(service.isRewardReputation()).toBe(false);
 
-      isFieldAvailableSpy.and.callFake((f1, f2, idx) => idx === 5); // return true in the last condition
-      expect(service.isRewardReputation()).toBeTrue();
+      isFieldAvailableSpy.mockImplementation((f1, f2, idx) => idx === 5); // return true in the last condition
+      expect(service.isRewardReputation()).toBe(true);
 
       expect(isFieldAvailableSpy).toHaveBeenCalledTimes(10);
     });
 
     it('isRewardItems', () => {
       const { service } = setup();
-      const isFieldAvailableSpy = spyOn(service, 'isFieldAvailable').and.returnValue(false);
+      const isFieldAvailableSpy = vi.spyOn(service, 'isFieldAvailable').mockReturnValue(false);
 
-      expect(service.isRewardItems()).toBeFalse();
+      expect(service.isRewardItems()).toBe(false);
 
-      isFieldAvailableSpy.and.callFake((f1, f2, idx) => idx === 4); // return true in the last condition
-      expect(service.isRewardItems()).toBeTrue();
+      isFieldAvailableSpy.mockImplementation((f1, f2, idx) => idx === 4); // return true in the last condition
+      expect(service.isRewardItems()).toBe(true);
 
       expect(isFieldAvailableSpy).toHaveBeenCalledTimes(8);
     });
 
     it('isRewardChoiceItems', () => {
       const { service } = setup();
-      const isFieldAvailableSpy = spyOn(service, 'isFieldAvailable').and.returnValue(false);
+      const isFieldAvailableSpy = vi.spyOn(service, 'isFieldAvailable').mockReturnValue(false);
 
-      expect(service.isRewardChoiceItems()).toBeFalse();
+      expect(service.isRewardChoiceItems()).toBe(false);
 
-      isFieldAvailableSpy.and.callFake((f1, f2, idx) => idx === 4); // return true in the last condition
-      expect(service.isRewardChoiceItems()).toBeTrue();
+      isFieldAvailableSpy.mockImplementation((f1, f2, idx) => idx === 4); // return true in the last condition
+      expect(service.isRewardChoiceItems()).toBe(true);
 
       expect(isFieldAvailableSpy).toHaveBeenCalledTimes(8);
     });
@@ -647,30 +698,30 @@ describe('QuestPreviewService', () => {
     it('isGains', () => {
       const { service, questTemplateService } = setup();
 
-      expect(service.isGains()).toBeFalse();
+      expect(service.isGains()).toBe(false);
 
       questTemplateService.form.controls.RewardXPDifficulty.setValue(1);
-      expect(service.isGains()).toBeTrue();
+      expect(service.isGains()).toBe(true);
 
       questTemplateService.form.controls.RewardXPDifficulty.setValue(0);
       questTemplateService.form.controls.RewardTalents.setValue(1);
-      expect(service.isGains()).toBeTrue();
+      expect(service.isGains()).toBe(true);
 
       questTemplateService.form.controls.RewardTalents.setValue(0);
-      spyOn(service, 'isRewardReputation').and.returnValue(true);
-      expect(service.isGains()).toBeTrue();
+      vi.spyOn(service, 'isRewardReputation').mockReturnValue(true);
+      expect(service.isGains()).toBe(true);
     });
 
     it('isReward', () => {
       const { service } = setup();
-      spyOn(service, 'isRewardItems').and.returnValue(false);
-      spyOn(service, 'isRewardChoiceItems').and.returnValue(false);
-      const rewardSpellSpy = spyOn(service, 'rewardSpell').and.returnValue(0);
+      vi.spyOn(service, 'isRewardItems').mockReturnValue(false);
+      vi.spyOn(service, 'isRewardChoiceItems').mockReturnValue(false);
+      const rewardSpellSpy = vi.spyOn(service, 'rewardSpell').mockReturnValue(0);
 
-      expect(service.isReward()).toBeFalse();
+      expect(service.isReward()).toBe(false);
 
-      rewardSpellSpy.and.returnValue(1);
-      expect(service.isReward()).toBeTrue();
+      rewardSpellSpy.mockReturnValue(1);
+      expect(service.isReward()).toBe(true);
 
       expect(service.isRewardItems).toHaveBeenCalledTimes(2);
       expect(service.isRewardChoiceItems).toHaveBeenCalledTimes(2);
@@ -694,16 +745,162 @@ describe('QuestPreviewService', () => {
       const UNAVAILABLE = 0x04000;
 
       questTemplateService.form.controls.Flags.setValue(0);
-      expect(service.isUnavailable()).toBeFalse();
+      expect(service.isUnavailable()).toBe(false);
 
       questTemplateService.form.controls.Flags.setValue(UNAVAILABLE);
-      expect(service.isUnavailable()).toBeTrue();
+      expect(service.isUnavailable()).toBe(true);
 
       questTemplateService.form.controls.Flags.setValue(UNAVAILABLE + 2);
-      expect(service.isUnavailable()).toBeTrue();
+      expect(service.isUnavailable()).toBe(true);
 
       questTemplateService.form.controls.Flags.setValue(UNAVAILABLE - 2);
-      expect(service.isUnavailable()).toBeFalse();
+      expect(service.isUnavailable()).toBe(false);
+    });
+  });
+
+  describe('getMapData()', () => {
+    const spawn = { mapId: 1, x: 10, y: 20, orientation: 0.5, guid: 99 };
+    const toPoint = (name: string, icon: string) => ({ mapId: 1, x: 10, y: 20, orientation: 0.5, name, icon });
+
+    const setupMapData = () => {
+      const result = setup();
+      const { mysqlQueryService, questTemplateService } = result;
+      questTemplateService.form.controls.ID.setValue(123);
+      const relations: Record<string, { id: number }[]> = {
+        [CREATURE_QUESTSTARTER_TABLE]: [{ id: 1 }],
+        [CREATURE_QUESTENDER_TABLE]: [{ id: 2 }],
+        [GAMEOBJECT_QUESTSTARTER_TABLE]: [{ id: 3 }],
+        [GAMEOBJECT_QUESTENDER_TABLE]: [{ id: 4 }],
+      };
+      const getQuestRelationEntriesSpy = vi
+        .spyOn(mysqlQueryService, 'getQuestRelationEntries')
+        .mockImplementation((table: string) => Promise.resolve(relations[table]));
+      const getCreaturePositionByEntrySpy = vi.spyOn(mysqlQueryService, 'getCreaturePositionByEntry').mockResolvedValue([]);
+      const getGameObjectPositionByEntrySpy = vi.spyOn(mysqlQueryService, 'getGameObjectPositionByEntry').mockResolvedValue([]);
+      const getCreatureSpawnsByEntrySpy = vi.spyOn(mysqlQueryService, 'getCreatureSpawnsByEntry').mockResolvedValue([]);
+      const getGameObjectSpawnsByEntrySpy = vi.spyOn(mysqlQueryService, 'getGameObjectSpawnsByEntry').mockResolvedValue([]);
+      const getCreaturesDroppingItemSpy = vi.spyOn(mysqlQueryService, 'getCreaturesDroppingItem').mockResolvedValue([]);
+      const getGameObjectsDroppingItemSpy = vi.spyOn(mysqlQueryService, 'getGameObjectsDroppingItem').mockResolvedValue([]);
+      return {
+        ...result,
+        getQuestRelationEntriesSpy,
+        getCreaturePositionByEntrySpy,
+        getGameObjectPositionByEntrySpy,
+        getCreatureSpawnsByEntrySpy,
+        getGameObjectSpawnsByEntrySpy,
+        getCreaturesDroppingItemSpy,
+        getGameObjectsDroppingItemSpy,
+      };
+    };
+
+    it('should return no points when there is no quest id', async () => {
+      const { service, questTemplateService } = setup();
+      questTemplateService.form.controls.ID.setValue(0);
+
+      expect(await service.getMapData()).toEqual({ startEnd: [], objectives: [], items: [] });
+    });
+
+    it('should return the starters before the enders, skipping the ones without a spawn', async () => {
+      const { service, getCreaturePositionByEntrySpy, getGameObjectPositionByEntrySpy } = setupMapData();
+      getCreaturePositionByEntrySpy.mockResolvedValue([spawn]);
+      getGameObjectPositionByEntrySpy.mockImplementation((entry) => Promise.resolve(entry === 4 ? [spawn] : []));
+
+      const { startEnd } = await service.getMapData();
+
+      expect(startEnd).toEqual([
+        toPoint('Helias Creature', 'quest/quest_start.gif'),
+        toPoint('Helias Creature', 'quest/quest_end.gif'),
+        toPoint('Helias Gameobject', 'quest/quest_end.gif'),
+      ]);
+    });
+
+    it('should keep the other points when one source fails to load', async () => {
+      const { service, getQuestRelationEntriesSpy, getCreaturePositionByEntrySpy } = setupMapData();
+      const loadError = new Error('missing table');
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      getQuestRelationEntriesSpy.mockImplementation((table: string) =>
+        table === CREATURE_QUESTSTARTER_TABLE ? Promise.reject(loadError) : Promise.resolve([{ id: 2 }]),
+      );
+      getCreaturePositionByEntrySpy.mockResolvedValue([spawn]);
+
+      const { startEnd } = await service.getMapData();
+
+      expect(startEnd).toEqual([toPoint('Helias Creature', 'quest/quest_end.gif')]);
+      expect(warnSpy).toHaveBeenCalledExactlyOnceWith('[QuestPreview] failed to load some map data:', loadError);
+    });
+
+    it('should return one entry per NPC or GO objective, named by the objective text when set', async () => {
+      const { service, questTemplateService, getCreatureSpawnsByEntrySpy, getGameObjectSpawnsByEntrySpy } = setupMapData();
+      questTemplateService.form.controls.RequiredNpcOrGo1.setValue(100);
+      questTemplateService.form.controls.ObjectiveText1.setValue('Slay the boar');
+      questTemplateService.form.controls.RequiredNpcOrGo2.setValue(-200);
+      questTemplateService.form.controls.RequiredNpcOrGo3.setValue(300);
+      getCreatureSpawnsByEntrySpy.mockResolvedValue([spawn]);
+      getGameObjectSpawnsByEntrySpy.mockResolvedValue([spawn]);
+
+      const { objectives } = await service.getMapData();
+
+      expect(objectives).toEqual([
+        { index: 1, points: [toPoint('Slay the boar', 'map/pin-yellow.png')] },
+        { index: 2, points: [toPoint('Helias Gameobject', 'map/pin-yellow.png')] },
+        { index: 3, points: [toPoint('Helias Creature', 'map/pin-yellow.png')] },
+      ]);
+      expect(getGameObjectSpawnsByEntrySpy).toHaveBeenCalledExactlyOnceWith(200);
+    });
+
+    it('should skip the NPC and GO objectives that have no spawns', async () => {
+      const { service, questTemplateService, getCreatureSpawnsByEntrySpy, getGameObjectSpawnsByEntrySpy } = setupMapData();
+      questTemplateService.form.controls.RequiredNpcOrGo1.setValue(100);
+      questTemplateService.form.controls.RequiredNpcOrGo2.setValue(-200);
+
+      const { objectives } = await service.getMapData();
+
+      expect(objectives).toEqual([]);
+      expect(getCreatureSpawnsByEntrySpy).toHaveBeenCalledExactlyOnceWith(100);
+      expect(getGameObjectSpawnsByEntrySpy).toHaveBeenCalledExactlyOnceWith(200);
+    });
+
+    it('should map the spawns of the only creature or gameobject dropping each required item', async () => {
+      const {
+        service,
+        questTemplateService,
+        getCreaturesDroppingItemSpy,
+        getGameObjectsDroppingItemSpy,
+        getCreatureSpawnsByEntrySpy,
+        getGameObjectSpawnsByEntrySpy,
+      } = setupMapData();
+      questTemplateService.form.controls.RequiredItemId1.setValue(1001);
+      questTemplateService.form.controls.RequiredItemId3.setValue(1003);
+      questTemplateService.form.controls.RequiredItemId5.setValue(1005);
+      getCreaturesDroppingItemSpy.mockImplementation((itemId) =>
+        Promise.resolve(itemId === 1001 ? [{ entry: 11 }] : itemId === 1005 ? [{ entry: 51 }] : []),
+      );
+      getGameObjectsDroppingItemSpy.mockImplementation((itemId) =>
+        Promise.resolve(itemId === 1003 ? [{ entry: 33 }] : itemId === 1005 ? [{ entry: 52 }] : []),
+      );
+      getCreatureSpawnsByEntrySpy.mockResolvedValue([spawn]);
+      getGameObjectSpawnsByEntrySpy.mockResolvedValue([spawn]);
+
+      const { items } = await service.getMapData();
+
+      expect(items).toEqual([
+        {
+          index: 1,
+          itemId: 1001,
+          dropperId: 11,
+          dropperName: 'Helias Creature',
+          isGameobject: false,
+          points: [toPoint('Helias Creature', 'map/pin-yellow.png')],
+        },
+        {
+          index: 3,
+          itemId: 1003,
+          dropperId: 33,
+          dropperName: 'Helias Gameobject',
+          isGameobject: true,
+          points: [toPoint('Helias Gameobject', 'map/pin-yellow.png')],
+        },
+      ]);
     });
   });
 });

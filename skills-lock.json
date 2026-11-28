@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "angular-developer": {
+      "source": "angular/skills",
+      "sourceType": "github",
+      "skillPath": "angular-developer/SKILL.md",
+      "computedHash": "048df1fb3b30e170e84593b6dfffdebf5208eb58f6feb3c2100faa926d5c8b41"
+    },
+    "ngx-page-object-model": {
+      "source": "FrancescoBorzi/ngx-page-object-model",
+      "sourceType": "github",
+      "skillPath": "skills/ngx-page-object-model/SKILL.md",
+      "computedHash": "64d835f2080da43b7112fd09805b5e3ed4fb3a614a7ebdab75160749a6a89158"
+    }
+  }
+}

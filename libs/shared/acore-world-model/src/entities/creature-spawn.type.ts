@@ -1,14 +1,12 @@
 import { TableRow } from '@keira/shared/constants';
 
 export const CREATURE_SPAWN_TABLE = 'creature';
-export const CREATURE_SPAWN_ID = 'id1';
+export const CREATURE_SPAWN_ID = 'id';
 export const CREATURE_SPAWN_ID_2 = 'guid';
 
 export class CreatureSpawn extends TableRow {
   guid: number = 0;
-  id1: number = 0;
-  id2: number = 0;
-  id3: number = 0;
+  id: number = 0;
   map: number = 0;
   zoneId: number = 0;
   areaId: number = 0;
@@ -29,5 +27,6 @@ export class CreatureSpawn extends TableRow {
   unit_flags: number = 0;
   dynamicflags: number = 0;
   ScriptName: string = '';
+  Comment: string = '';
   VerifiedBuild: number = 0;
 }

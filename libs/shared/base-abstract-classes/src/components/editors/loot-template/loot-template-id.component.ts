@@ -1,5 +1,5 @@
-/* istanbul ignore file */ // TODO: fix coverage
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+/* v8 ignore file -- TODO: fix coverage */
+import { Directive, OnInit } from '@angular/core';
 import { QueryError } from 'mysql2';
 
 import { LootTemplate } from '@keira/shared/acore-world-model';
@@ -8,12 +8,9 @@ import { LootEditorIdService } from '../../../service/editors/loot-editor-id.ser
 import { LootTemplateComponent } from './loot-template.component';
 
 // Extended only by the loot tables that require a template loot id
-@Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '',
-})
+@Directive()
 export abstract class LootTemplateIdComponent<T extends LootTemplate> extends LootTemplateComponent<T> implements OnInit {
-  public abstract override editorService: LootEditorIdService<T>;
+  protected abstract override editorService: LootEditorIdService<T>;
   protected abstract override handlerService: HandlerService<T>;
 
   protected _lootId!: number;
