@@ -89,8 +89,7 @@ describe('SelectConditions integration tests', () => {
 
     page.clickElement(page.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
   });
 
   describe('deep link via query params', () => {
@@ -296,8 +295,7 @@ describe('SelectConditions integration tests', () => {
 
       page.clickElement(page.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -373,8 +371,7 @@ describe('SelectConditions integration tests', () => {
 
     page.clickElement(page.getDatatableCellExternal(1, 1));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(
       false,
       expect.objectContaining({
         SourceTypeOrReferenceId: results[1].SourceTypeOrReferenceId,
@@ -389,8 +386,7 @@ describe('SelectConditions integration tests', () => {
         ConditionValue3: results[1].ConditionValue3,
       }),
     );
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['conditions/conditions']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['conditions/conditions']);
   });
 
   it('creating new should correctly work', () => {
@@ -402,7 +398,6 @@ describe('SelectConditions integration tests', () => {
 
     page.clickElement(page.createBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['conditions/conditions']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['conditions/conditions']);
   });
 });

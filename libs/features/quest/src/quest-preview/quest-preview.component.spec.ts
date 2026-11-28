@@ -51,6 +51,9 @@ class QuestPreviewComponentPage extends PageObject<QuestPreviewComponent> {
   get xpPlayerLevelValue(): HTMLSpanElement {
     return this.query<HTMLSpanElement>('#xp-player-level-value');
   }
+  get xpMaxLevelHint(): HTMLElement | null {
+    return this.query<HTMLElement>('#xp-max-level-hint', false);
+  }
   get xpPlayerLevel(): HTMLDivElement | null {
     return this.query<HTMLDivElement>('#xp-player-level', false);
   }
@@ -334,6 +337,15 @@ describe('QuestPreviewComponent', () => {
       return { ...helpers, questTemplate, questTemplateSpy };
     }
 
+    it('should label the slider with the translated player level', async () => {
+      const { page } = setupRewardXP({});
+
+      await page.whenStable();
+
+      expect(page.query<HTMLLabelElement>('label[for="xp-player-level-input"]').innerText).toContain('QUEST.PREVIEW.PLAYER_LEVEL');
+      page.removeNativeElement();
+    });
+
     it('should show the XP at the quest level when the slider was not moved', async () => {
       const { page } = setupRewardXP({});
 
@@ -353,6 +365,29 @@ describe('QuestPreviewComponent', () => {
 
       await vi.waitFor(() => expect(page.rewardXP.innerText).toContain('1100 experience'));
       expect(page.xpPlayerLevelValue.innerText).toBe('21 / 80');
+      page.removeNativeElement();
+    });
+
+    it('should start a max-level quest one level below the max, where it still gives XP', async () => {
+      const { page } = setupRewardXP({ QuestLevel: 80, MinLevel: 80 });
+
+      await page.whenStable();
+
+      expect(page.xpPlayerLevelValue.innerText).toBe('79 / 80');
+      expect(page.rewardXP.innerText).toContain('1350 experience');
+      expect(page.xpMaxLevelHint).toBeNull();
+      page.removeNativeElement();
+    });
+
+    it('should show no XP and explain why at the max player level', async () => {
+      const { page } = setupRewardXP({ QuestLevel: 80, MinLevel: 80 });
+      await page.whenStable();
+
+      page.setInputValue(page.xpPlayerLevelSlider, 80);
+
+      await vi.waitFor(() => expect(page.query('#rewardXP', false)).toBeNull());
+      expect(page.xpPlayerLevelValue.innerText).toBe('80 / 80');
+      expect(page.xpMaxLevelHint?.innerText).toBe('QUEST.PREVIEW.NO_XP_AT_MAX_LEVEL');
       page.removeNativeElement();
     });
 

@@ -430,6 +430,10 @@
       "BAND_ANY": "Una de estas ({{group}})",
       "BAND_ALL": "Todas estas ({{group}})",
       "CONDITIONS_TOOLTIP": "{{count}} condición(es) de disponibilidad — clic para abrirlas en el editor de Condiciones"
+    },
+    "PREVIEW": {
+      "PLAYER_LEVEL": "Nivel del jugador",
+      "NO_XP_AT_MAX_LEVEL": "Sin experiencia en el nivel máximo, la misión da dinero en su lugar"
     }
   },
   "GAMEOBJECT": {

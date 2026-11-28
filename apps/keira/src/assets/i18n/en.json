@@ -430,6 +430,10 @@
       "BAND_ANY": "One of these ({{group}})",
       "BAND_ALL": "All of these ({{group}})",
       "CONDITIONS_TOOLTIP": "{{count}} availability condition(s) — click to open them in the Conditions editor"
+    },
+    "PREVIEW": {
+      "PLAYER_LEVEL": "Player level",
+      "NO_XP_AT_MAX_LEVEL": "No experience at the max level, the quest gives money instead"
     }
   },
   "GAMEOBJECT": {

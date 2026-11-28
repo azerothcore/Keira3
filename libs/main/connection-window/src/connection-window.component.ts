@@ -50,7 +50,7 @@ export class ConnectionWindowComponent extends SubscriptionHandler implements On
   error: QueryError | undefined;
   savePassword = true;
   rememberMe = true;
-  readonly advancedOptionsOpen = signal(false);
+  protected readonly advancedOptionsOpen = signal(false);
 
   get isRecentDropdownDisabled(): boolean {
     return !this.configs || this.configs.length === 0;
@@ -92,11 +92,13 @@ export class ConnectionWindowComponent extends SubscriptionHandler implements On
   }
 
   loadConfig(config: Partial<KeiraConnectionOptions>): void {
-    this.form.patchValue(config);
+    // patchValue skips missing keys, and configs saved before the timeout setting existed have none,
+    // so without the fallback they would inherit the timeout of the previously loaded config
+    this.form.patchValue({ ...config, connectTimeout: config.connectTimeout ?? DEFAULT_CONNECT_TIMEOUT_MS });
     this.openAdvancedOptionsIfUsed(config);
   }
 
-  onAdvancedOptionsToggle(event: Event): void {
+  protected onAdvancedOptionsToggle(event: Event): void {
     this.advancedOptionsOpen.set((event.target as HTMLDetailsElement).open);
   }
 
@@ -118,7 +120,7 @@ export class ConnectionWindowComponent extends SubscriptionHandler implements On
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (file) {
-      const keyContent = this.electronService.fs.readFileSync((file as any).path, 'utf8');
+      const keyContent = this.electronService.fs.readFileSync(this.electronService.webUtils.getPathForFile(file), 'utf8');
       this.form.get('sshPrivateKey')?.setValue(keyContent);
     }
   }

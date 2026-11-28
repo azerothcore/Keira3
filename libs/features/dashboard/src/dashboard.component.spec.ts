@@ -8,6 +8,7 @@ import { ConfigService } from '@keira/shared/common-services';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { of, Subject, throwError } from 'rxjs';
 import { anyString, instance, mock, reset, when } from 'ts-mockito';
+import { ClipboardService } from 'ngx-clipboard';
 import { DashboardComponent } from './dashboard.component';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import packageInfo from '../../../../package.json';
@@ -179,8 +180,7 @@ describe('DashboardComponent', () => {
 
     page.detectChanges();
 
-    expect(errorSpy).toHaveBeenCalledTimes(1);
-    expect(errorSpy).toHaveBeenCalledWith(error);
+    expect(errorSpy).toHaveBeenCalledExactlyOnceWith(error);
     expect(page.dbWarning()).toBeDefined();
   });
 
@@ -201,14 +201,20 @@ describe('DashboardComponent', () => {
     expect(page.keiraDetails.textContent).toContain(window.navigator.userAgent);
   });
 
-  it('exposes a copy-to-clipboard button bound to the commit URL', () => {
+  it('clicking the copy button should copy the commit URL', () => {
     const { page } = setup();
+    const clipboardService = TestBed.inject(ClipboardService);
+    // jsdom has no document.queryCommandSupported, so the directive would bail out before copying
+    vi.spyOn(clipboardService, 'isSupported', 'get').mockReturnValue(true);
+    const copySpy = vi.spyOn(clipboardService, 'copyFromContent').mockReturnValue(true);
     page.detectChanges();
 
-    // The clipboard write-back binding (`[cbContent]`) is exercised by the e2e suite;
-    // here we assert the button is rendered alongside the commit-hash anchor.
-    expect(page.copyCommitHashBtn).toBeTruthy();
-    expect(page.commitHashUrl).toBeTruthy();
+    page.clickElement(page.copyCommitHashBtn);
+
+    expect(copySpy).toHaveBeenCalledExactlyOnceWith(
+      `https://github.com/azerothcore/azerothcore-wotlk/commit/${versionRow.core_revision}`,
+      undefined,
+    );
   });
 
   it('toggling the debug-mode checkbox updates ConfigService.debugMode', () => {

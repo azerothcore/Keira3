@@ -10,37 +10,37 @@ import { ModalDirective } from 'ngx-bootstrap/modal';
 import { of } from 'rxjs';
 import { SaiSearchEntityComponent } from './sai-search-entity.component';
 
-class SaiSearchEntityComponentPage extends EditorPageObject<SaiSearchEntityComponent> {
-  get entryOrGuidInput(): HTMLInputElement {
-    return this.query<HTMLInputElement>('input#entryorguid', false);
-  }
-  get entryOrGuidLabel(): HTMLLabelElement {
-    return this.query<HTMLLabelElement>('label[for="entryorguid"]', false);
-  }
-  get editBtn(): HTMLButtonElement {
-    return this.query<HTMLButtonElement>('#edit-btn', false);
-  }
-  get creatureSelector(): HTMLElement {
-    return this.query<HTMLElement>('keira-creature-selector-btn', false);
-  }
-  get gameobjectSelector(): HTMLElement {
-    return this.query<HTMLElement>('keira-gameobject-selector-btn', false);
-  }
-  get sourceTypeCreature(): HTMLSelectElement {
-    return this.query<HTMLSelectElement>('.radio-container label#SAI_TYPE_CREATURE');
-  }
-  get sourceTypeGameobject(): HTMLSelectElement {
-    return this.query<HTMLSelectElement>('.radio-container label#SAI_TYPE_GAMEOBJECT');
-  }
-  get sourceTypeAreatrigger(): HTMLSelectElement {
-    return this.query<HTMLSelectElement>('.radio-container label#SAI_TYPE_AREATRIGGER');
-  }
-  get sourceTypeTimedActionlist(): HTMLSelectElement {
-    return this.query<HTMLSelectElement>('.radio-container label#SAI_TYPE_TIMED_ACTIONLIST');
-  }
-}
-
 describe('SaiSearchEntityComponent', () => {
+  class SaiSearchEntityComponentPage extends EditorPageObject<SaiSearchEntityComponent> {
+    get entryOrGuidInput(): HTMLInputElement {
+      return this.query<HTMLInputElement>('input#entryorguid', false);
+    }
+    get entryOrGuidLabel(): HTMLLabelElement {
+      return this.query<HTMLLabelElement>('label[for="entryorguid"]', false);
+    }
+    get editBtn(): HTMLButtonElement {
+      return this.query<HTMLButtonElement>('#edit-btn', false);
+    }
+    get creatureSelector(): HTMLElement {
+      return this.query<HTMLElement>('keira-creature-selector-btn', false);
+    }
+    get gameobjectSelector(): HTMLElement {
+      return this.query<HTMLElement>('keira-gameobject-selector-btn', false);
+    }
+    get sourceTypeCreature(): HTMLSelectElement {
+      return this.query<HTMLSelectElement>('.radio-container label#SAI_TYPE_CREATURE');
+    }
+    get sourceTypeGameobject(): HTMLSelectElement {
+      return this.query<HTMLSelectElement>('.radio-container label#SAI_TYPE_GAMEOBJECT');
+    }
+    get sourceTypeAreatrigger(): HTMLSelectElement {
+      return this.query<HTMLSelectElement>('.radio-container label#SAI_TYPE_AREATRIGGER');
+    }
+    get sourceTypeTimedActionlist(): HTMLSelectElement {
+      return this.query<HTMLSelectElement>('.radio-container label#SAI_TYPE_TIMED_ACTIONLIST');
+    }
+  }
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ModalDirective, SaiSearchEntityComponent, TranslateTestingModule],
@@ -167,7 +167,6 @@ describe('SaiSearchEntityComponent', () => {
     page.setInputValue(page.entryOrGuidInput, entry);
     page.clickElement(page.editBtn);
 
-    expect(selectFromEntitySpy).toHaveBeenCalledTimes(1);
-    expect(selectFromEntitySpy).toHaveBeenCalledWith(0, entry);
+    expect(selectFromEntitySpy).toHaveBeenCalledExactlyOnceWith(0, entry);
   });
 });

@@ -5,32 +5,32 @@ import { GossipMenuOption } from '@keira/shared/acore-world-model';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { GossipMenuOptionPreviewComponent } from './gossip-menu-option-preview.component';
 
-@Component({
-  template: `<keira-gossip-menu-option-preview [options]="options()" [show]="show()" />`,
-  imports: [GossipMenuOptionPreviewComponent],
-})
-class TestHostComponent {
-  readonly child = viewChild.required(GossipMenuOptionPreviewComponent);
-  readonly options = signal<GossipMenuOption[]>([]);
-  readonly show = signal(true);
-}
-
-class GossipMenuOptionPreviewPage extends PageObject<TestHostComponent> {
-  get container(): HTMLElement {
-    return this.query<HTMLElement>('.preview-container');
-  }
-  get gossipPreview(): HTMLElement {
-    return this.query<HTMLElement>('.gossip-preview');
-  }
-  get paragraphs(): NodeListOf<HTMLParagraphElement> {
-    return this.gossipPreview.querySelectorAll('p');
-  }
-  imagesInParagraph(index: number): NodeListOf<HTMLImageElement> {
-    return this.paragraphs[index].querySelectorAll('img');
-  }
-}
-
 describe('GossipMenuOptionPreviewComponent', () => {
+  @Component({
+    template: `<keira-gossip-menu-option-preview [options]="options()" [show]="show()" />`,
+    imports: [GossipMenuOptionPreviewComponent],
+  })
+  class TestHostComponent {
+    readonly child = viewChild.required(GossipMenuOptionPreviewComponent);
+    readonly options = signal<GossipMenuOption[]>([]);
+    readonly show = signal(true);
+  }
+
+  class GossipMenuOptionPreviewPage extends PageObject<TestHostComponent> {
+    get container(): HTMLElement {
+      return this.query<HTMLElement>('.preview-container');
+    }
+    get gossipPreview(): HTMLElement {
+      return this.query<HTMLElement>('.gossip-preview');
+    }
+    get paragraphs(): NodeListOf<HTMLParagraphElement> {
+      return this.gossipPreview.querySelectorAll('p');
+    }
+    imagesInParagraph(index: number): NodeListOf<HTMLImageElement> {
+      return this.paragraphs[index].querySelectorAll('img');
+    }
+  }
+
   const makeOption = (overrides: Partial<GossipMenuOption> = {}): GossipMenuOption => {
     const opt = new GossipMenuOption();
     Object.assign(opt, overrides);

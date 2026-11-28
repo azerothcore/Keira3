@@ -39,7 +39,6 @@ describe('ReferenceViewerService', () => {
     const result = await firstValueFrom(service.getReferenceById(referenceId));
 
     expect(result).toEqual(mockReferenceLoot);
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM reference_loot_template WHERE Entry = ${referenceId}`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM reference_loot_template WHERE Entry = ${referenceId}`);
   });
 });

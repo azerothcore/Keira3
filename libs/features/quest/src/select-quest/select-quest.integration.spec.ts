@@ -57,14 +57,12 @@ describe('SelectQuest integration tests', () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`quest_template\` WHERE (ID = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`quest_template\` WHERE (ID = ${value})`);
     page.expectNewEntityFree();
 
     page.clickElement(page.selectNewBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['quest/quest-template']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['quest/quest-template']);
     page.expectTopBarCreatingNew(value);
   });
 
@@ -76,8 +74,7 @@ describe('SelectQuest integration tests', () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`quest_template\` WHERE (ID = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`quest_template\` WHERE (ID = ${value})`);
     page.expectEntityAlreadyInUse();
   });
 
@@ -119,8 +116,7 @@ describe('SelectQuest integration tests', () => {
 
       page.clickElement(page.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -146,13 +142,12 @@ describe('SelectQuest integration tests', () => {
 
     page.clickElement(page.getDatatableCellExternal(1, 1));
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['quest/quest-template']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['quest/quest-template']);
     page.expectTopBarEditing(results[1].ID as number, results[1].LogTitle as string);
   });
 
-  it('clicking a result row delegates to QuestHandlerService.select with (false, ID, name)', () => {
-    const { page, querySpy } = setup();
+  it('clicking a result row should select the entry with its name and open the editor', () => {
+    const { page, querySpy, navigateSpy } = setup();
     const handlerService = TestBed.inject(QuestHandlerService);
     const selectSpy = vi.spyOn(handlerService, 'select');
     const results: Partial<QuestTemplate>[] = [
@@ -164,7 +159,9 @@ describe('SelectQuest integration tests', () => {
     page.clickElement(page.searchBtn);
     page.clickElement(page.getDatatableCellExternal(0, 1));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(false, '42', 'Mock Quest');
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, '42', 'Mock Quest');
+    expect(handlerService.selected).toBe('42');
+    expect(handlerService.selectedName).toBe('Mock Quest');
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['quest/quest-template']);
   });
 });

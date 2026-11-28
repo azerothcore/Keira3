@@ -36,16 +36,15 @@ class UnusedGuidSearchPage extends PageObject<UnusedGuidSearchComponent> {
     return Array.from(select.querySelectorAll('option'));
   }
 
-  selectDbOptionByIndex(index: number): void {
+  async selectDbOptionByIndex(index: number): Promise<void> {
     const select = this.query<HTMLSelectElement>('select[formControlName="selectedDb"]');
-    select.selectedIndex = index;
-    select.dispatchEvent(new Event('change'));
-    this.fixture.detectChanges();
+    this.setInputValue(select, this.dbOptionElements[index].value);
+    await this.whenStable();
   }
 
-  patchFormValues(values: { startIndex?: number; amount?: number; consecutive?: boolean }): void {
+  async patchFormValues(values: { startIndex?: number; amount?: number; consecutive?: boolean }): Promise<void> {
     this.form.patchValue(values);
-    this.fixture.detectChanges();
+    await this.whenStable();
   }
 
   clickSearch(): void {
@@ -92,55 +91,55 @@ describe('UnusedGuidSearchComponent', () => {
   }
 
   describe('form validation', () => {
-    it('should not allow a negative startIndex and produce an error without calling the query service', () => {
+    it('should not allow a negative startIndex and produce an error without calling the query service', async () => {
       const { page, queryService } = setup();
       const querySpy = vi.spyOn(queryService, 'query');
 
-      page.patchFormValues({ startIndex: -1, amount: 10, consecutive: true });
+      await page.patchFormValues({ startIndex: -1, amount: 10, consecutive: true });
       page.clickSearch();
 
       expect(page.errorsText).toContain('Please enter valid numbers');
       expect(querySpy).not.toHaveBeenCalled();
     });
 
-    it('should set error and not call the service when startIndex is 0', () => {
+    it('should set error and not call the service when startIndex is 0', async () => {
       const { page, queryService } = setup();
       const querySpy = vi.spyOn(queryService, 'query');
 
-      page.patchFormValues({ startIndex: 0, amount: 10, consecutive: false });
+      await page.patchFormValues({ startIndex: 0, amount: 10, consecutive: false });
       page.clickSearch();
 
       expect(page.errorsText).toContain('Please enter valid numbers');
       expect(querySpy).not.toHaveBeenCalled();
     });
 
-    it('should set error and not call the service when amount is 0', () => {
+    it('should set error and not call the service when amount is 0', async () => {
       const { page, queryService } = setup();
       const querySpy = vi.spyOn(queryService, 'query');
 
-      page.patchFormValues({ startIndex: 1, amount: 0, consecutive: false });
+      await page.patchFormValues({ startIndex: 1, amount: 0, consecutive: false });
       page.clickSearch();
 
       expect(page.errorsText).toContain('Please enter valid numbers');
       expect(querySpy).not.toHaveBeenCalled();
     });
 
-    it('should set error and not call the service when startIndex exceeds MAX_INT_UNSIGNED_VALUE', () => {
+    it('should set error and not call the service when startIndex exceeds MAX_INT_UNSIGNED_VALUE', async () => {
       const { page, queryService } = setup();
       const querySpy = vi.spyOn(queryService, 'query');
 
-      page.patchFormValues({ startIndex: MAX_INT_UNSIGNED_VALUE + 1, amount: 10, consecutive: false });
+      await page.patchFormValues({ startIndex: MAX_INT_UNSIGNED_VALUE + 1, amount: 10, consecutive: false });
       page.clickSearch();
 
       expect(page.errorsText).toContain('Please enter valid numbers');
       expect(querySpy).not.toHaveBeenCalled();
     });
 
-    it('should set error and not call the service when amount exceeds MAX_INT_UNSIGNED_VALUE', () => {
+    it('should set error and not call the service when amount exceeds MAX_INT_UNSIGNED_VALUE', async () => {
       const { page, queryService } = setup();
       const querySpy = vi.spyOn(queryService, 'query');
 
-      page.patchFormValues({ startIndex: 1, amount: MAX_INT_UNSIGNED_VALUE + 1, consecutive: false });
+      await page.patchFormValues({ startIndex: 1, amount: MAX_INT_UNSIGNED_VALUE + 1, consecutive: false });
       page.clickSearch();
 
       expect(page.errorsText).toContain('Please enter valid numbers');
@@ -149,25 +148,25 @@ describe('UnusedGuidSearchComponent', () => {
   });
 
   describe('search wiring', () => {
-    it('should produce no errors for each dbOption', () => {
+    it('should produce no errors for each dbOption', async () => {
       const { page } = setup([]);
 
       const optionCount = page.dbOptionElements.length;
       expect(optionCount).toBeGreaterThan(0);
 
       for (let i = 0; i < optionCount; i++) {
-        page.selectDbOptionByIndex(i);
-        page.patchFormValues({ startIndex: 1, amount: 1, consecutive: true });
+        await page.selectDbOptionByIndex(i);
+        await page.patchFormValues({ startIndex: 1, amount: 1, consecutive: true });
         page.clickSearch();
         expect(page.errorsElement(false)).toBeNull();
       }
     });
 
-    it('should handle query errors and set the error message', () => {
+    it('should handle query errors and set the error message', async () => {
       const { queryService, page } = setup();
       vi.spyOn(queryService, 'query').mockReturnValue(throwError(() => new Error('db failure')));
 
-      page.patchFormValues({ startIndex: 1, amount: 1, consecutive: false });
+      await page.patchFormValues({ startIndex: 1, amount: 1, consecutive: false });
       page.clickSearch();
 
       expect(page.errorsText).toBe('db failure');
@@ -176,38 +175,38 @@ describe('UnusedGuidSearchComponent', () => {
   });
 
   describe('algorithm wiring through the DOM', () => {
-    it('should find consecutive unused guids from db data and render them in the textarea', () => {
+    it('should find consecutive unused guids from db data and render them in the textarea', async () => {
       const { page } = setup([{ guid: 1 }, { guid: 2 }, { guid: 4 }, { guid: 8 }, { guid: 9 }, { guid: 10 }]);
 
-      page.patchFormValues({ startIndex: 1, amount: 3, consecutive: true });
+      await page.patchFormValues({ startIndex: 1, amount: 3, consecutive: true });
       page.clickSearch();
 
       expect(page.resultsValues).toEqual(['5', '6', '7']);
     });
 
-    it('should find non-consecutive unused guids from db data and render them in the textarea', () => {
+    it('should find non-consecutive unused guids from db data and render them in the textarea', async () => {
       const { page } = setup([{ guid: 1 }, { guid: 2 }, { guid: 4 }, { guid: 8 }, { guid: 9 }, { guid: 10 }]);
 
-      page.patchFormValues({ startIndex: 1, amount: 3, consecutive: false });
+      await page.patchFormValues({ startIndex: 1, amount: 3, consecutive: false });
       page.clickSearch();
 
       expect(page.resultsValues).toEqual(['3', '5', '6']);
     });
 
-    it('should set "Only found 0 unused GUIDs." when starting at MAX boundary with consecutive', () => {
+    it('should set "Only found 0 unused GUIDs." when starting at MAX boundary with consecutive', async () => {
       const { page } = setup([{ guid: 1 }]);
 
-      page.patchFormValues({ startIndex: MAX_INT_UNSIGNED_VALUE, amount: 100, consecutive: true });
+      await page.patchFormValues({ startIndex: MAX_INT_UNSIGNED_VALUE, amount: 100, consecutive: true });
       page.clickSearch();
 
       expect(page.resultsTextareaElement(false)).toBeNull();
       expect(page.errorsText).toBe('Only found 0 unused GUIDs.');
     });
 
-    it('should set "Only found 1 unused GUIDs." when starting at MAX boundary with non-consecutive', () => {
+    it('should set "Only found 1 unused GUIDs." when starting at MAX boundary with non-consecutive', async () => {
       const { page } = setup([{ guid: 1 }]);
 
-      page.patchFormValues({ startIndex: MAX_INT_UNSIGNED_VALUE, amount: 100, consecutive: false });
+      await page.patchFormValues({ startIndex: MAX_INT_UNSIGNED_VALUE, amount: 100, consecutive: false });
       page.clickSearch();
 
       expect(page.resultsValues).toEqual([String(MAX_INT_UNSIGNED_VALUE)]);
@@ -216,12 +215,12 @@ describe('UnusedGuidSearchComponent', () => {
   });
 
   describe('conditional render', () => {
-    it('should show the loading alert while the query is in flight and hide it after completion', () => {
+    it('should show the loading alert while the query is in flight and hide it after completion', async () => {
       const { page, queryService } = setup();
       const pending = new Subject<{ guid: number }[]>();
       vi.spyOn(queryService, 'query').mockReturnValue(pending);
 
-      page.patchFormValues({ startIndex: 1, amount: 1, consecutive: false });
+      await page.patchFormValues({ startIndex: 1, amount: 1, consecutive: false });
       page.clickSearch();
 
       expect(page.loadingElement().nativeElement).toBeTruthy();
@@ -233,21 +232,21 @@ describe('UnusedGuidSearchComponent', () => {
       expect(page.loadingElement(false)).toBeNull();
     });
 
-    it('should hide the loading alert immediately after a synchronous resolution', () => {
+    it('should hide the loading alert immediately after a synchronous resolution', async () => {
       const { page } = setup([]);
 
-      page.patchFormValues({ startIndex: 1, amount: 1, consecutive: false });
+      await page.patchFormValues({ startIndex: 1, amount: 1, consecutive: false });
       page.clickSearch();
 
       expect(page.loadingElement(false)).toBeNull();
     });
 
-    it('should not render the results textarea until a successful search emits at least one guid', () => {
+    it('should not render the results textarea until a successful search emits at least one guid', async () => {
       const { page } = setup([{ guid: 99 }]);
 
       expect(page.resultsTextareaElement(false)).toBeNull();
 
-      page.patchFormValues({ startIndex: 1, amount: 1, consecutive: false });
+      await page.patchFormValues({ startIndex: 1, amount: 1, consecutive: false });
       page.clickSearch();
 
       expect(page.resultsTextareaElement().nativeElement).toBeTruthy();
