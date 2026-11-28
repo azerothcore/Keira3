@@ -1,10 +1,14 @@
+<p class="text-muted small mb-2">{{ 'SMARTAI.EDITOR.TIMED_ACTIONLISTS_OPEN_HINT' | translate }}</p>
 <ngx-datatable
-  class="bootstrap table table-striped text-center"
-  [rows]="timedActionlists$ | async"
+  id="timed-actionlists-table"
+  class="bootstrap table table-striped text-center datatable-select"
+  [rows]="timedActionlists() ?? []"
   [headerHeight]="DTCFG.headerHeight"
   [footerHeight]="DTCFG.footerHeight"
   [columnMode]="DTCFG.columnMode"
   [rowHeight]="DTCFG.rowHeight"
+  [selectionType]="DTCFG.selectionType"
+  (select)="onSelect($event)"
 >
   <ngx-datatable-column [minWidth]="100" [maxWidth]="100" name="entryorguid" prop="entryorguid" />
   <ngx-datatable-column [minWidth]="50" [maxWidth]="60" name="id" prop="id" />
@@ -16,3 +20,9 @@
   <ngx-datatable-column [minWidth]="50" [maxWidth]="70" name="chance" prop="event_chance" />
   <ngx-datatable-column name="comment" prop="comment" />
 </ngx-datatable>
+@let nextId = nextFreeId();
+@if (nextId !== undefined) {
+  <button id="create-timed-actionlist-btn" type="button" class="btn btn-primary btn-sm mt-2" (click)="createTimedActionlist(nextId)">
+    <i class="fas fa-plus"></i> {{ 'SMARTAI.EDITOR.CREATE_TIMED_ACTIONLIST' | translate: { id: nextId } }}
+  </button>
+}

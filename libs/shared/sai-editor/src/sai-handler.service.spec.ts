@@ -7,7 +7,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { SAI_TYPES } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
-import { of } from 'rxjs';
+import { lastValueFrom, of } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
 import { SaiHandlerService } from './sai-handler.service';
 
@@ -22,6 +22,21 @@ describe('SaiHandlerService', () => {
       ],
     }),
   );
+
+  for (const { rows, exists } of [
+    { rows: [], exists: false },
+    { rows: [{ id: 0 }], exists: true },
+  ]) {
+    it(`hasScript() should report ${exists} when the script has ${rows.length} rows`, async () => {
+      const service = TestBed.inject(SaiHandlerService);
+      const querySpy = vi.spyOn(TestBed.inject(MysqlQueryService), 'query').mockReturnValue(of(rows));
+
+      const result = await lastValueFrom(service.hasScript(SAI_TYPES.SAI_TYPE_CREATURE, 1234));
+
+      expect(result).toBe(exists);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith('SELECT * FROM smart_scripts WHERE source_type = 0 AND entryorguid = 1234');
+    });
+  }
 
   for (const { testId, sourceType, entryOrGuid, isNew } of [
     { testId: 1, sourceType: 1, entryOrGuid: 111, isNew: true },

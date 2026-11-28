@@ -3,6 +3,7 @@ import {
   BROADCAST_TEXT_TABLE,
   CONDITION_SOURCE_TYPES,
   QUEST_PREREQUISITE_CONDITION_TYPES,
+  SAI_TIMED_ACTIONLISTS_PER_CREATURE,
   SmartScripts,
 } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
@@ -361,9 +362,10 @@ export class MysqlQueryService extends BaseQueryService {
   }
 
   getTimedActionlists(creatureId: string | number): Observable<SmartScripts[]> {
-    const startId = +creatureId * 100;
+    const startId = +creatureId * SAI_TIMED_ACTIONLISTS_PER_CREATURE;
+    const endId = startId + SAI_TIMED_ACTIONLISTS_PER_CREATURE;
     return this.query<SmartScripts>(
-      `SELECT * FROM smart_scripts WHERE source_type = 9 AND entryorguid >= ${startId} AND entryorguid < ${startId + 100}`,
+      `SELECT * FROM smart_scripts WHERE source_type = 9 AND entryorguid >= ${startId} AND entryorguid < ${endId}`,
     );
   }
 

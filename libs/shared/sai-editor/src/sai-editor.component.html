@@ -609,7 +609,15 @@
           Creature's Timed Actionlists
           <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'SMARTAI.EDITOR.TIMED_ACTIONLISTS' | translate"></i>
         </p>
-        <keira-timed-actionlist [creatureId]="entryOrGuid" />
+        <keira-timed-actionlist [creatureId]="entryOrGuid" (timedActionlistOpened)="openTimedActionlist($event)" />
+      </div>
+    }
+
+    @if (isTimedActionlists && ownerCreatureEntry > 0) {
+      <div class="content-block">
+        <button id="open-owner-creature-sai-btn" type="button" class="btn btn-secondary btn-sm" (click)="openOwnerCreatureScript()">
+          <i class="fas fa-arrow-left"></i> {{ 'SMARTAI.EDITOR.OPEN_CREATURE_SAI' | translate: { entry: ownerCreatureEntry } }}
+        </button>
       </div>
     }
   }
