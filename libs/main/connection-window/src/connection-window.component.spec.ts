@@ -28,6 +28,12 @@ class ConnectionWindowComponentPage extends PageObject<ConnectionWindowComponent
   get databaseInput(): HTMLInputElement {
     return this.query<HTMLInputElement>('#database');
   }
+  get advancedOptions(): HTMLDetailsElement {
+    return this.query<HTMLDetailsElement>('#advanced-options');
+  }
+  get advancedOptionsSummary(): HTMLElement {
+    return this.query<HTMLElement>('#advanced-options summary');
+  }
   get connectTimeoutInput(): HTMLInputElement {
     return this.query<HTMLInputElement>('#connect-timeout');
   }
@@ -266,6 +272,73 @@ describe('ConnectionWindowComponent', () => {
 
     expect(page.errorElement.innerHTML).toContain('error-box');
     expect(page.errorElement.innerHTML).toContain('ETIMEDOUT');
+  });
+
+  describe('the advanced options', () => {
+    // the browser fires the details toggle event asynchronously
+    const toggleAdvancedOptions = async (page: ConnectionWindowComponentPage) => {
+      const toggled = new Promise((resolve) => page.advancedOptions.addEventListener('toggle', resolve, { once: true }));
+      page.clickElement(page.advancedOptionsSummary);
+      await toggled;
+      await page.whenStable();
+    };
+
+    it('should be collapsed by default and hold the timeout, SSL and SSH options', () => {
+      const { page } = setup();
+
+      expect(page.advancedOptions.open).toBe(false);
+      expect(page.advancedOptions.contains(page.connectTimeoutInput)).toBe(true);
+      expect(page.advancedOptions.contains(page.sslEnabledInput)).toBe(true);
+      expect(page.advancedOptions.contains(page.query('#ssh-enabled'))).toBe(true);
+    });
+
+    it('should open and close when clicking the summary', async () => {
+      const { page, component } = setup();
+
+      await toggleAdvancedOptions(page);
+
+      expect(page.advancedOptions.open).toBe(true);
+      expect(component.advancedOptionsOpen()).toBe(true);
+
+      await toggleAdvancedOptions(page);
+
+      expect(page.advancedOptions.open).toBe(false);
+      expect(component.advancedOptionsOpen()).toBe(false);
+    });
+
+    it('should stay collapsed when the last saved config uses only default advanced options', async () => {
+      const { page, loginConfigService } = setup(false);
+      loginConfigService.getConfigs.mockReturnValue([{ ...mockConfigsWithPass[1], connectTimeout: 10000 }]);
+
+      page.detectChanges();
+      await page.whenStable();
+
+      expect(page.advancedOptions.open).toBe(false);
+    });
+
+    it.each([
+      ['SSL', { sslEnabled: true }],
+      ['SSH', { sshEnabled: true }],
+      ['a custom timeout', { connectTimeout: 25000 }],
+    ])('should be open when the last saved config uses %s', async (_name, advancedOptions) => {
+      const { page, loginConfigService } = setup(false);
+      loginConfigService.getConfigs.mockReturnValue([{ ...mockConfigsWithPass[1], ...advancedOptions }]);
+
+      page.detectChanges();
+      await page.whenStable();
+
+      expect(page.advancedOptions.open).toBe(true);
+    });
+
+    it('should open when loading a recent config that uses SSL', async () => {
+      const { page, component } = setup();
+
+      component.loadConfig({ ...mockConfigsWithPass[0], sslEnabled: true });
+      await page.whenStable();
+
+      expect(page.advancedOptions.open).toBe(true);
+      expect(page.sslEnabledInput.checked).toBe(true);
+    });
   });
 
   describe('the connection timeout', () => {
