@@ -31,7 +31,7 @@ import { QuestOfferRewardLocaleService } from './quest-offer-reward-locale.servi
 })
 export class QuestOfferRewardLocaleComponent extends MultiRowEditorComponent<QuestOfferRewardLocale> {
   protected override readonly editorService = inject(QuestOfferRewardLocaleService);
-  readonly handlerService = inject(QuestHandlerService);
-  readonly questPreviewService = inject(QuestPreviewService);
+  protected readonly handlerService = inject(QuestHandlerService);
+  protected readonly questPreviewService = inject(QuestPreviewService);
   protected readonly QUEST_LOCALE = QUEST_LOCALE;
 }

@@ -16,12 +16,12 @@
       <div class="row">
         <div class="form-group col-12 col-sm-6 col-md-4 col-lg-2 col-xl-2">
           <label class="control-label" for="Item">
-            @if (editorService.form.controls.Reference.value === 0) {
+            @if (!isSelectedRowReference) {
               <keira-icon [itemId]="editorService.form.controls.Item.value" />
             }
             Item
           </label>
-          @if (editorService.form.controls.Reference.value === 0) {
+          @if (!isSelectedRowReference) {
             <keira-item-selector-btn
               [control]="editorService.form.controls.Item"
               [disabled]="editorService.form.controls.Item.disabled"
@@ -65,7 +65,7 @@
           <i class="fas fa-info-circle ms-1" [placement]="'auto'" [tooltip]="'LOOT_EDITOR.MIN_COUNT' | translate"></i>
           <input
             [formControlName]="'MinCount'"
-            [readonly]="editorService.form.controls.Reference.value !== 0"
+            [readonly]="isSelectedRowReference"
             id="MinCount"
             type="number"
             class="form-control form-control-sm"

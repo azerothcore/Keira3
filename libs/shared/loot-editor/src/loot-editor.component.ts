@@ -53,6 +53,10 @@ export class LootEditorComponent<T extends LootTemplate> extends SubscriptionHan
     return [...new Set(this.editorService.newRows.filter((row) => row.Reference > 0).map((row) => row.Reference))];
   }
 
+  protected get isSelectedRowReference(): boolean {
+    return this.editorService.form.controls.Reference.value !== 0;
+  }
+
   // TODO: this component was originally meant to avoid duplicating code
   //  but because of it now we need this duplication. Consider refactoring the architecture.
   /* v8 ignore next */
