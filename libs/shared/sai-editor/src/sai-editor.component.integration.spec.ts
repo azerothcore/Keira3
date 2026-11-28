@@ -845,17 +845,19 @@ describe('SaiEditorComponent integration tests', () => {
 
     for (const exists of [false, true]) {
       it(`the back button should open the owner creature's script (existing: ${exists})`, async () => {
-        const { page, handlerService, queryService } = setup({
+        const { page, handlerService, queryService, querySpy } = setup({
           creatingNew: false,
           st: SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST,
           entryorguid: 123401,
         });
-        const hasScriptSpy = vi.spyOn(handlerService, 'hasScript').mockReturnValue(of(exists));
+        const hasScriptQuery = 'SELECT * FROM smart_scripts WHERE source_type = 0 AND entryorguid = 1234';
+        querySpy.mockImplementation((sql: string) => of(sql === hasScriptQuery && exists ? [originalRow0] : []) as never);
 
         page.clickElement(page.openOwnerCreatureSaiBtn);
         await page.whenStable();
 
-        expect(hasScriptSpy).toHaveBeenCalledExactlyOnceWith(SAI_TYPES.SAI_TYPE_CREATURE, 1234);
+        // the editor also queries names and conditions, so count only the existence check
+        expect(querySpy.mock.calls.filter(([sql]) => sql === hasScriptQuery)).toHaveLength(1);
         expect(handlerService.parsedSelected).toEqual({ entryorguid: 1234, source_type: SAI_TYPES.SAI_TYPE_CREATURE });
         expect(handlerService.isNew).toBe(!exists);
         expect(queryService.selectAllMultipleKeys).toHaveBeenCalledTimes(2);
