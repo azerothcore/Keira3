@@ -7,24 +7,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  check-ref:
-    name: Check the branch is master
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Refuse other branches
-        if: github.ref != 'refs/heads/master'
-        env:
-          REF: ${{ github.ref }}
-        run: |
-          echo "::error::This workflow only builds master, but it was started on ${REF}"
-          exit 1
-
   build:
-    needs: check-ref
     name: Build the ${{ matrix.platform }} artifact
     runs-on: ${{ matrix.os }}
     strategy:
@@ -59,10 +46,19 @@ jobs:
         run: npm ci --include=optional
       - name: Build project
         run: npm run ${{ matrix.script }}
+      - name: Name the artifact
+        id: artifact
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        # artifact names can't contain slashes, so feat/foo becomes feat-foo
+        run: echo "name=Keira3-${PLATFORM}-${REF_NAME//[^A-Za-z0-9._-]/-}-${SHA::7}" >> "$GITHUB_OUTPUT"
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Keira3-${{ matrix.platform }}-${{ github.sha }}
+          name: ${{ steps.artifact.outputs.name }}
           path: ${{ matrix.files }}
           if-no-files-found: error
           retention-days: 14
