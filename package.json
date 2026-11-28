@@ -147,7 +147,7 @@
   },
   "overrides": {
     "nx": {
-      "undici": "7.30.2"
+      "undici": "8.13.1"
     },
     "ngx-select-ex": {
       "@angular/common": "$@angular/common",
