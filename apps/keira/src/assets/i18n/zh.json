@@ -430,6 +430,9 @@
       "BAND_ANY": "其中之一（{{group}}）",
       "BAND_ALL": "全部这些（{{group}}）",
       "CONDITIONS_TOOLTIP": "{{count}} 条可接取条件 — 点击在条件编辑器中打开"
+    },
+    "PREVIEW": {
+      "PLAYER_LEVEL": "玩家等级"
     }
   },
   "GAMEOBJECT": {

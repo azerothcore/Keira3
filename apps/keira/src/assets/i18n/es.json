@@ -430,6 +430,9 @@
       "BAND_ANY": "Una de estas ({{group}})",
       "BAND_ALL": "Todas estas ({{group}})",
       "CONDITIONS_TOOLTIP": "{{count}} condición(es) de disponibilidad — clic para abrirlas en el editor de Condiciones"
+    },
+    "PREVIEW": {
+      "PLAYER_LEVEL": "Nivel del jugador"
     }
   },
   "GAMEOBJECT": {

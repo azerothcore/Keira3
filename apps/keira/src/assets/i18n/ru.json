@@ -430,6 +430,9 @@
       "BAND_ANY": "Одно из этих ({{group}})",
       "BAND_ALL": "Все эти ({{group}})",
       "CONDITIONS_TOOLTIP": "Условий доступности: {{count}} — нажмите, чтобы открыть их в редакторе условий"
+    },
+    "PREVIEW": {
+      "PLAYER_LEVEL": "Уровень игрока"
     }
   },
   "GAMEOBJECT": {

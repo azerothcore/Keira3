@@ -334,6 +334,15 @@ describe('QuestPreviewComponent', () => {
       return { ...helpers, questTemplate, questTemplateSpy };
     }
 
+    it('should label the slider with the translated player level', async () => {
+      const { page } = setupRewardXP({});
+
+      await page.whenStable();
+
+      expect(page.query<HTMLLabelElement>('label[for="xp-player-level-input"]').innerText).toContain('QUEST.PREVIEW.PLAYER_LEVEL');
+      page.removeNativeElement();
+    });
+
     it('should show the XP at the quest level when the slider was not moved', async () => {
       const { page } = setupRewardXP({});
 
