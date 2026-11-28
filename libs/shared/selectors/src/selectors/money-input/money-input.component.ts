@@ -12,7 +12,7 @@ import { Coin, joinMoney, splitMoney, toInteger } from './money';
   imports: [TranslatePipe],
 })
 export class MoneyInputComponent implements OnInit {
-  readonly control = input.required<FormControl>();
+  readonly control = input.required<FormControl<number>>();
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -24,10 +24,10 @@ export class MoneyInputComponent implements OnInit {
   };
 
   // Text shown in each box, kept as typed until the box loses focus so that clearing a box or typing "150" isn't rewritten mid-edit.
-  readonly gold = signal('0');
-  readonly silver = signal('0');
-  readonly copper = signal('0');
-  readonly disabled = signal(false);
+  protected readonly gold = signal('0');
+  protected readonly silver = signal('0');
+  protected readonly copper = signal('0');
+  protected readonly disabled = signal(false);
 
   // A negative amount is meaningful in some fields (e.g. a negative quest RewardMoney is the money the quest requires).
   // It is entered as a leading "-" in the gold box and applies to the whole amount.
@@ -46,7 +46,7 @@ export class MoneyInputComponent implements OnInit {
     });
   }
 
-  onInput(coin: Coin, box: HTMLInputElement): void {
+  protected onInput(coin: Coin, box: HTMLInputElement): void {
     const allowSign = coin === 'gold';
     const text = box.value.replace(allowSign ? /(?!^-)\D/g : /\D/g, '');
     if (text !== box.value) {
@@ -68,9 +68,14 @@ export class MoneyInputComponent implements OnInit {
     this.control().setValue(this.lastEmitted);
   }
 
-  onBlur(): void {
+  protected onBlur(): void {
     this.lastEmitted = undefined;
-    this.showValue(this.control().value);
+    const value = this.control().value;
+    // Rewriting the boxes would turn a lone "-" into "0" and lose the sign before the silver or copper is typed.
+    if (this.negative && toInteger(value) === 0) {
+      return;
+    }
+    this.showValue(value);
   }
 
   private showValue(value: unknown): void {
