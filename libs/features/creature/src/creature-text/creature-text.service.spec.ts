@@ -113,6 +113,24 @@ describe('CreatureTextService', () => {
       expect(service.newRows[0].comment).toBe('hello');
     });
 
+    it('should cut the comment to 255 characters while keeping the whole text', () => {
+      const service = setupWithSelectedRow();
+      const longText = 'a'.repeat(300);
+
+      service.applyBroadcastText({ ...broadcastText, Text: longText });
+
+      expect(service.newRows[0].Text).toBe(longText);
+      expect(service.newRows[0].comment).toBe('a'.repeat(255));
+    });
+
+    it('should copy a broadcast_text whose wordings are both null', () => {
+      const service = setupWithSelectedRow();
+
+      service.applyBroadcastText({ ...broadcastText, Text: null as unknown as string });
+
+      expect(service.newRows[0]).toEqual(expect.objectContaining({ BroadcastTextId: 25, Text: null, comment: null }));
+    });
+
     it('should leave the rest of the row alone', () => {
       const service = setupWithSelectedRow();
 
