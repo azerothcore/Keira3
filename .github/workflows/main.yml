@@ -47,7 +47,8 @@ jobs:
         uses: nick-invision/retry@v4
         with:
           max_attempts: 5
-          command: npm run test-ci
+          # Coverage doesn't depend on the OS and slows the tests down, so the thresholds are enforced on one runner only
+          command: npm run ${{ matrix.os == 'ubuntu-24.04' && 'test-ci:coverage' || 'test-ci' }}
           timeout_minutes: 20
       - name: Build
         run: npm run build:prod
