@@ -13,7 +13,7 @@ const squelNameQuoting: QueryBuilderOptions = {
  */
 export const squelConfig: QueryBuilderOptions = {
   ...squelNameQuoting,
-  // squel's own `replaceSingleQuotes` leaves backslashes alone, so a value ending in `\` would close the string early.
+  // squel's own `replaceSingleQuotes` leaves backslashes alone, so a value ending in `\` would escape the closing quote.
   stringFormatter: (value: string): string => escape(value),
 };
 

@@ -1335,7 +1335,7 @@ describe('MysqlQueryService', () => {
       const entry = 1234;
       const currentRow: MockRow = { entry, name: 'Shin', subname: 'AC-Dev', attribute1: 25, attribute2: 4 };
 
-      it('should escape a trailing backslash in an UPDATE so that it does not close the string', () => {
+      it('should escape a trailing backslash in an UPDATE so that it does not escape the closing quote', () => {
         const { service } = setup();
         const newRow: MockRow = { ...currentRow, name: 'Shin\\' };
 

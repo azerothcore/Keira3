@@ -101,7 +101,7 @@ describe('BaseQueryService', () => {
         expect(searchFor('Who dares?')).toEqual("SELECT * FROM `my_keira3` WHERE (`myField1` LIKE '%Who dares?%')");
       });
 
-      it('should escape a trailing backslash so that it does not close the string', () => {
+      it('should escape a trailing backslash so that it does not escape the closing quote', () => {
         expect(searchFor('C:\\')).toEqual("SELECT * FROM `my_keira3` WHERE (`myField1` LIKE '%C:\\\\%')");
       });
 
