@@ -4,8 +4,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { GossipMenu, GossipMenuTextFilters, SmartScripts } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
+import { squelConfig } from '@keira/shared/config';
 import { MaxRow, MinRow, QueryForm, TableRow } from '@keira/shared/constants';
 import { lastValueFrom, of } from 'rxjs';
+import squel from 'squel';
 import { instance, mock } from 'ts-mockito';
 import { MysqlService } from '../mysql.service';
 import { MysqlQueryService } from './mysql-query.service';
@@ -455,6 +457,14 @@ describe('MysqlQueryService', () => {
       );
     });
 
+    it('should escape a trailing backslash in the searched text', () => {
+      const { service } = setup();
+
+      expect(service.getBroadcastTextSearchQuery('C:\\', 50)).toBe(
+        "SELECT * FROM `broadcast_text` WHERE (`MaleText` LIKE '%C:\\\\%' OR `FemaleText` LIKE '%C:\\\\%') LIMIT 50",
+      );
+    });
+
     it('should leave the result unlimited when no limit is given', () => {
       const { service } = setup();
 
@@ -480,38 +490,38 @@ describe('MysqlQueryService', () => {
 
     it('should keep only the menus whose npc_text contains the male text', () => {
       expect(gossipQuery({ text0_0: 'Greetings' })).toBe(
-        "SELECT * FROM `gossip_menu` WHERE (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_0` LIKE ('%Greetings%')))) LIMIT 50",
+        "SELECT * FROM `gossip_menu` WHERE (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_0` LIKE '%Greetings%'))) LIMIT 50",
       );
     });
 
     it('should keep only the menus whose npc_text contains both texts when both are given', () => {
       expect(gossipQuery({ text0_0: 'Greetings', text0_1: 'traveler' })).toBe(
         'SELECT * FROM `gossip_menu` WHERE (`TextID` IN (SELECT `ID` FROM `npc_text` ' +
-          "WHERE (`text0_0` LIKE ('%Greetings%')) AND (`text0_1` LIKE ('%traveler%')))) LIMIT 50",
+          "WHERE (`text0_0` LIKE '%Greetings%') AND (`text0_1` LIKE '%traveler%'))) LIMIT 50",
       );
     });
 
     it('should combine the texts with the id filters and leave the result unlimited without a limit', () => {
       expect(gossipQuery({ text0_1: 'traveler' }, { fields: { MenuID: 12, TextID: 34 }, limit: null })).toBe(
         "SELECT * FROM `gossip_menu` WHERE (`MenuID` LIKE '%12%') AND (`TextID` LIKE '%34%') " +
-          "AND (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_1` LIKE ('%traveler%'))))",
+          "AND (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_1` LIKE '%traveler%')))",
       );
     });
 
     it('should escape the quotes of the searched text', () => {
-      expect(gossipQuery({ text0_0: "it's" })).toContain("WHERE (`text0_0` LIKE ('%it\\'s%'))");
+      expect(gossipQuery({ text0_0: "it's" })).toContain("WHERE (`text0_0` LIKE '%it\\'s%')");
     });
 
     it('should escape a backslash so that it cannot end the string early', () => {
-      expect(gossipQuery({ text0_0: "\\' OR 1=1 -- " })).toContain("WHERE (`text0_0` LIKE ('%\\\\\\' OR 1=1 -- %'))");
+      expect(gossipQuery({ text0_0: "\\' OR 1=1 -- " })).toContain("WHERE (`text0_0` LIKE '%\\\\\\' OR 1=1 -- %')");
     });
 
     it('should keep a question mark intact', () => {
-      expect(gossipQuery({ text0_0: 'Who dares?' })).toContain("WHERE (`text0_0` LIKE ('%Who dares?%'))");
+      expect(gossipQuery({ text0_0: 'Who dares?' })).toContain("WHERE (`text0_0` LIKE '%Who dares?%')");
     });
 
     it('should let the LIKE wildcards in the text act as wildcards, as in the other search fields', () => {
-      expect(gossipQuery({ text0_0: 'Greet%ing_' })).toContain("WHERE (`text0_0` LIKE ('%Greet%ing_%'))");
+      expect(gossipQuery({ text0_0: 'Greet%ing_' })).toContain("WHERE (`text0_0` LIKE '%Greet%ing_%')");
     });
   });
 
@@ -1371,6 +1381,74 @@ describe('MysqlQueryService', () => {
           expect(service.getFullDeleteInsertMultipleKeysQuery(tableName, currentRow, newRow, keys)).toEqual(query);
         });
       }
+    });
+    describe('when a text value holds characters special to SQL', () => {
+      const entry = 1234;
+      const currentRow: MockRow = { entry, name: 'Shin', subname: 'AC-Dev', attribute1: 25, attribute2: 4 };
+
+      it('should escape a trailing backslash in an UPDATE so that it does not escape the closing quote', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, name: 'Shin\\' };
+
+        expect(service.getUpdateQuery(tableName, 'entry', currentRow, newRow)).toEqual(
+          "UPDATE `my_table` SET `name` = 'Shin\\\\' WHERE (`entry` = 1234);",
+        );
+      });
+
+      it('should escape both the backslash and the quote of an injection attempt in an UPDATE', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, subname: "\\' OR 1=1 -- " };
+
+        expect(service.getUpdateQuery(tableName, 'entry', currentRow, newRow)).toEqual(
+          "UPDATE `my_table` SET `subname` = '\\\\\\' OR 1=1 -- ' WHERE (`entry` = 1234);",
+        );
+      });
+
+      it('should escape a trailing backslash in the INSERT of a diff query', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, name: 'Shin\\' };
+
+        expect(service.getDiffDeleteInsertOneKeyQuery(tableName, 'entry', [currentRow], [newRow])).toEqual(
+          'DELETE FROM `my_table` WHERE (`entry` IN (1234));\n' +
+            'INSERT INTO `my_table` (`entry`, `name`, `subname`, `attribute1`, `attribute2`) VALUES\n' +
+            "(1234, 'Shin\\\\', 'AC-Dev', 25, 4);\n",
+        );
+      });
+
+      it('should escape a trailing backslash in the INSERT of a full query', () => {
+        const { service } = setup();
+        const row: MockRow = { ...currentRow, subname: 'AC-Dev\\' };
+
+        expect(service.getFullDeleteInsertQuery(tableName, [row], 'entry')).toEqual(
+          'DELETE FROM `my_table` WHERE (`entry` = 1234);\n' +
+            'INSERT INTO `my_table` (`entry`, `name`, `subname`, `attribute1`, `attribute2`) VALUES\n' +
+            "(1234, 'Shin', 'AC-Dev\\\\', 25, 4);\n",
+        );
+      });
+
+      it('should keep a question mark in a text value', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, name: 'Who dares?' };
+
+        expect(service.getUpdateQuery(tableName, 'entry', currentRow, newRow)).toEqual(
+          "UPDATE `my_table` SET `name` = 'Who dares?' WHERE (`entry` = 1234);",
+        );
+      });
+
+      it('should write the values that are not text as before', () => {
+        const query = squel.insert(squelConfig).into(tableName).setFields({ a: 5, b: -1.5, c: null, d: true, e: false, f: '' });
+
+        expect(query.toString()).toEqual("INSERT INTO `my_table` (`a`, `b`, `c`, `d`, `e`, `f`) VALUES (5, -1.5, NULL, TRUE, FALSE, '')");
+      });
+
+      it('should write a line break as an escape sequence', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, name: 'Line 1\nLine 2' };
+
+        expect(service.getUpdateQuery(tableName, 'entry', currentRow, newRow)).toEqual(
+          "UPDATE `my_table` SET `name` = 'Line 1\\nLine 2' WHERE (`entry` = 1234);",
+        );
+      });
     });
   });
 

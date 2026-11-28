@@ -14,7 +14,6 @@ import {
   SmartScripts,
 } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
-import { squelConfig } from '@keira/shared/config';
 import {
   MaxRow,
   MinRow,
@@ -29,14 +28,8 @@ import {
 } from '@keira/shared/constants';
 import { from, map, Observable, of, tap } from 'rxjs';
 import squel, { Delete, Insert, Update } from 'squel';
-import { escape } from 'sqlstring';
 import { MysqlService } from '../mysql.service';
 import { BaseQueryService } from './base-query.service';
-
-/** A text to match with `LIKE '%text%'`, written into the query by `sqlstring.escape` instead of squel's own quoting. */
-class LikeText {
-  constructor(readonly text: string) {}
-}
 
 @Service()
 export class MysqlQueryService extends BaseQueryService {
@@ -60,11 +53,11 @@ export class MysqlQueryService extends BaseQueryService {
   }
 
   selectAll<T extends TableRow>(table: string, idField: string, idValue: string | number): Observable<T[]> {
-    return this.query<T>(squel.select(squelConfig).from(table).where(`${idField} = ${idValue}`).toString());
+    return this.query<T>(squel.select(this.squelConfig).from(table).where(`${idField} = ${idValue}`).toString());
   }
 
   selectAllMultipleKeys<T extends TableRow>(table: string, row: Partial<T>): Observable<T[]> {
-    const query = squel.select(squelConfig).from(table);
+    const query = squel.select(this.squelConfig).from(table);
 
     for (const key in row) {
       query.where(`${key} = ${row[key]}`);
@@ -88,7 +81,7 @@ export class MysqlQueryService extends BaseQueryService {
     newRow: T, // object of the new row
   ): Update | undefined {
     let diff = false;
-    const query = squel.update(squelConfig).table(tableName);
+    const query = squel.update(this.squelConfig).table(tableName);
 
     for (const key in currentRow) {
       if (currentRow[key] !== newRow[key]) {
@@ -215,7 +208,7 @@ export class MysqlQueryService extends BaseQueryService {
       return '';
     }
 
-    const deleteQuery: Delete = squel.delete(squelConfig).from(tableName);
+    const deleteQuery: Delete = squel.delete(this.squelConfig).from(tableName);
 
     if (primaryKey1 && newRows.length === 0) {
       // all rows have been deleted
@@ -242,7 +235,7 @@ export class MysqlQueryService extends BaseQueryService {
     // the ones that changed, otherwise the untouched siblings would be dropped.
     const rowsToInsert: T[] = extraIdField ? newRows.filter((row) => involvedRows.includes(row[primaryKey2])) : addedOrEditedRows;
 
-    const insertQuery: Insert = squel.insert(squelConfig).into(tableName);
+    const insertQuery: Insert = squel.insert(this.squelConfig).into(tableName);
 
     if (primaryKey1) {
       if (Array.isArray(primaryKey1)) {
@@ -279,8 +272,8 @@ export class MysqlQueryService extends BaseQueryService {
       return '';
     }
 
-    const deleteQuery: Delete = squel.delete(squelConfig).from(tableName);
-    const insertQuery: Insert = squel.insert(squelConfig).into(tableName);
+    const deleteQuery: Delete = squel.delete(this.squelConfig).from(tableName);
+    const insertQuery: Insert = squel.insert(this.squelConfig).into(tableName);
 
     deleteQuery.where('`' + primaryKey + '` IN ?', involvedRows);
     insertQuery.setFieldsRows(addedOrEditedRows);
@@ -318,8 +311,8 @@ export class MysqlQueryService extends BaseQueryService {
       }
     }
 
-    const deleteQuery: Delete = squel.delete(squelConfig).from(tableName).where(deleteCondition);
-    const insertQuery: Insert = squel.insert(squelConfig).into(tableName).setFieldsRows(rows);
+    const deleteQuery: Delete = squel.delete(this.squelConfig).from(tableName).where(deleteCondition);
+    const insertQuery: Insert = squel.insert(this.squelConfig).into(tableName).setFieldsRows(rows);
 
     let query: string = deleteQuery.toString() + ';\n';
     query += insertQuery.toString() + ';\n';
@@ -357,7 +350,7 @@ export class MysqlQueryService extends BaseQueryService {
     row: T, // the row, it MUST contain ALL the primaryKeys
     primaryKeys: string[], // array of the primary keys (example: ['SourceTypeOrReferenceId', 'SourceGroup', 'SourceEntry'])
   ) {
-    const deleteQuery: Delete = squel.delete(squelConfig).from(tableName);
+    const deleteQuery: Delete = squel.delete(this.squelConfig).from(tableName);
     this.addWhereConditionsToQuery(deleteQuery, row, primaryKeys);
     return deleteQuery.toString() + ';';
   }
@@ -369,7 +362,7 @@ export class MysqlQueryService extends BaseQueryService {
     newRow: T, // the original row, it MUST contain ALL the primaryKeys
     primaryKeys: string[], // array of the primary keys
   ) {
-    const insertQuery: Insert = squel.insert(squelConfig).into(tableName).setFieldsRows([newRow]);
+    const insertQuery: Insert = squel.insert(this.squelConfig).into(tableName).setFieldsRows([newRow]);
     let query: string = this.getDeleteMultipleKeysQuery(tableName, currentRow, primaryKeys) + '\n';
     query += insertQuery.toString() + ';\n';
     return this.formatQuery(query);
@@ -577,7 +570,7 @@ export class MysqlQueryService extends BaseQueryService {
     requiredNpcOrGo4: string | number | null,
     requiredSpellCast1: string | number | null = null,
   ): Promise<string> {
-    const query = squel.select(squelConfig).fields({ LogTitle: 'v' }).from('quest_template');
+    const query = squel.select(this.squelConfig).fields({ LogTitle: 'v' }).from('quest_template');
 
     if (!!requiredNpcOrGo1) {
       query.where(`RequiredNpcOrGo1 = ${requiredNpcOrGo1}`);
@@ -619,7 +612,7 @@ export class MysqlQueryService extends BaseQueryService {
     // Bound as a parameter rather than interpolated: squel reads a bare `?` in a raw condition as a
     // placeholder, and the dialogue this searches is full of question marks.
     const like = `%${text}%`;
-    const query = squel.select(squelConfig).from(BROADCAST_TEXT_TABLE).where('`MaleText` LIKE ? OR `FemaleText` LIKE ?', like, like);
+    const query = squel.select(this.squelConfig).from(BROADCAST_TEXT_TABLE).where('`MaleText` LIKE ? OR `FemaleText` LIKE ?', like, like);
 
     if (limit) {
       query.limit(Number(limit));
@@ -637,17 +630,10 @@ export class MysqlQueryService extends BaseQueryService {
       return query.toString();
     }
 
-    // squel only replaces the single quotes of a bound string, so a backslash in the text could still end the
-    // SQL string early; a raw condition is no way out either, as squel reads every `?` in it as a placeholder.
-    const npcTextIds = squel
-      .select(squelConfig)
-      // squel calls this handler only for `LikeText` values
-      .registerValueHandler(LikeText, (value) => escape(`%${(value as LikeText).text}%`))
-      .field(NPC_TEXT_ID)
-      .from(NPC_TEXT_TABLE);
+    const npcTextIds = squel.select(this.squelConfig).field(NPC_TEXT_ID).from(NPC_TEXT_TABLE);
 
     for (const field of textFields) {
-      npcTextIds.where(`\`${field}\` LIKE ?`, new LikeText(textFilters[field]));
+      npcTextIds.where(`\`${field}\` LIKE ?`, `%${textFilters[field]}%`);
     }
 
     return query.where(`\`${GOSSIP_MENU_ID_2}\` IN ?`, npcTextIds).toString();
@@ -656,7 +642,7 @@ export class MysqlQueryService extends BaseQueryService {
   /** Selects the `broadcast_text` rows lying within `range` ids of `id`, `id` itself included. */
   getBroadcastTextAdjacentQuery(id: number, range: number): string {
     return squel
-      .select(squelConfig)
+      .select(this.squelConfig)
       .from(BROADCAST_TEXT_TABLE)
       .where(`\`ID\` BETWEEN ${id - range} AND ${id + range}`)
       .order('ID')

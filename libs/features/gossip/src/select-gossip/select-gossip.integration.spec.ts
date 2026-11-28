@@ -132,7 +132,7 @@ describe('SelectGossip integration tests', () => {
     it('should show the query matching the menus by their male text in the preview and run it', () => {
       const { page, querySpy } = setup();
       const expectedQuery =
-        "SELECT * FROM `gossip_menu` WHERE (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_0` LIKE ('%Greetings%')))) LIMIT 50";
+        "SELECT * FROM `gossip_menu` WHERE (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_0` LIKE '%Greetings%'))) LIMIT 50";
       querySpy.mockClear();
       querySpy.mockReturnValue(of([]));
 
@@ -152,7 +152,7 @@ describe('SelectGossip integration tests', () => {
 
       expect(page.queryWrapper.innerText).toContain(
         "SELECT * FROM `gossip_menu` WHERE (`MenuID` LIKE '%1200%') " +
-          "AND (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_1` LIKE ('%it\\'s? 50%%'))))",
+          "AND (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_1` LIKE '%it\\'s? 50%%')))",
       );
     });
 
