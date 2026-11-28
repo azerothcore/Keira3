@@ -162,8 +162,8 @@ describe('SpellDbc integration tests', () => {
       page.clickElement(page.getTab(page.tabsetId, 'Base'));
       await page.whenReady();
       const result = await page.openSelectorAndPickRow('DispelType', 1);
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToUpdate('spell_dbc', { ID: 1234 }, { DispelType: Number(result) });
+      expect(result).toBe('1');
+      page.expectDiffQueryToUpdate('spell_dbc', { ID: 1234 }, { DispelType: 1 });
       page.removeNativeElement();
     });
 
@@ -172,8 +172,8 @@ describe('SpellDbc integration tests', () => {
       page.clickElement(page.getTab(page.tabsetId, 'Base'));
       await page.whenReady();
       const result = await page.openSelectorAndPickRow('PowerType', 1);
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToContain('`PowerType` = ' + result);
+      expect(result).toBe('1');
+      page.expectDiffQueryToContain('`PowerType` = 1');
       page.removeNativeElement();
     });
 
@@ -182,8 +182,8 @@ describe('SpellDbc integration tests', () => {
       page.clickElement(page.getTab(page.tabsetId, 'Base'));
       await page.whenReady();
       const result = await page.openSelectorAndPickRow('Mechanic', 1);
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToContain('`Mechanic`');
+      expect(result).toBe('1');
+      page.expectDiffQueryToContain('`Mechanic` = 1');
       page.removeNativeElement();
     });
 
@@ -192,8 +192,8 @@ describe('SpellDbc integration tests', () => {
       page.clickElement(page.getTab(page.tabsetId, 'Base'));
       await page.whenReady();
       const result = await page.openSelectorAndPickRow('DefenseType', 1);
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToContain('`DefenseType`');
+      expect(result).toBe('1');
+      page.expectDiffQueryToContain('`DefenseType` = 1');
       page.removeNativeElement();
     });
 
@@ -202,8 +202,8 @@ describe('SpellDbc integration tests', () => {
       page.clickElement(page.getTab(page.tabsetId, 'Base'));
       await page.whenReady();
       const result = await page.openSelectorAndPickRow('PreventionType', 1);
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToContain('`PreventionType`');
+      expect(result).toBe('1');
+      page.expectDiffQueryToContain('`PreventionType` = 1');
       page.removeNativeElement();
     });
 
@@ -212,8 +212,8 @@ describe('SpellDbc integration tests', () => {
       page.clickElement(page.getTab(page.tabsetId, 'Base'));
       await page.whenReady();
       const result = await page.openSelectorAndPickRow('CasterAuraState', 1);
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToContain('`CasterAuraState`');
+      expect(result).toBe('1');
+      page.expectDiffQueryToContain('`CasterAuraState` = 1');
       page.removeNativeElement();
     });
 
@@ -222,8 +222,8 @@ describe('SpellDbc integration tests', () => {
       page.clickElement(page.getTab(page.tabsetId, 'Base'));
       await page.whenReady();
       const result = await page.openSelectorAndPickRow('TargetAuraState', 1);
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToContain('`TargetAuraState`');
+      expect(result).toBe('2');
+      page.expectDiffQueryToContain('`TargetAuraState` = 2');
       page.removeNativeElement();
     });
 
@@ -232,8 +232,8 @@ describe('SpellDbc integration tests', () => {
       page.clickElement(page.getTab(page.tabsetId, 'Base'));
       await page.whenReady();
       const result = await page.openSelectorAndPickRow('CastingTimeIndex', 1);
-      expect(result).toBeTruthy();
-      page.expectDiffQueryToContain('`CastingTimeIndex`');
+      expect(result).toBe('2');
+      page.expectDiffQueryToContain('`CastingTimeIndex` = 2');
       page.removeNativeElement();
     });
 
@@ -267,13 +267,7 @@ describe('SpellDbc integration tests', () => {
       page.removeNativeElement();
     });
 
-    // TODO: ShapeshiftExclude's flags-selector is mis-bound in the template
-    // (spell-dbc-flags.component.html:29-34): both its [control] and config `name` point at
-    // 'ShapeshiftMask' instead of 'ShapeshiftExclude'. As a result there is no
-    // `#ShapeshiftExclude-selector-btn` and toggling the selector never writes to the
-    // ShapeshiftExclude control. Un-skip once the template binding bug is fixed
-    // (see spell-test-coverage TEST-PHASE-1.plan.md §7 gotcha #4).
-    it.skip('Flags: ShapeshiftExclude flags-selector updates the diff', async () => {
+    it('Flags: ShapeshiftExclude flags-selector updates the diff', async () => {
       const { page } = setup(false);
       page.clickElement(page.getTab(page.tabsetId, 'Flags'));
       await page.whenReady();

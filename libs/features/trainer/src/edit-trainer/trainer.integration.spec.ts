@@ -16,9 +16,9 @@ import { instance, mock } from 'ts-mockito';
 import { TrainerHandlerService } from '../trainer-handler.service';
 import { TrainerComponent } from './trainer.component';
 
-class TrainerPage extends EditorPageObject<TrainerComponent> {}
-
 describe('Trainer integration tests', () => {
+  class TrainerPage extends EditorPageObject<TrainerComponent> {}
+
   const id = 1234;
   const expectedFullCreateQuery =
     'DELETE FROM `trainer` WHERE (`Id` = 1234);\n' +
@@ -128,7 +128,6 @@ describe('Trainer integration tests', () => {
     it('structured UPDATE matcher: a single numeric field flows into the diff query', () => {
       const { page } = setup(false);
 
-      // first in-tree caller for expectDiffQueryToUpdate
       page.setInputValueById('Requirement', 42);
       page.expectDiffQueryToUpdate('trainer', { Id: id }, { Requirement: 42 });
       // exact-string check alongside the structured matcher

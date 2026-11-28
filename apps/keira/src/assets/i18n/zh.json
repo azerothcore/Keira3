@@ -430,6 +430,10 @@
       "BAND_ANY": "其中之一（{{group}}）",
       "BAND_ALL": "全部这些（{{group}}）",
       "CONDITIONS_TOOLTIP": "{{count}} 条可接取条件 — 点击在条件编辑器中打开"
+    },
+    "PREVIEW": {
+      "PLAYER_LEVEL": "玩家等级",
+      "NO_XP_AT_MAX_LEVEL": "满级时不获得经验，任务改为给予金钱"
     }
   },
   "GAMEOBJECT": {
@@ -616,6 +620,10 @@
     }
   },
   "GOSSIP": {
+    "SELECT": {
+      "SEARCH_TEXT0_0": "Text0_0（男性文本）",
+      "SEARCH_TEXT0_1": "Text0_1（女性文本）"
+    },
     "GOSSIP_MENU": {
       "TEXT_ID_TOOLTIP": "来自npc_text表的ID字段，你想展示的NPC对话文本，这将告诉NPC在显示选项菜单的顶部说些什么。"
     },
@@ -810,6 +818,9 @@
       "PHASE": "所有阶段都使用0",
       "CHANCE": "事件发生的概率，设置数值在0-100之间（%）。例如:如果您希望事件大约发生在一半的时间，则将该值设置为50。",
       "TIMED_ACTIONLISTS": "所有source_type = 9且entryorguid在CreatureID * 100和CreatureID * 100 + 100之间的smart_scripts",
+      "TIMED_ACTIONLISTS_OPEN_HINT": "点击一行即可在SmartAI编辑器中打开对应的timed actionlist",
+      "CREATE_TIMED_ACTIONLIST": "创建timed actionlist {{id}}",
+      "OPEN_CREATURE_SAI": "打开生物 {{entry}} 的SmartAI",
       "GENERATE_COMMENT": "生成注释",
       "GENERATE_COMMENTS_ALL": "生成注释（全部）",
       "CONDITIONS_TOOLTIP": "此事件附加了 {{count}} 条条件 — 点击在条件编辑器中打开",

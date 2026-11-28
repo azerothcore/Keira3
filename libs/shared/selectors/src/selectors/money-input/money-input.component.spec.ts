@@ -6,38 +6,39 @@ import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { Coin } from './money';
 import { MoneyInputComponent } from './money-input.component';
 
-@Component({
-  template: `<keira-money-input [control]="control" id="money" />`,
-  imports: [MoneyInputComponent],
-})
-class TestHostComponent {
-  readonly child = viewChild.required(MoneyInputComponent);
-  readonly control = new FormControl<number>(0);
-}
-
-class MoneyInputPage extends PageObject<TestHostComponent> {
-  box(coin: Coin): HTMLInputElement {
-    return this.query<HTMLInputElement>(`#money input.money-${coin}`);
-  }
-
-  boxes(): string[] {
-    return (['gold', 'silver', 'copper'] as Coin[]).map((coin) => this.box(coin).value);
-  }
-
-  type(coin: Coin, text: string): void {
-    const box = this.box(coin);
-    box.value = text;
-    box.dispatchEvent(new Event('input'));
-    this.detectChanges();
-  }
-
-  leave(coin: Coin): void {
-    this.box(coin).dispatchEvent(new Event('blur'));
-    this.detectChanges();
-  }
-}
-
 describe('MoneyInputComponent', () => {
+  @Component({
+    template: `<keira-money-input [control]="control" id="money" />`,
+    imports: [MoneyInputComponent],
+  })
+  class TestHostComponent {
+    readonly child = viewChild.required(MoneyInputComponent);
+    // Created empty, as the editors create their form controls.
+    readonly control: FormControl<number> = new FormControl();
+  }
+
+  class MoneyInputPage extends PageObject<TestHostComponent> {
+    box(coin: Coin): HTMLInputElement {
+      return this.query<HTMLInputElement>(`#money input.money-${coin}`);
+    }
+
+    boxes(): string[] {
+      return (['gold', 'silver', 'copper'] as Coin[]).map((coin) => this.box(coin).value);
+    }
+
+    type(coin: Coin, text: string): void {
+      const box = this.box(coin);
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+      this.detectChanges();
+    }
+
+    leave(coin: Coin): void {
+      this.box(coin).dispatchEvent(new Event('blur'));
+      this.detectChanges();
+    }
+  }
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [TestHostComponent, TranslateTestingModule],
@@ -48,7 +49,9 @@ describe('MoneyInputComponent', () => {
   const setup = (value: number | null = 305016) => {
     const fixture = TestBed.createComponent(TestHostComponent);
     const host = fixture.componentInstance;
-    host.control.setValue(value);
+    if (value !== null) {
+      host.control.setValue(value);
+    }
     const page = new MoneyInputPage(fixture);
     page.detectChanges();
     return { host, page };
@@ -151,10 +154,30 @@ describe('MoneyInputComponent', () => {
     expect(host.control.value).toEqual(0);
 
     page.leave('silver');
-    expect(page.boxes()).toEqual(['0', '0', '0']);
+    expect(page.boxes()).toEqual(['-', '0', '0']);
+
+    page.type('copper', '7');
+    expect(host.control.value).toEqual(-7);
+  });
+
+  it('should drop the sign when the gold box is typed without it', () => {
+    const { host, page } = setup(-15000);
 
     page.type('gold', '2');
-    expect(host.control.value).toEqual(20000);
+
+    expect(host.control.value).toEqual(25000);
+  });
+
+  it('should keep a lone sign in the gold box so that the coins typed next give a negative amount', () => {
+    const { host, page } = setup(0);
+
+    page.type('gold', '-');
+    page.leave('gold');
+    page.type('copper', '50');
+    page.leave('copper');
+
+    expect(host.control.value).toEqual(-50);
+    expect(page.boxes()).toEqual(['-0', '0', '50']);
   });
 
   it('should show a negative amount under one gold with a signed gold box', () => {

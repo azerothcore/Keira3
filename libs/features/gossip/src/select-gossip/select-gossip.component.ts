@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { SelectComponent } from '@keira/shared/base-abstract-classes';
 import { GOSSIP_MENU_CUSTOM_STARTING_ID, GOSSIP_MENU_ID, GOSSIP_MENU_TABLE, GossipMenu } from '@keira/shared/acore-world-model';
 import { GossipHandlerService } from '../gossip-handler.service';
+import { GOSSIP_MENU_TEXT_SEARCH_INPUTS } from './select-gossip.model';
 import { SelectGossipService } from './select-gossip.service';
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
 import { AsyncPipe } from '@angular/common';
@@ -30,4 +31,5 @@ export class SelectGossipComponent extends SelectComponent<GossipMenu> {
   readonly customStartingId = GOSSIP_MENU_CUSTOM_STARTING_ID;
   readonly selectService = inject(SelectGossipService);
   readonly handlerService = inject(GossipHandlerService);
+  protected readonly textSearchInputs = GOSSIP_MENU_TEXT_SEARCH_INPUTS;
 }

@@ -14,9 +14,9 @@ import { QuestHandlerService } from '../quest-handler.service';
 import { QuestPreviewService } from '../quest-preview/quest-preview.service';
 import { QuestOfferRewardLocaleComponent } from './quest-offer-reward-locale.component';
 
-class QuestOfferRewardLocalePage extends MultiRowEditorPageObject<QuestOfferRewardLocaleComponent> {}
-
 describe('QuestOfferRewardLocale integration tests', () => {
+  class QuestOfferRewardLocalePage extends MultiRowEditorPageObject<QuestOfferRewardLocaleComponent> {}
+
   const id = 1234;
   const insertHeader = 'INSERT INTO `quest_offer_reward_locale` (`ID`, `locale`, `RewardText`, `VerifiedBuild`) VALUES\n';
 

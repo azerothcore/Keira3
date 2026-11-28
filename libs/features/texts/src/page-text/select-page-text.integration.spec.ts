@@ -63,14 +63,12 @@ describe(`${SelectPageTextComponent.name} integration tests`, () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`page_text\` WHERE (ID = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`page_text\` WHERE (ID = ${value})`);
     page.expectNewEntityFree();
 
     page.clickElement(page.selectNewBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith([expectedRoute]);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
     page.expectTopBarCreatingNew(value);
   });
 
@@ -83,8 +81,7 @@ describe(`${SelectPageTextComponent.name} integration tests`, () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`page_text\` WHERE (ID = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`page_text\` WHERE (ID = ${value})`);
     page.expectEntityAlreadyInUse();
   });
 
@@ -109,8 +106,7 @@ describe(`${SelectPageTextComponent.name} integration tests`, () => {
 
       page.clickElement(page.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -123,8 +119,7 @@ describe(`${SelectPageTextComponent.name} integration tests`, () => {
 
     page.clickElement(page.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy.mock.calls.at(-1)?.[0]).toContain("`Text` LIKE '%Hello%'");
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith("SELECT * FROM `page_text` WHERE (`Text` LIKE '%Hello%') LIMIT 50");
   });
 
   it('searching and selecting an existing entity from the datatable should correctly work', () => {
@@ -146,17 +141,16 @@ describe(`${SelectPageTextComponent.name} integration tests`, () => {
 
     page.clickElement(page.getDatatableCell(0, 0));
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith([expectedRoute]);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
     // TODO: check this
     // Note: this is different than in other editors
     // expect(page.topBar.innerText).toContain(`Editing: page_text (${results[0].ID})`);
   });
 
-  it('clicking a result row should call handlerService.select with (false, id, name)', () => {
-    const { page, querySpy } = setup();
+  it('clicking a result row should select the entry with its name and open the editor', () => {
+    const { page, querySpy, navigateSpy } = setup();
     const handlerService = TestBed.inject(PageTextHandlerService);
-    const selectSpy = vi.spyOn(handlerService, 'select').mockImplementation(() => undefined);
+    const selectSpy = vi.spyOn(handlerService, 'select');
 
     const results = [{ ID: 1, Text: 'Hello' }];
     querySpy.mockClear();
@@ -165,7 +159,9 @@ describe(`${SelectPageTextComponent.name} integration tests`, () => {
     page.clickElement(page.searchBtn);
     page.clickElement(page.getDatatableCell(0, 0));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(false, '1', 'Hello');
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, '1', 'Hello');
+    expect(handlerService.selected).toBe('1');
+    expect(handlerService.selectedName).toBe('Hello');
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
   });
 });

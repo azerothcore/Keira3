@@ -2,7 +2,15 @@ import { inject, Service } from '@angular/core';
 import {
   BROADCAST_TEXT_TABLE,
   CONDITION_SOURCE_TYPES,
+  GOSSIP_MENU_ID_2,
+  GOSSIP_MENU_TABLE,
+  GOSSIP_MENU_TEXT_SEARCH_FIELDS,
+  GossipMenu,
+  GossipMenuTextFilters,
+  NPC_TEXT_ID,
+  NPC_TEXT_TABLE,
   QUEST_PREREQUISITE_CONDITION_TYPES,
+  SAI_TIMED_ACTIONLISTS_PER_CREATURE,
   SmartScripts,
 } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
@@ -11,6 +19,7 @@ import {
   MinRow,
   QuestChainRelationRow,
   QuestConditionCountRow,
+  QueryForm,
   QuestConditionPrerequisiteRow,
   QuestReputationReward,
   QuestTitleRow,
@@ -360,9 +369,10 @@ export class MysqlQueryService extends BaseQueryService {
   }
 
   getTimedActionlists(creatureId: string | number): Observable<SmartScripts[]> {
-    const startId = +creatureId * 100;
+    const startId = +creatureId * SAI_TIMED_ACTIONLISTS_PER_CREATURE;
+    const endId = startId + SAI_TIMED_ACTIONLISTS_PER_CREATURE;
     return this.query<SmartScripts>(
-      `SELECT * FROM smart_scripts WHERE source_type = 9 AND entryorguid >= ${startId} AND entryorguid < ${startId + 100}`,
+      `SELECT * FROM smart_scripts WHERE source_type = 9 AND entryorguid >= ${startId} AND entryorguid < ${endId}`,
     );
   }
 
@@ -609,6 +619,24 @@ export class MysqlQueryService extends BaseQueryService {
     }
 
     return query.toString();
+  }
+
+  /** Searches `gossip_menu` as `getSearchQuery` does, keeping only the menus whose `npc_text` also contains the given texts. */
+  getGossipMenuSearchQuery(queryForm: QueryForm<GossipMenu>, textFilters: GossipMenuTextFilters): string {
+    const query = this.getSearchQueryBuilder(GOSSIP_MENU_TABLE, queryForm);
+    const textFields = GOSSIP_MENU_TEXT_SEARCH_FIELDS.filter((field) => textFilters[field] !== '');
+
+    if (textFields.length === 0) {
+      return query.toString();
+    }
+
+    const npcTextIds = squel.select(this.squelConfig).field(NPC_TEXT_ID).from(NPC_TEXT_TABLE);
+
+    for (const field of textFields) {
+      npcTextIds.where(`\`${field}\` LIKE ?`, `%${textFilters[field]}%`);
+    }
+
+    return query.where(`\`${GOSSIP_MENU_ID_2}\` IN ?`, npcTextIds).toString();
   }
 
   /** Selects the `broadcast_text` rows lying within `range` ids of `id`, `id` itself included. */

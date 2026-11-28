@@ -63,14 +63,12 @@ describe(`${SelectAcoreStringComponent.name} integration tests`, () => {
 
     acoreStrings.setInputValue(acoreStrings.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`acore_string\` WHERE (entry = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`acore_string\` WHERE (entry = ${value})`);
     acoreStrings.expectNewEntityFree();
 
     acoreStrings.clickElement(acoreStrings.selectNewBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith([expectedRoute]);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
     acoreStrings.expectTopBarCreatingNew(value);
   });
 
@@ -83,8 +81,7 @@ describe(`${SelectAcoreStringComponent.name} integration tests`, () => {
 
     acoreStrings.setInputValue(acoreStrings.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`acore_string\` WHERE (entry = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`acore_string\` WHERE (entry = ${value})`);
     acoreStrings.expectEntityAlreadyInUse();
   });
 
@@ -109,8 +106,7 @@ describe(`${SelectAcoreStringComponent.name} integration tests`, () => {
 
       acoreStrings.clickElement(acoreStrings.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -123,8 +119,7 @@ describe(`${SelectAcoreStringComponent.name} integration tests`, () => {
 
     acoreStrings.clickElement(acoreStrings.searchBtn);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy.mock.calls.at(-1)?.[0]).toContain("`content_default` LIKE '%Hello%'");
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith("SELECT * FROM `acore_string` WHERE (`content_default` LIKE '%Hello%') LIMIT 50");
   });
 
   it('searching and selecting an existing entity from the datatable should correctly work', () => {
@@ -146,14 +141,13 @@ describe(`${SelectAcoreStringComponent.name} integration tests`, () => {
 
     acoreStrings.clickElement(acoreStrings.getDatatableCell(0, 0));
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith([expectedRoute]);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
   });
 
-  it('clicking a result row should call handlerService.select with (false, entry, name)', () => {
-    const { acoreStrings, querySpy } = setup();
+  it('clicking a result row should select the entry with its name and open the editor', () => {
+    const { acoreStrings, querySpy, navigateSpy } = setup();
     const handlerService = TestBed.inject(AcoreStringHandlerService);
-    const selectSpy = vi.spyOn(handlerService, 'select').mockImplementation(() => undefined);
+    const selectSpy = vi.spyOn(handlerService, 'select');
 
     const results = [{ entry: 1, content_default: 'Hello' }];
     querySpy.mockClear();
@@ -162,7 +156,9 @@ describe(`${SelectAcoreStringComponent.name} integration tests`, () => {
     acoreStrings.clickElement(acoreStrings.searchBtn);
     acoreStrings.clickElement(acoreStrings.getDatatableCell(0, 0));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(false, '1', 'Hello');
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, '1', 'Hello');
+    expect(handlerService.selected).toBe('1');
+    expect(handlerService.selectedName).toBe('Hello');
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith([expectedRoute]);
   });
 });

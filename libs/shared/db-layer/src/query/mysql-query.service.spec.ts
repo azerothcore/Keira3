@@ -2,10 +2,10 @@ import { vi } from 'vitest';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { SmartScripts } from '@keira/shared/acore-world-model';
+import { GossipMenu, GossipMenuTextFilters, SmartScripts } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
 import { squelConfig } from '@keira/shared/config';
-import { MaxRow, MinRow, TableRow } from '@keira/shared/constants';
+import { MaxRow, MinRow, QueryForm, TableRow } from '@keira/shared/constants';
 import { lastValueFrom, of } from 'rxjs';
 import squel from 'squel';
 import { instance, mock } from 'ts-mockito';
@@ -471,6 +471,57 @@ describe('MysqlQueryService', () => {
       expect(service.getBroadcastTextSearchQuery('hello', undefined)).toBe(
         "SELECT * FROM `broadcast_text` WHERE (`MaleText` LIKE '%hello%' OR `FemaleText` LIKE '%hello%')",
       );
+    });
+  });
+
+  describe('getGossipMenuSearchQuery()', () => {
+    function gossipQuery(
+      texts: Partial<GossipMenuTextFilters>,
+      { fields = {}, limit = 50 }: { fields?: Partial<GossipMenu>; limit?: number | null } = {},
+    ): string {
+      const { service } = setup();
+      const queryForm = { fields, limit } as QueryForm<GossipMenu>;
+      return service.getGossipMenuSearchQuery(queryForm, { text0_0: '', text0_1: '', ...texts });
+    }
+
+    it('should build the same query as the other selects when no text is given', () => {
+      expect(gossipQuery({}, { fields: { MenuID: 12 } })).toBe("SELECT * FROM `gossip_menu` WHERE (`MenuID` LIKE '%12%') LIMIT 50");
+    });
+
+    it('should keep only the menus whose npc_text contains the male text', () => {
+      expect(gossipQuery({ text0_0: 'Greetings' })).toBe(
+        "SELECT * FROM `gossip_menu` WHERE (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_0` LIKE '%Greetings%'))) LIMIT 50",
+      );
+    });
+
+    it('should keep only the menus whose npc_text contains both texts when both are given', () => {
+      expect(gossipQuery({ text0_0: 'Greetings', text0_1: 'traveler' })).toBe(
+        'SELECT * FROM `gossip_menu` WHERE (`TextID` IN (SELECT `ID` FROM `npc_text` ' +
+          "WHERE (`text0_0` LIKE '%Greetings%') AND (`text0_1` LIKE '%traveler%'))) LIMIT 50",
+      );
+    });
+
+    it('should combine the texts with the id filters and leave the result unlimited without a limit', () => {
+      expect(gossipQuery({ text0_1: 'traveler' }, { fields: { MenuID: 12, TextID: 34 }, limit: null })).toBe(
+        "SELECT * FROM `gossip_menu` WHERE (`MenuID` LIKE '%12%') AND (`TextID` LIKE '%34%') " +
+          "AND (`TextID` IN (SELECT `ID` FROM `npc_text` WHERE (`text0_1` LIKE '%traveler%')))",
+      );
+    });
+
+    it('should escape the quotes of the searched text', () => {
+      expect(gossipQuery({ text0_0: "it's" })).toContain("WHERE (`text0_0` LIKE '%it\\'s%')");
+    });
+
+    it('should escape a backslash so that it cannot end the string early', () => {
+      expect(gossipQuery({ text0_0: "\\' OR 1=1 -- " })).toContain("WHERE (`text0_0` LIKE '%\\\\\\' OR 1=1 -- %')");
+    });
+
+    it('should keep a question mark intact', () => {
+      expect(gossipQuery({ text0_0: 'Who dares?' })).toContain("WHERE (`text0_0` LIKE '%Who dares?%')");
+    });
+
+    it('should let the LIKE wildcards in the text act as wildcards, as in the other search fields', () => {
+      expect(gossipQuery({ text0_0: 'Greet%ing_' })).toContain("WHERE (`text0_0` LIKE '%Greet%ing_%')");
     });
   });
 

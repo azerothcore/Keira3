@@ -436,7 +436,7 @@
           @if (service.questTemplate.RewardXPDifficulty) {
             <div id="xp-player-level" class="mt-2 pb-5">
               <label for="xp-player-level-input" class="d-flex justify-content-between small">
-                <span>Player level</span>
+                <span>{{ 'QUEST.PREVIEW.PLAYER_LEVEL' | translate }}</span>
                 <span id="xp-player-level-value">{{ xpPlayerLevel() }} / {{ MAX_PLAYER_LEVEL }}</span>
               </label>
               <input
@@ -447,6 +447,9 @@
                 [max]="MAX_PLAYER_LEVEL"
                 [formControl]="xpPlayerLevelControl"
               />
+              @if (xpPlayerLevel() >= MAX_PLAYER_LEVEL) {
+                <small id="xp-max-level-hint" class="text-muted">{{ 'QUEST.PREVIEW.NO_XP_AT_MAX_LEVEL' | translate }}</small>
+              }
             </div>
           }
         </div>

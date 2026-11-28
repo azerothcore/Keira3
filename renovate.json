@@ -34,6 +34,18 @@
       "enabled": false
     },
     {
+      "description": "Angular pins the supported TypeScript range, so TypeScript minors and majors move together with Angular",
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["minor", "major"],
+      "enabled": false
+    },
+    {
+      "description": "undici is only overridden to patch the copy nx pins; a major would force an untested undici onto nx",
+      "matchPackageNames": ["undici"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "matchPackageNames": ["ngx-bootstrap"],
       "groupName": "ngx-bootstrap (patched via patch-package)",
       "automerge": false
