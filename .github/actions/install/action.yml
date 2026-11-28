@@ -1,5 +1,5 @@
 name: Install dependencies
-description: Set up Node.js and run npm ci, with the npm and Electron downloads cached
+description: Set up Node.js and install the dependencies, reusing a cached node_modules when the lockfile is unchanged
 inputs:
   node-version:
     description: Node.js version
@@ -10,11 +10,25 @@ inputs:
 runs:
   using: composite
   steps:
+    # node_modules holds native modules (sqlite3 rebuilt for Electron by the postinstall), so the cache is per runner
+    # image and not only per OS: a build from ubuntu-24.04 needs a newer glibc than ubuntu-22.04 has.
+    - name: Get the runner image
+      id: image
+      shell: bash
+      run: echo "name=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+    - name: Restore node_modules
+      id: node-modules
+      uses: actions/cache/restore@v6
+      with:
+        path: node_modules
+        # package.json carries the postinstall script, patches/ what patch-package applies
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.name }}-node-${{ inputs.node-version }}-npm-latest-${{ inputs.update-npm }}-${{ hashFiles('package-lock.json', 'package.json', 'patches/**') }}
     - name: Use Node.js
       uses: actions/setup-node@v7
       with:
         node-version: ${{ inputs.node-version }}
-        cache: npm
+        # with node_modules restored the npm cache is never read, so skip downloading it
+        cache: ${{ steps.node-modules.outputs.cache-hit != 'true' && 'npm' || '' }}
     - name: Update npm
       if: inputs.update-npm == 'true'
       shell: bash
@@ -36,6 +50,16 @@ runs:
         restore-keys: |
           electron-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
           electron-${{ runner.os }}-
+    # Only an exact hit skips npm ci: a node_modules from an older lockfile would keep stale packages
     - name: npm ci
+      if: steps.node-modules.outputs.cache-hit != 'true'
       shell: bash
       run: npm ci --include=optional
+    # Saved right after npm ci and not at the end of the job, so the cache never picks up what the job itself
+    # writes into node_modules (the Electron binary downloaded on first run, tool caches)
+    - name: Save node_modules
+      if: steps.node-modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: node_modules
+        key: ${{ steps.node-modules.outputs.cache-primary-key }}
