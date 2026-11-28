@@ -2,6 +2,13 @@ import { inject, Service } from '@angular/core';
 import {
   BROADCAST_TEXT_TABLE,
   CONDITION_SOURCE_TYPES,
+  GOSSIP_MENU_ID_2,
+  GOSSIP_MENU_TABLE,
+  GOSSIP_MENU_TEXT_SEARCH_FIELDS,
+  GossipMenu,
+  GossipMenuTextFilters,
+  NPC_TEXT_ID,
+  NPC_TEXT_TABLE,
   QUEST_PREREQUISITE_CONDITION_TYPES,
   SmartScripts,
 } from '@keira/shared/acore-world-model';
@@ -12,6 +19,7 @@ import {
   MinRow,
   QuestChainRelationRow,
   QuestConditionCountRow,
+  QueryForm,
   QuestConditionPrerequisiteRow,
   QuestReputationReward,
   QuestTitleRow,
@@ -20,8 +28,14 @@ import {
 } from '@keira/shared/constants';
 import { from, map, Observable, of, tap } from 'rxjs';
 import squel, { Delete, Insert, Update } from 'squel';
+import { escape } from 'sqlstring';
 import { MysqlService } from '../mysql.service';
 import { BaseQueryService } from './base-query.service';
+
+/** A text to match with `LIKE '%text%'`, written into the query by `sqlstring.escape` instead of squel's own quoting. */
+class LikeText {
+  constructor(readonly text: string) {}
+}
 
 @Service()
 export class MysqlQueryService extends BaseQueryService {
@@ -610,6 +624,31 @@ export class MysqlQueryService extends BaseQueryService {
     }
 
     return query.toString();
+  }
+
+  /** Searches `gossip_menu` as `getSearchQuery` does, keeping only the menus whose `npc_text` also contains the given texts. */
+  getGossipMenuSearchQuery(queryForm: QueryForm<GossipMenu>, textFilters: GossipMenuTextFilters): string {
+    const query = this.getSearchQueryBuilder(GOSSIP_MENU_TABLE, queryForm);
+    const textFields = GOSSIP_MENU_TEXT_SEARCH_FIELDS.filter((field) => textFilters[field] !== '');
+
+    if (textFields.length === 0) {
+      return query.toString();
+    }
+
+    // squel only replaces the single quotes of a bound string, so a backslash in the text could still end the
+    // SQL string early; a raw condition is no way out either, as squel reads every `?` in it as a placeholder.
+    const npcTextIds = squel
+      .select(squelConfig)
+      // squel calls this handler only for `LikeText` values
+      .registerValueHandler(LikeText, (value) => escape(`%${(value as LikeText).text}%`))
+      .field(NPC_TEXT_ID)
+      .from(NPC_TEXT_TABLE);
+
+    for (const field of textFields) {
+      npcTextIds.where(`\`${field}\` LIKE ?`, new LikeText(textFilters[field]));
+    }
+
+    return query.where(`\`${GOSSIP_MENU_ID_2}\` IN ?`, npcTextIds).toString();
   }
 
   /** Selects the `broadcast_text` rows lying within `range` ids of `id`, `id` itself included. */

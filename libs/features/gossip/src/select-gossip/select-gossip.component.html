@@ -23,6 +23,18 @@
             <input [formControlName]="'TextID'" type="number" class="form-control form-control-sm" id="name" placeholder="TextID" />
           </div>
         </ng-container>
+        <ng-container [formGroup]="selectService.textFields">
+          @for (input of textSearchInputs; track input.field) {
+            <div class="form-group col-sm-6 col-md-4 col-lg-3 col-xl-3">
+              <input
+                [formControlName]="input.field"
+                class="form-control form-control-sm"
+                [id]="`search-${input.field}`"
+                [placeholder]="input.placeholder | translate"
+              />
+            </div>
+          }
+        </ng-container>
         <div class="form-group col-sm-6 col-md-4 col-lg-3 col-xl-2">
           <input [formControlName]="'limit'" class="form-control form-control-sm" id="limit" placeholder="Limit" />
         </div>
