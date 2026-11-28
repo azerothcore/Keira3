@@ -148,7 +148,7 @@
   },
   "overrides": {
     "nx": {
-      "undici": "8.13.1"
+      "undici": "7.30.2"
     },
     "ngx-select-ex": {
       "@angular/common": "$@angular/common",
@@ -157,12 +157,6 @@
     "ngx-toastr": {
       "@angular/common": "$@angular/common",
       "@angular/core": "$@angular/core"
-    },
-    "ngx-bootstrap": {
-      "@angular/animations": "$@angular/animations",
-      "@angular/common": "$@angular/common",
-      "@angular/core": "$@angular/core",
-      "@angular/forms": "$@angular/forms"
     }
   },
   "husky": {
@@ -179,7 +173,6 @@
   },
   "allowScripts": {
     "cpu-features": true,
-    "electron": true,
     "electron-winstaller": true,
     "esbuild": true,
     "lmdb": true,
