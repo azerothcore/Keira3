@@ -66,14 +66,12 @@ describe('SelectGameobject integration tests', () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`gameobject_template\` WHERE (entry = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`gameobject_template\` WHERE (entry = ${value})`);
     page.expectNewEntityFree();
 
     page.clickElement(page.selectNewBtn);
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['gameobject/gameobject-template']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['gameobject/gameobject-template']);
     page.expectTopBarCreatingNew(value);
   });
 
@@ -85,8 +83,7 @@ describe('SelectGameobject integration tests', () => {
 
     page.setInputValue(page.createInput, value);
 
-    expect(querySpy).toHaveBeenCalledTimes(1);
-    expect(querySpy).toHaveBeenCalledWith(`SELECT * FROM \`gameobject_template\` WHERE (entry = ${value})`);
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(`SELECT * FROM \`gameobject_template\` WHERE (entry = ${value})`);
     page.expectEntityAlreadyInUse();
   });
 
@@ -150,8 +147,7 @@ describe('SelectGameobject integration tests', () => {
 
       page.clickElement(page.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -177,13 +173,12 @@ describe('SelectGameobject integration tests', () => {
 
     page.clickElement(page.getDatatableCellExternal(1, 1));
 
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['gameobject/gameobject-template']);
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['gameobject/gameobject-template']);
     page.expectTopBarEditing(results[1].entry as number, results[1].name as string);
   });
 
-  it('clicking a result row delegates to GameobjectHandlerService.select with (false, entry, name)', () => {
-    const { page, querySpy } = setup();
+  it('clicking a result row should select the entry with its name and open the editor', () => {
+    const { page, querySpy, navigateSpy } = setup();
     const handlerService = TestBed.inject(GameobjectHandlerService);
     const selectSpy = vi.spyOn(handlerService, 'select');
     const results: Partial<GameobjectTemplate>[] = [{ entry: 42, name: 'Mock Gameobject', type: 0, displayId: 1 }];
@@ -193,8 +188,10 @@ describe('SelectGameobject integration tests', () => {
     page.clickElement(page.searchBtn);
     page.clickElement(page.getDatatableCellExternal(0, 1));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(false, '42', 'Mock Gameobject');
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, '42', 'Mock Gameobject');
+    expect(handlerService.selected).toBe('42');
+    expect(handlerService.selectedName).toBe('Mock Gameobject');
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['gameobject/gameobject-template']);
   });
 
   it('defaults the new-entity id to the custom starting id and checks its availability with that id', async () => {
@@ -209,7 +206,7 @@ describe('SelectGameobject integration tests', () => {
     querySpy.mockReturnValue(of([]));
     page.setInputValue(page.createInput, GAMEOBJECT_TEMPLATE_CUSTOM_STARTING_ID);
 
-    expect(querySpy).toHaveBeenCalledWith(
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(
       `SELECT * FROM \`gameobject_template\` WHERE (entry = ${GAMEOBJECT_TEMPLATE_CUSTOM_STARTING_ID})`,
     );
   });

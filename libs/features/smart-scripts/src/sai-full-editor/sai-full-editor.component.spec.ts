@@ -4,19 +4,19 @@ import { SaiEditorComponent } from '@keira/shared/sai-editor';
 import { PageObject } from '@keira/shared/test-utils';
 import { SaiFullEditorComponent } from './sai-full-editor.component';
 
-@Component({
-  selector: 'keira-sai-editor',
-  template: '',
-})
-class StubSaiEditorComponent {}
-
-class SaiFullEditorComponentPage extends PageObject<SaiFullEditorComponent> {
-  get saiEditor(): HTMLElement {
-    return this.query<HTMLElement>('keira-sai-editor', false);
-  }
-}
-
 describe('SaiFullEditorComponent', () => {
+  @Component({
+    selector: 'keira-sai-editor',
+    template: '',
+  })
+  class StubSaiEditorComponent {}
+
+  class SaiFullEditorComponentPage extends PageObject<SaiFullEditorComponent> {
+    get saiEditor(): HTMLElement {
+      return this.query<HTMLElement>('keira-sai-editor', false);
+    }
+  }
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [SaiFullEditorComponent],

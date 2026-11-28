@@ -20,23 +20,23 @@ class MockConnection {
   on() {}
 }
 
-type SshHandler = (arg?: unknown) => void;
-
-class MockSshClient {
-  private readonly handlers = new Map<string, SshHandler>();
-  on(event: string, handler: SshHandler): this {
-    this.handlers.set(event, handler);
-    return this;
-  }
-  connect() {}
-  end() {}
-  forwardOut() {}
-  emit(event: string, arg?: unknown): void {
-    this.handlers.get(event)?.(arg);
-  }
-}
-
 describe('MysqlService', () => {
+  type SshHandler = (arg?: unknown) => void;
+
+  class MockSshClient {
+    private readonly handlers = new Map<string, SshHandler>();
+    on(event: string, handler: SshHandler): this {
+      this.handlers.set(event, handler);
+      return this;
+    }
+    connect() {}
+    end() {}
+    forwardOut() {}
+    emit(event: string, arg?: unknown): void {
+      this.handlers.get(event)?.(arg);
+    }
+  }
+
   const config: ConnectionOptions = { host: 'azerothcore.org' };
 
   beforeEach(() =>
@@ -83,8 +83,7 @@ describe('MysqlService', () => {
     expect(service.config).toEqual(config);
 
     obs.subscribe(() => {
-      expect(connectSpy).toHaveBeenCalledTimes(1);
-      expect(connectSpy).toHaveBeenCalledWith(expect.any(Function));
+      expect(connectSpy).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
     });
   });
 
@@ -248,8 +247,7 @@ describe('MysqlService', () => {
       const obs = service.dbQuery(queryStr, []);
 
       obs.subscribe(() => {
-        expect(querySpy).toHaveBeenCalledTimes(1);
-        expect(querySpy).toHaveBeenCalledWith(queryStr, [], expect.any(Function));
+        expect(querySpy).toHaveBeenCalledExactlyOnceWith(queryStr, [], expect.any(Function));
       });
     });
 
@@ -323,8 +321,7 @@ describe('MysqlService', () => {
 
         callback(error);
 
-        expect(errorSpy).toHaveBeenCalledTimes(1);
-        expect(errorSpy).toHaveBeenCalledWith(error);
+        expect(errorSpy).toHaveBeenCalledExactlyOnceWith(error);
         expect(nextSpy).toHaveBeenCalledTimes(0);
         expect(completeSpy).toHaveBeenCalledTimes(1);
         expect(service['_connectionEstablished']).toBe(false);
@@ -346,8 +343,7 @@ describe('MysqlService', () => {
         callback(undefined, result, fields);
 
         expect(errorSpy).toHaveBeenCalledTimes(0);
-        expect(nextSpy).toHaveBeenCalledTimes(1);
-        expect(nextSpy).toHaveBeenCalledWith({ result, fields });
+        expect(nextSpy).toHaveBeenCalledExactlyOnceWith({ result, fields });
         expect(completeSpy).toHaveBeenCalledTimes(1);
       });
 
@@ -355,8 +351,7 @@ describe('MysqlService', () => {
         const { errorSpy, nextSpy, completeSpy, callback } = setupQuery();
         callback(error, result, fields);
 
-        expect(errorSpy).toHaveBeenCalledTimes(1);
-        expect(errorSpy).toHaveBeenCalledWith(error);
+        expect(errorSpy).toHaveBeenCalledExactlyOnceWith(error);
         expect(nextSpy).toHaveBeenCalledTimes(0);
         expect(completeSpy).toHaveBeenCalledTimes(1);
       });

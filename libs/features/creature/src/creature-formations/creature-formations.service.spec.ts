@@ -40,7 +40,7 @@ describe('CreatureFormationsService', () => {
 
     service.selectQuery(id);
 
-    expect(querySpy).toHaveBeenCalledWith(
+    expect(querySpy).toHaveBeenCalledExactlyOnceWith(
       'SELECT f.* FROM creature_formations AS f WHERE f.leaderGUID IN (' +
         'SELECT f2.leaderGUID FROM creature_formations AS f2 ' +
         `INNER JOIN creature AS c ON c.guid IN (f2.leaderGUID, f2.memberGUID) WHERE c.id = ${id}) ORDER BY f.leaderGUID, f.memberGUID`,

@@ -110,8 +110,7 @@ describe('SaiSearchExisting integration tests', () => {
 
       page.clickElement(page.searchBtn);
 
-      expect(querySpy).toHaveBeenCalledTimes(1);
-      expect(querySpy).toHaveBeenCalledWith(expectedQuery);
+      expect(querySpy).toHaveBeenCalledExactlyOnceWith(expectedQuery);
     });
   }
 
@@ -140,9 +139,7 @@ describe('SaiSearchExisting integration tests', () => {
 
     page.clickElement(page.getDatatableCellExternal(1, 1));
 
-    expect(selectSpy).toHaveBeenCalledTimes(1);
-    expect(selectSpy).toHaveBeenCalledWith(false, { entryorguid: 2, source_type: 3 });
-    expect(navigateSpy).toHaveBeenCalledTimes(1);
-    expect(navigateSpy).toHaveBeenCalledWith(['smart-ai/editors']);
+    expect(selectSpy).toHaveBeenCalledExactlyOnceWith(false, { entryorguid: 2, source_type: 3 });
+    expect(navigateSpy).toHaveBeenCalledExactlyOnceWith(['smart-ai/editors']);
   });
 });

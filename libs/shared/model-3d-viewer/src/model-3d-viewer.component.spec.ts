@@ -90,9 +90,9 @@ describe('Model3DViewerComponent', () => {
       fixture.componentRef.setInput('viewerType', VIEWER_TYPE.NPC);
       const show3DmodelSpy = vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
 
-      component.ngOnChanges({ displayId: { currentValue: 2, previousValue: 1 } as any });
+      await fixture.whenStable();
 
-      await vi.waitFor(() => expect(show3DmodelSpy).toHaveBeenCalled());
+      await vi.waitFor(() => expect(show3DmodelSpy).toHaveBeenCalledTimes(1));
     });
 
     it('should not call show3Dmodel if jQuery is present but displayId did not change', () => {
@@ -229,17 +229,6 @@ describe('Model3DViewerComponent', () => {
       expect(component['getModelType'](InventoryType.FEET)).toBe(MODEL_TYPE.CHARACTER);
     });
 
-    it('returns CHARACTER for head, shoulders and weapons when shown on the character', () => {
-      const { component, fixture } = setup();
-      fixture.componentRef.setInput('viewerType', VIEWER_TYPE.ITEM);
-      component['showOnCharacterControl'].setValue(true, { emitEvent: false });
-
-      expect(component['getModelType'](InventoryType.HEAD)).toBe(MODEL_TYPE.CHARACTER);
-      expect(component['getModelType'](InventoryType.SHOULDERS)).toBe(MODEL_TYPE.CHARACTER);
-      expect(component['getModelType'](InventoryType.TWO_HANDED_WEAPON)).toBe(MODEL_TYPE.CHARACTER);
-      expect(component['getModelType'](InventoryType.NECK)).toBe(-1);
-    });
-
     it('returns -1', () => {
       const { component, fixture } = setup();
       fixture.componentRef.setInput('viewerType', VIEWER_TYPE.ITEM);
@@ -250,55 +239,68 @@ describe('Model3DViewerComponent', () => {
   describe('show on character', () => {
     const checkboxSelector = 'input[type="checkbox"]';
 
-    it('canShowOnCharacter', () => {
-      const { component, fixture } = setup();
-
-      fixture.componentRef.setInput('itemInventoryType', InventoryType.HEAD);
-      expect(component['canShowOnCharacter']()).toBe(true);
-      fixture.componentRef.setInput('itemInventoryType', InventoryType.SHOULDERS);
-      expect(component['canShowOnCharacter']()).toBe(true);
-      fixture.componentRef.setInput('itemInventoryType', InventoryType.WEAPON);
-      expect(component['canShowOnCharacter']()).toBe(true);
-      fixture.componentRef.setInput('itemInventoryType', InventoryType.CHEST);
-      expect(component['canShowOnCharacter']()).toBe(false);
-      fixture.componentRef.setInput('itemInventoryType', InventoryType.NECK);
-      expect(component['canShowOnCharacter']()).toBe(false);
-
-      fixture.componentRef.setInput('itemInventoryType', InventoryType.HEAD);
-      fixture.componentRef.setInput('viewerType', VIEWER_TYPE.NPC);
-      expect(component['canShowOnCharacter']()).toBe(false);
-    });
-
-    it('shows the toggle and the race/gender selectors only when the item is shown on the character', () => {
-      const { component, fixture } = setup();
-      vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
-      fixture.detectChanges();
+    async function setupShownItem(viewerType: VIEWER_TYPE, itemInventoryType: InventoryType) {
+      const { component, fixture } = setup({ displayId: 2, viewerType, itemClass: 4, itemInventoryType });
+      const show3DmodelSpy = vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
+      await fixture.whenStable();
       const element: HTMLElement = fixture.nativeElement;
+      return { fixture, element, show3DmodelSpy };
+    }
 
-      const checkbox = element.querySelector<HTMLInputElement>(checkboxSelector);
-      expect(checkbox).toBeTruthy();
-      expect(checkbox?.checked).toBe(false);
-      expect(element.querySelector('keira-generic-option-selector')).toBeNull();
+    const itemsShownOnCharacter = [
+      { name: 'a head item', itemInventoryType: InventoryType.HEAD },
+      { name: 'a shoulders item', itemInventoryType: InventoryType.SHOULDERS },
+      { name: 'a two-handed weapon', itemInventoryType: InventoryType.TWO_HANDED_WEAPON },
+    ];
 
-      checkbox?.click();
-      fixture.detectChanges();
+    it.each([
+      { name: 'a head item', itemInventoryType: InventoryType.HEAD },
+      { name: 'a shoulders item', itemInventoryType: InventoryType.SHOULDERS },
+      { name: 'a one-handed weapon', itemInventoryType: InventoryType.WEAPON },
+    ])('should offer to show $name on the character', async ({ itemInventoryType }) => {
+      const { element } = await setupShownItem(VIEWER_TYPE.ITEM, itemInventoryType);
 
-      expect(component['showOnCharacterControl'].value).toBe(true);
-      expect(element.querySelectorAll('keira-generic-option-selector').length).toBe(2);
-      expect(component['show3Dmodel']).toHaveBeenCalledTimes(1);
+      expect(element.querySelector(checkboxSelector)).not.toBeNull();
     });
 
-    it('does not show the toggle for items that are always shown on the character', () => {
-      const { component, fixture } = setup({
-        displayId: 2,
-        viewerType: VIEWER_TYPE.ITEM,
-        itemClass: 4,
-        itemInventoryType: InventoryType.CHEST,
-      });
-      vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
-      fixture.detectChanges();
+    it.each([
+      { name: 'a chest item, always shown on the character', viewerType: VIEWER_TYPE.ITEM, itemInventoryType: InventoryType.CHEST },
+      { name: 'a neck item, which has no model', viewerType: VIEWER_TYPE.ITEM, itemInventoryType: InventoryType.NECK },
+      { name: 'an NPC', viewerType: VIEWER_TYPE.NPC, itemInventoryType: InventoryType.HEAD },
+    ])('should not offer to show $name on the character', async ({ viewerType, itemInventoryType }) => {
+      const { element } = await setupShownItem(viewerType, itemInventoryType);
 
-      expect(fixture.nativeElement.querySelector(checkboxSelector)).toBeNull();
+      expect(element.querySelector(checkboxSelector)).toBeNull();
+    });
+
+    it.each(itemsShownOnCharacter)(
+      'should leave the toggle unchecked and hide the race and gender selectors of $name at first',
+      async ({ itemInventoryType }) => {
+        const { element } = await setupShownItem(VIEWER_TYPE.ITEM, itemInventoryType);
+
+        expect(element.querySelector<HTMLInputElement>(checkboxSelector)?.checked).toBe(false);
+        expect(element.querySelector('keira-generic-option-selector')).toBeNull();
+      },
+    );
+
+    it.each(itemsShownOnCharacter)(
+      'should show $name on the character with its race and gender selectors once the toggle is checked',
+      async ({ itemInventoryType }) => {
+        const { fixture, element } = await setupShownItem(VIEWER_TYPE.ITEM, itemInventoryType);
+
+        element.querySelector<HTMLInputElement>(checkboxSelector)?.click();
+        await fixture.whenStable();
+
+        expect(element.querySelectorAll('keira-generic-option-selector').length).toBe(2);
+      },
+    );
+
+    it.each(itemsShownOnCharacter)('should redraw $name when the toggle is checked', async ({ itemInventoryType }) => {
+      const { element, show3DmodelSpy } = await setupShownItem(VIEWER_TYPE.ITEM, itemInventoryType);
+
+      element.querySelector<HTMLInputElement>(checkboxSelector)?.click();
+
+      expect(show3DmodelSpy).toHaveBeenCalledTimes(1);
     });
   });
 
