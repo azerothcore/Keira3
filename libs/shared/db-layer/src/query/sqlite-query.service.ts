@@ -2,6 +2,7 @@ import { inject, Service } from '@angular/core';
 import { ItemExtendedCost, Lock } from '@keira/shared/acore-world-model';
 import { WorldMapArea, WorldMapOverlay } from '@keira/shared/map-viewer';
 import { ConfigService } from '@keira/shared/common-services';
+import { sqliteSquelConfig } from '@keira/shared/config';
 import { TableRow } from '@keira/shared/constants';
 import { from, Observable, of, shareReplay, tap } from 'rxjs';
 import { SqliteService } from '../sqlite.service';
@@ -11,6 +12,7 @@ import { BaseQueryService } from './base-query.service';
 export class SqliteQueryService extends BaseQueryService {
   private readonly sqliteService = inject(SqliteService);
   private readonly configService = inject(ConfigService);
+  protected override readonly squelConfig = sqliteSquelConfig;
 
   private itemDisplayIdCache: Observable<string | null>[] = [];
   private spellDisplayIdCache: Observable<string | null>[] = [];

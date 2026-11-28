@@ -91,6 +91,33 @@ describe('BaseQueryService', () => {
       );
     });
 
+    describe('when the searched text holds characters special to SQL', () => {
+      const searchFor = (myField1: string | number): string => {
+        const { service } = setup();
+        return service.getSearchQuery(table, { fields: { myField1 } });
+      };
+
+      it('should keep a question mark as part of the text', () => {
+        expect(searchFor('Who dares?')).toEqual("SELECT * FROM `my_keira3` WHERE (`myField1` LIKE '%Who dares?%')");
+      });
+
+      it('should escape a trailing backslash so that it does not close the string', () => {
+        expect(searchFor('C:\\')).toEqual("SELECT * FROM `my_keira3` WHERE (`myField1` LIKE '%C:\\\\%')");
+      });
+
+      it('should escape both the backslash and the quote of an injection attempt', () => {
+        expect(searchFor("\\' OR 1=1 -- ")).toEqual("SELECT * FROM `my_keira3` WHERE (`myField1` LIKE '%\\\\\\' OR 1=1 -- %')");
+      });
+
+      it('should leave the LIKE wildcards typed by the user working', () => {
+        expect(searchFor('Ser_ant 50%')).toEqual("SELECT * FROM `my_keira3` WHERE (`myField1` LIKE '%Ser_ant 50%%')");
+      });
+
+      it('should match a number as text', () => {
+        expect(searchFor(1234)).toEqual("SELECT * FROM `my_keira3` WHERE (`myField1` LIKE '%1234%')");
+      });
+    });
+
     it('should properly work when using fields and limit', () => {
       const { service } = setup();
       const queryForm: QueryForm<any> = {

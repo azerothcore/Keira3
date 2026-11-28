@@ -49,7 +49,7 @@ Select pair (`Select*Component` + `Select*Service`):
 - `getFullDeleteInsertQuery<T>(table, rows, idField, [secondIdField], [extraIdField])` — atomic `DELETE` + `INSERT`.
 - `query<T>(sql)` — custom query.
 
-**Squel is a global** (`declare const squel: ...` in `mysql-query.service.ts`) — do not import it. Vitest setup loads it for tests. Use `squelConfig` from `@keira/shared/config` to standardise SQL flavour.
+Build with `squel` and the query service's `this.squelConfig`: `squelConfig` from `@keira/shared/config` escapes strings via `sqlstring.escape` for MySQL; `SqliteQueryService` overrides it with `sqliteSquelConfig`. Bind string values as parameters (`` where('`x` LIKE ?', value) ``), never interpolate them into the condition: squel reads every `?` there as a placeholder, and only bound values get escaped. Numeric ids and keys may be interpolated.
 
 `MysqlService` / `SqliteService` only load under Electron; guard Electron-only code with `ElectronService.isElectron()`. Under `ng:serve:web` they no-op.
 

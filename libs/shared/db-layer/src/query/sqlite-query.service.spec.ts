@@ -24,6 +24,32 @@ describe('SqliteQueryService', () => {
     return { service };
   }
 
+  describe('getSearchQuery()', () => {
+    it('should double the quotes of the searched text, the way SQLite escapes them', () => {
+      const { service } = setup();
+
+      expect(service.getSearchQuery('spells', { fields: { spellName: "Mage's Ward" } })).toEqual(
+        "SELECT * FROM `spells` WHERE (`spellName` LIKE '%Mage''s Ward%')",
+      );
+    });
+
+    it('should leave a backslash as it is, since SQLite does not read it as an escape', () => {
+      const { service } = setup();
+
+      expect(service.getSearchQuery('spells', { fields: { spellName: 'C:\\' } })).toEqual(
+        "SELECT * FROM `spells` WHERE (`spellName` LIKE '%C:\\%')",
+      );
+    });
+
+    it('should keep a question mark as part of the text', () => {
+      const { service } = setup();
+
+      expect(service.getSearchQuery('spells', { fields: { spellName: 'Who?' } })).toEqual(
+        "SELECT * FROM `spells` WHERE (`spellName` LIKE '%Who?%')",
+      );
+    });
+  });
+
   describe('queryValue()', () => {
     it('should correctly work', () => {
       const { service } = setup();

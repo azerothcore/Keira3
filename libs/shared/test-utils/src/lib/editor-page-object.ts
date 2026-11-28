@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TableRow } from '@keira/shared/constants';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { escape } from 'sqlstring';
 import { PageObject } from './keira-page-object';
 import { QueryOutputComponentPage } from './query-output-page-object';
 
@@ -245,12 +246,9 @@ export abstract class EditorPageObject<T> extends PageObject<T> {
     return this.getInputById(fieldId).value;
   }
 
-  /**
-   * Format a value the way squel emits it: strings quoted with single-quotes,
-   * numbers and other primitives left as-is.
-   */
+  /** Format a value the way squel emits it with `squelConfig`: strings escaped by `sqlstring`, numbers left as-is. */
   private formatSqlValue(value: string | number): string {
-    return typeof value === 'string' ? `'${value}'` : `${value}`;
+    return typeof value === 'string' ? escape(value) : `${value}`;
   }
 
   /** Build a `\`col\` = value` fragment matching squel formatting. */

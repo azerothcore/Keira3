@@ -1,11 +1,11 @@
 import { squelConfig } from '@keira/shared/config';
 import { QueryForm, TableRow } from '@keira/shared/constants';
 import { lastValueFrom, map, Observable } from 'rxjs';
-import { escape } from 'sqlstring';
 import squel from 'squel';
 
 export abstract class BaseQueryService {
   protected cache = new Map<string, Map<string, Promise<unknown>>>();
+  protected readonly squelConfig = squelConfig;
 
   abstract query<T extends TableRow>(queryString: string): Observable<T[] | undefined>;
 
@@ -55,7 +55,7 @@ export abstract class BaseQueryService {
     groupFields: string[] | null = null,
     orderFields: string[] | null = null,
   ): string {
-    const query = squel.select(squelConfig).from(table);
+    const query = squel.select(this.squelConfig).from(table);
 
     if (selectFields) {
       query.fields(selectFields);
@@ -66,9 +66,7 @@ export abstract class BaseQueryService {
     for (const filterKey in filters) {
       const filter = filters[filterKey];
       if (filter !== undefined && filter !== null && filter !== '') {
-        const value = escape(`%${filter}%`);
-
-        query.where(`\`${filterKey}\` LIKE ${value}`);
+        query.where(`\`${filterKey}\` LIKE ?`, `%${filter}%`);
       }
     }
 

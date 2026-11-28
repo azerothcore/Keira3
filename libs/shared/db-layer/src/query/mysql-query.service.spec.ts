@@ -4,8 +4,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { SmartScripts } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
+import { squelConfig } from '@keira/shared/config';
 import { MaxRow, MinRow, TableRow } from '@keira/shared/constants';
 import { lastValueFrom, of } from 'rxjs';
+import squel from 'squel';
 import { instance, mock } from 'ts-mockito';
 import { MysqlService } from '../mysql.service';
 import { MysqlQueryService } from './mysql-query.service';
@@ -452,6 +454,14 @@ describe('MysqlQueryService', () => {
       // squel reads a bare `?` in a raw condition as a placeholder, and NPC dialogue is full of them.
       expect(service.getBroadcastTextSearchQuery('Who dares?', 50)).toBe(
         "SELECT * FROM `broadcast_text` WHERE (`MaleText` LIKE '%Who dares?%' OR `FemaleText` LIKE '%Who dares?%') LIMIT 50",
+      );
+    });
+
+    it('should escape a trailing backslash in the searched text', () => {
+      const { service } = setup();
+
+      expect(service.getBroadcastTextSearchQuery('C:\\', 50)).toBe(
+        "SELECT * FROM `broadcast_text` WHERE (`MaleText` LIKE '%C:\\\\%' OR `FemaleText` LIKE '%C:\\\\%') LIMIT 50",
       );
     });
 
@@ -1320,6 +1330,74 @@ describe('MysqlQueryService', () => {
           expect(service.getFullDeleteInsertMultipleKeysQuery(tableName, currentRow, newRow, keys)).toEqual(query);
         });
       }
+    });
+    describe('when a text value holds characters special to SQL', () => {
+      const entry = 1234;
+      const currentRow: MockRow = { entry, name: 'Shin', subname: 'AC-Dev', attribute1: 25, attribute2: 4 };
+
+      it('should escape a trailing backslash in an UPDATE so that it does not close the string', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, name: 'Shin\\' };
+
+        expect(service.getUpdateQuery(tableName, 'entry', currentRow, newRow)).toEqual(
+          "UPDATE `my_table` SET `name` = 'Shin\\\\' WHERE (`entry` = 1234);",
+        );
+      });
+
+      it('should escape both the backslash and the quote of an injection attempt in an UPDATE', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, subname: "\\' OR 1=1 -- " };
+
+        expect(service.getUpdateQuery(tableName, 'entry', currentRow, newRow)).toEqual(
+          "UPDATE `my_table` SET `subname` = '\\\\\\' OR 1=1 -- ' WHERE (`entry` = 1234);",
+        );
+      });
+
+      it('should escape a trailing backslash in the INSERT of a diff query', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, name: 'Shin\\' };
+
+        expect(service.getDiffDeleteInsertOneKeyQuery(tableName, 'entry', [currentRow], [newRow])).toEqual(
+          'DELETE FROM `my_table` WHERE (`entry` IN (1234));\n' +
+            'INSERT INTO `my_table` (`entry`, `name`, `subname`, `attribute1`, `attribute2`) VALUES\n' +
+            "(1234, 'Shin\\\\', 'AC-Dev', 25, 4);\n",
+        );
+      });
+
+      it('should escape a trailing backslash in the INSERT of a full query', () => {
+        const { service } = setup();
+        const row: MockRow = { ...currentRow, subname: 'AC-Dev\\' };
+
+        expect(service.getFullDeleteInsertQuery(tableName, [row], 'entry')).toEqual(
+          'DELETE FROM `my_table` WHERE (`entry` = 1234);\n' +
+            'INSERT INTO `my_table` (`entry`, `name`, `subname`, `attribute1`, `attribute2`) VALUES\n' +
+            "(1234, 'Shin', 'AC-Dev\\\\', 25, 4);\n",
+        );
+      });
+
+      it('should keep a question mark in a text value', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, name: 'Who dares?' };
+
+        expect(service.getUpdateQuery(tableName, 'entry', currentRow, newRow)).toEqual(
+          "UPDATE `my_table` SET `name` = 'Who dares?' WHERE (`entry` = 1234);",
+        );
+      });
+
+      it('should write the values that are not text as before', () => {
+        const query = squel.insert(squelConfig).into(tableName).setFields({ a: 5, b: -1.5, c: null, d: true, e: false, f: '' });
+
+        expect(query.toString()).toEqual("INSERT INTO `my_table` (`a`, `b`, `c`, `d`, `e`, `f`) VALUES (5, -1.5, NULL, TRUE, FALSE, '')");
+      });
+
+      it('should write a line break as an escape sequence', () => {
+        const { service } = setup();
+        const newRow: MockRow = { ...currentRow, name: 'Line 1\nLine 2' };
+
+        expect(service.getUpdateQuery(tableName, 'entry', currentRow, newRow)).toEqual(
+          "UPDATE `my_table` SET `name` = 'Line 1\\nLine 2' WHERE (`entry` = 1234);",
+        );
+      });
     });
   });
 
