@@ -1,3 +1,5 @@
+import type { BlpInfo, RgbaImage } from '@helias32/blp-ts';
+
 export type ImageMime = 'image/png' | 'image/jpeg';
 
 export type BlpOutputVersion = 0 | 1 | 2;
@@ -47,6 +49,11 @@ export interface BlpFiles {
   externalMips: Uint8Array[];
 }
 
+/** A decoded BLP whose mip levels may be missing (BLP0 with some sibling `.bNN` files not found). */
+export interface DecodedBlp extends BlpInfo {
+  mipmaps: (RgbaImage | undefined)[];
+}
+
 export type BatchDirection = 'blp-to-image' | 'image-to-blp';
 export type BatchTarget = 'png' | 'jpeg' | 'blp';
 
@@ -58,6 +65,26 @@ export type ExternalMips = (Uint8Array | undefined)[];
 export interface ImageSize {
   width: number;
   height: number;
+}
+
+export interface LoadedFile {
+  name: string;
+  /** '' when the file has no path on disk: the export is then downloaded. */
+  sourcePath: string;
+  bytes: Uint8Array;
+}
+
+export interface LoadedBlp extends LoadedFile {
+  image: DecodedBlp;
+  /** BLP0 only. */
+  externalMips?: ExternalMips;
+}
+
+export interface LoadedImage extends LoadedFile {
+  mime: ImageMime;
+  width: number;
+  height: number;
+  powerOfTwo: boolean;
 }
 
 export interface ScannedFile {

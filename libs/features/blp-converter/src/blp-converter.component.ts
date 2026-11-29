@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import type { RgbaImage } from '@helias32/blp-ts';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
 import { BlpBatchModalComponent } from './blp-batch-modal/blp-batch-modal.component';
-import { BlpCodecService, DecodedBlp } from './blp-codec.service';
+import { BlpCodecService } from './blp-codec.service';
 import {
   BLP_VERSIONS,
   BlpFiles,
@@ -16,8 +16,10 @@ import {
   DEFAULT_BLP_VERSION,
   DEFAULT_JPEG_QUALITY,
   ExternalMips,
-  ImageMime,
   ImageSize,
+  LoadedBlp,
+  LoadedFile,
+  LoadedImage,
 } from './blp-converter.model';
 import { BlpVersionSelectComponent } from './blp-version-select/blp-version-select.component';
 import {
@@ -32,26 +34,6 @@ import {
   targetExtension,
   withExtension,
 } from './blp-converter.service';
-
-interface LoadedFile {
-  name: string;
-  /** '' when the file has no path on disk: the export is then downloaded. */
-  sourcePath: string;
-  bytes: Uint8Array;
-}
-
-interface LoadedBlp extends LoadedFile {
-  image: DecodedBlp;
-  /** BLP0 only. */
-  externalMips?: ExternalMips;
-}
-
-interface LoadedImage extends LoadedFile {
-  mime: ImageMime;
-  width: number;
-  height: number;
-  powerOfTwo: boolean;
-}
 
 export const ZOOM_LEVELS = [1, 2, 4] as const;
 

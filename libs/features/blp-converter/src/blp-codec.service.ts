@@ -13,12 +13,7 @@ import {
   readBlpInfo,
   type RgbaImage,
 } from '@helias32/blp-ts';
-import { BlpFiles, BlpOutputEncoding, BlpOutputVersion, ExternalMips, ImageMime, ImageSize } from './blp-converter.model';
-
-/** A decoded BLP whose mip levels may be missing (BLP0 with some sibling `.bNN` files not found). */
-export interface DecodedBlp extends BlpInfo {
-  mipmaps: (RgbaImage | undefined)[];
-}
+import { BlpFiles, BlpOutputEncoding, BlpOutputVersion, DecodedBlp, ExternalMips, ImageMime, ImageSize } from './blp-converter.model';
 
 /** The package skips holes: it only reads the entry of the level it decodes. */
 const decodeOptions = (externalMips?: ExternalMips): DecodeOptions => ({ externalMips: externalMips as Uint8Array[] | undefined });

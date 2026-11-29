@@ -15,9 +15,8 @@ import {
   FolderScan,
 } from '../blp-converter.model';
 import { BlpConverterService, qualityFromInput } from '../blp-converter.service';
+import { BatchPhase } from './blp-batch-modal.model';
 import { BlpVersionSelectComponent } from '../blp-version-select/blp-version-select.component';
-
-type Phase = 'options' | 'running' | 'done';
 
 @Component({
   selector: 'keira-blp-batch-modal',
@@ -32,7 +31,7 @@ export class BlpBatchModalComponent implements OnInit, OnDestroy {
   /** Set through the modal's `initialState`. */
   scan!: FolderScan;
 
-  protected readonly phase = signal<Phase>('options');
+  protected readonly phase = signal<BatchPhase>('options');
   protected readonly direction = signal<BatchDirection | undefined>(undefined);
   protected readonly target = signal<BatchTarget>('png');
   protected readonly jpegQuality = signal(DEFAULT_JPEG_QUALITY);
