@@ -22,6 +22,7 @@ import { QuestHandlerService } from '@keira/features/quest';
 import { SpellHandlerService } from '@keira/features/spell';
 import { CreatureImmunitiesHandlerService } from '@keira/features/creature-immunities';
 import { SidebarComponent } from './sidebar.component';
+import { MenuStats } from './sidebar.model';
 import { SidebarService } from './sidebar.service';
 import { MysqlService } from '@keira/shared/db-layer';
 import { ElectronService, LocationService } from '@keira/shared/common-services';
@@ -116,17 +117,21 @@ describe('SidebarComponent', () => {
     page.removeNativeElement();
   });
 
-  it('collapse all button should correctly work ', () => {
+  it('collapse all button should close every section', () => {
     const { page, component } = setup();
-    component.menuStates['creature'] = 'down';
-    component.menuStates['quest'] = 'down';
-    component.menuStates['gameClientEditor'] = 'down';
+    const keys = Object.keys(component.menuStates) as (keyof MenuStats)[];
+    const sectionToggles = page.queryAll<HTMLAnchorElement>('.sidebar-dropdown > a');
+    expect(sectionToggles.length).toBe(keys.length);
+
+    page.clickElements(sectionToggles);
+    expect(page.queryAll('.sidebar-dropdown.active').length).toBe(keys.length);
 
     page.clickElement(page.collapseAll);
 
-    for (const key of Object.keys(component.menuStates)) {
-      expect(component.menuStates[key as keyof typeof component.menuStates]).toEqual('up');
+    for (const key of keys) {
+      expect(component.menuStates[key], key).toEqual('up');
     }
+    expect(page.queryAll('.sidebar-dropdown.active').length).toBe(0);
 
     page.removeNativeElement();
   });
