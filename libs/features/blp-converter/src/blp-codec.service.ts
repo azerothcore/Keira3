@@ -12,7 +12,7 @@ import {
   isPowerOfTwo,
   readBlpInfo,
   type RgbaImage,
-} from 'blp-ts';
+} from '@helias/blp-ts';
 import { BlpFiles, BlpOutputEncoding, BlpOutputVersion, ExternalMips, ImageMime, ImageSize } from './blp-converter.model';
 
 /** A decoded BLP whose mip levels may be missing (BLP0 with some sibling `.bNN` files not found). */

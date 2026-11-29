@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
-import { BlpError, encodeJpeg } from 'blp-ts';
+import { BlpError, encodeJpeg } from '@helias/blp-ts';
 import { BlpCodecService } from './blp-codec.service';
 
 describe('BlpCodecService', () => {

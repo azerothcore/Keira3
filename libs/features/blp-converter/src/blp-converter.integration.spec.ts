@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import * as path from 'path';
-import { decodePng, encodeBlp, encodePng, readBlpInfo } from 'blp-ts';
+import { decodePng, encodeBlp, encodePng, readBlpInfo } from '@helias/blp-ts';
 import { ToastrService } from 'ngx-toastr';
 import { ElectronService } from '@keira/shared/common-services';
 import { closeModalsAfterEach, PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
