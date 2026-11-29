@@ -1,0 +1,22 @@
+<div class="btn-group" dropdown>
+  <button dropdownToggle type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-testid="blp-version-toggle">
+    <img class="game-logo" [src]="current().logo" [alt]="current().game" />
+    BLP{{ current().version }} · {{ current().label | translate }}
+  </button>
+  <ul *dropdownMenu class="dropdown-menu" role="menu">
+    @for (option of BLP_VERSIONS; track option.version) {
+      <li role="menuitem">
+        <button
+          type="button"
+          class="dropdown-item"
+          [class.active]="option.version === version()"
+          [attr.data-testid]="'blp-version-' + option.version"
+          (click)="version.set(option.version)"
+        >
+          <img class="game-logo" [src]="option.logo" [alt]="option.game" />
+          BLP{{ option.version }} · {{ option.label | translate }}
+        </button>
+      </li>
+    }
+  </ul>
+</div>

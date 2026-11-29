@@ -5,6 +5,7 @@ import * as childProcess from 'child_process';
 // the resulting javascript file will look as if you never imported the module at all.
 import { ipcRenderer, webFrame, webUtils } from 'electron';
 import * as fs from 'fs';
+import * as path from 'path';
 
 @Service()
 export class ElectronService {
@@ -13,6 +14,7 @@ export class ElectronService {
   webUtils!: typeof webUtils;
   childProcess!: typeof childProcess;
   fs!: typeof fs;
+  path!: typeof path;
 
   constructor() {
     // Conditional imports
@@ -23,6 +25,7 @@ export class ElectronService {
 
       this.childProcess = window.require('child_process');
       this.fs = window.require('fs');
+      this.path = window.require('path');
     }
   }
 

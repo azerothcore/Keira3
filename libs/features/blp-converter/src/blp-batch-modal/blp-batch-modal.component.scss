@@ -1,0 +1,19 @@
+.found,
+.output-folder,
+.current-file {
+  word-break: break-all;
+}
+
+.quality-input {
+  max-width: 100px;
+}
+
+.encoding-select {
+  max-width: 160px;
+}
+
+.file-list {
+  max-height: 200px;
+  overflow: auto;
+  word-break: break-all;
+}
