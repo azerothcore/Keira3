@@ -47,6 +47,7 @@
     "@ngx-translate/http-loader": "18.1.0",
     "@uiw/codemirror-theme-github": "4.25.12",
     "acorn": "8.19.0",
+    "blp-ts": "file:vendor/blp-ts-0.1.0.tgz",
     "electron-settings": "4.0.4",
     "jquery": "3.8.0",
     "mysql2": "3.24.6",
