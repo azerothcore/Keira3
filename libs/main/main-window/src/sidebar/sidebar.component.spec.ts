@@ -120,6 +120,7 @@ describe('SidebarComponent', () => {
     const { page, component } = setup();
     component.menuStates['creature'] = 'down';
     component.menuStates['quest'] = 'down';
+    component.menuStates['gameClientEditor'] = 'down';
 
     page.clickElement(page.collapseAll);
 
