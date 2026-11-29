@@ -65,10 +65,10 @@
             </div>
           }
         } @else {
-          <div class="d-flex align-items-center gap-2">
-            <span>BLP</span>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <keira-blp-version-select [version]="blpVersion()" (versionChange)="onVersionChange($event)" />
             <select class="form-select form-select-sm encoding-select" data-testid="batch-blp-encoding" (change)="onEncodingChange($event)">
-              @for (encoding of BLP_OUTPUT_ENCODINGS; track encoding) {
+              @for (encoding of encodings(); track encoding) {
                 <option [value]="encoding" [selected]="encoding === blpEncoding()">
                   {{ 'BLP_CONVERTER.ENCODINGS.' + encoding | translate }}
                 </option>
@@ -115,6 +115,11 @@
         </div>
       }
 
+      @if (missingMipsCount()) {
+        <div class="alert alert-warning" data-testid="missing-mips-count">
+          {{ 'BLP_CONVERTER.BATCH.MISSING_MIPS_COUNT' | translate: { count: missingMipsCount() } }}
+        </div>
+      }
       @if (warnCount()) {
         <div class="alert alert-warning" data-testid="warn-count">
           {{ 'BLP_CONVERTER.BATCH.WARN_COUNT' | translate: { count: warnCount() } }}
@@ -162,6 +167,12 @@
             <th>{{ 'BLP_CONVERTER.BATCH.WARNED' | translate }}</th>
             <td data-testid="summary-warned">{{ result.warned.length }}</td>
           </tr>
+          @if (result.missingMips.length) {
+            <tr>
+              <th>{{ 'BLP_CONVERTER.BATCH.MISSING_MIPS' | translate }}</th>
+              <td data-testid="summary-missing-mips">{{ result.missingMips.length }}</td>
+            </tr>
+          }
         </tbody>
       </table>
       @if (result.failed.length) {
@@ -169,7 +180,8 @@
         <ul class="file-list" data-testid="failures">
           @for (failure of result.failed; track failure.file) {
             <li>
-              <code>{{ failure.file }}</code>: {{ failure.message }}
+              <code>{{ failure.file }}</code>:
+              {{ failure.missingFile ? ('BLP_CONVERTER.BATCH.MISSING_FILE' | translate: { file: failure.missingFile }) : failure.message }}
             </li>
           }
         </ul>
@@ -180,6 +192,16 @@
           @for (file of result.warned; track file) {
             <li>
               <code>{{ file }}</code>
+            </li>
+          }
+        </ul>
+      }
+      @if (result.missingMips.length) {
+        <h6>{{ 'BLP_CONVERTER.BATCH.MISSING_MIPS_LIST' | translate }}</h6>
+        <ul class="file-list" data-testid="missing-mips">
+          @for (entry of result.missingMips; track entry.file) {
+            <li>
+              <code>{{ entry.file }}</code>: {{ entry.missing.join(', ') }}
             </li>
           }
         </ul>

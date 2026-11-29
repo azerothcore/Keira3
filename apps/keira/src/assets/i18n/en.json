@@ -1037,6 +1037,10 @@
     "FOLDER_DESKTOP_ONLY": "Converting a whole folder works in the desktop app only.",
     "UNSUPPORTED_FILE": "{{name}} is not a BLP, PNG or JPEG file.",
     "LOAD_ERROR": "Cannot read {{name}}: {{error}}",
+    "BLP0_MISSING_FIRST_MIP": "Cannot open {{name}}: it is a BLP0 file and its full-size image is stored in {{file}}, which was not found next to it.",
+    "BLP0_MISSING_FIRST_MIP_WEB": "Cannot open {{name}}: it is a BLP0 file and its full-size image is stored in {{file}}. Choose or drop the .blp file together with its .b00, .b01… files.",
+    "BLP0_MISSING_MIPS": "Some mip files of this BLP0 were not found, so their levels cannot be shown: {{files}}",
+    "MIP_MISSING": "(missing)",
     "SCANNING": "Looking for files… {{count}} found",
     "NO_FILES": "No BLP, PNG or JPEG files found in {{folder}}",
     "VERSION": "Version",
@@ -1050,13 +1054,23 @@
     "EXPORT_PNG": "Export PNG",
     "EXPORT_JPEG": "Export JPEG",
     "EXPORT_HINT": "Exports the full-size image. JPEG puts transparent pixels on a black background.",
+    "BLP_VERSION": "BLP version",
     "BLP_ENCODING": "BLP encoding",
+    "VERSIONS": {
+      "BLP0": "Warcraft III (beta)",
+      "BLP1": "Warcraft III",
+      "BLP2": "World of Warcraft"
+    },
+    "OUTPUT_NAME": "File name",
+    "OUTPUT_NAME_INVALID": "Enter a file name without folders or any of these characters: \\ / : * ? \" < > |",
     "SAVE_AS_BLP": "Save as BLP",
     "NOT_POWER_OF_TWO": "This image is not power-of-two sized ({{width}}×{{height}}). The result may not be what you expect in the game client.",
     "SAVED": "Saved {{path}}",
+    "SAVED_BLP0": "Saved {{path}} and its {{count}} mip files",
     "SAVE_ERROR": "Cannot save the file: {{error}}",
     "OVERWRITE_TITLE": "Overwrite file?",
     "OVERWRITE_CONTENT": "{{path}} already exists. Do you want to replace it?",
+    "OVERWRITE_CONTENT_MANY": "These files already exist in {{folder}}: {{names}}. Do you want to replace them?",
     "ENCODINGS": {
       "palette": "Palette",
       "dxt1": "DXT1",
@@ -1077,6 +1091,7 @@
       "CHECKING_EXISTING": "Checking for existing files…",
       "SKIP": "Skip",
       "OVERWRITE": "Overwrite",
+      "MISSING_MIPS_COUNT": "{{count}} BLP0 files have missing mip files (.b00, .b01…). Those without .b00 cannot be converted.",
       "WARN_COUNT": "{{count}} files are not power-of-two sized. They are converted as they are, but may not look right in the game client.",
       "CONVERT": "Convert",
       "CANCEL": "Cancel",
@@ -1087,8 +1102,11 @@
       "SKIPPED": "Skipped",
       "FAILED": "Failed",
       "WARNED": "Not power-of-two",
+      "MISSING_MIPS": "BLP0 with missing mip files",
+      "MISSING_FILE": "{{file}} not found",
       "FAILURES": "Failed files",
-      "WARNINGS": "Converted, but not power-of-two sized"
+      "WARNINGS": "Converted, but not power-of-two sized",
+      "MISSING_MIPS_LIST": "BLP0 files with missing mip files"
     }
   }
 }

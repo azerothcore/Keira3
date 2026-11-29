@@ -19,29 +19,71 @@ describe('BlpCodecService', () => {
     const codec = setup();
     const png = codec.encodePng(image);
 
-    const blp = codec.imageToBlp(png, 'image/png', 'palette');
+    const blp = codec.imageToBlp(png, 'image/png', 2, 'palette').blp;
 
     expect(codec.readInfo(blp)).toEqual({ version: 2, encoding: 'palette', alphaBits: 8, width: 4, height: 2, mipCount: 3 });
     expect(codec.decode(blp).mipmaps[0]).toEqual(image);
     expect(codec.decodeImage(codec.toPng(blp), 'image/png')).toEqual(image);
   });
 
-  it('writes the DXT encodings', () => {
+  it('writes the DXT and BGRA encodings', () => {
     const codec = setup();
     const png = codec.encodePng(image);
 
-    expect(codec.readInfo(codec.imageToBlp(png, 'image/png', 'dxt1')).encoding).toBe('dxt1');
-    expect(codec.readInfo(codec.imageToBlp(png, 'image/png', 'dxt5')).encoding).toBe('dxt5');
+    expect(codec.readInfo(codec.imageToBlp(png, 'image/png', 2, 'dxt3').blp).encoding).toBe('dxt3');
+    expect(codec.readInfo(codec.imageToBlp(png, 'image/png', 2, 'bgra').blp).encoding).toBe('bgra');
+    expect(codec.readInfo(codec.imageToBlp(png, 'image/png', 2, 'dxt1').blp).encoding).toBe('dxt1');
+    expect(codec.readInfo(codec.imageToBlp(png, 'image/png', 2, 'dxt5').blp).encoding).toBe('dxt5');
   });
 
   it('exports BLP to JPEG and reads JPEG input', () => {
     const codec = setup();
-    const blp = codec.imageToBlp(codec.encodePng(image), 'image/png', 'palette');
+    const blp = codec.imageToBlp(codec.encodePng(image), 'image/png', 2, 'palette').blp;
 
     const jpeg = codec.toJpeg(blp, 90);
 
     expect(codec.decodeImage(jpeg, 'image/jpeg')).toEqual(expect.objectContaining({ width: 4, height: 2 }));
-    expect(codec.readInfo(codec.imageToBlp(jpeg, 'image/jpeg', 'palette')).alphaBits).toBe(0);
+    expect(codec.readInfo(codec.imageToBlp(jpeg, 'image/jpeg', 2, 'palette').blp).alphaBits).toBe(0);
+  });
+
+  it('writes BLP1 with its mips inside the file', () => {
+    const codec = setup();
+    const files = codec.imageToBlp(codec.encodePng(image), 'image/png', 1, 'jpeg');
+
+    expect(files.externalMips).toEqual([]);
+    expect(codec.readInfo(files.blp)).toEqual(expect.objectContaining({ version: 1, encoding: 'jpeg' }));
+    expect(codec.decode(files.blp).mipmaps).toHaveLength(3);
+  });
+
+  describe('BLP0', () => {
+    function blp0() {
+      const codec = setup();
+      return { codec, ...codec.imageToBlp(codec.encodePng(image), 'image/png', 0, 'palette') };
+    }
+
+    it('writes one external file per mip level and reads them back', () => {
+      const { codec, blp, externalMips } = blp0();
+
+      expect(codec.readInfo(blp)).toEqual(expect.objectContaining({ version: 0, mipCount: 3 }));
+      expect(externalMips).toHaveLength(3);
+      expect(codec.decode(blp, externalMips).mipmaps[0]).toEqual(image);
+      expect(codec.decodeImage(codec.toPng(blp, externalMips), 'image/png')).toEqual(image);
+      expect(codec.decodeImage(codec.toJpeg(blp, 90, externalMips), 'image/jpeg')).toEqual(expect.objectContaining({ width: 4 }));
+    });
+
+    it('leaves the levels whose file is missing undefined', () => {
+      const { codec, blp, externalMips } = blp0();
+
+      const decoded = codec.decode(blp, [externalMips[0], undefined, externalMips[2]]);
+
+      expect(decoded.mipmaps.map((mip) => mip && `${mip.width}×${mip.height}`)).toEqual(['4×2', undefined, '1×1']);
+      expect(codec.decode(blp).mipmaps).toEqual([undefined, undefined, undefined]);
+    });
+
+    it('fails to export without the .b00 file', () => {
+      const { codec, blp } = blp0();
+      expect(() => codec.toPng(blp)).toThrow(BlpError);
+    });
   });
 
   it('isPowerOfTwo() checks both sides', () => {

@@ -5,7 +5,17 @@ import * as path from 'path';
 import { ElectronService } from '@keira/shared/common-services';
 import { BlpCodecService } from './blp-codec.service';
 import { BatchOptions, ScannedFile } from './blp-converter.model';
-import { BlpConverterService, isBlp, mimeOf, targetExtension, withExtension } from './blp-converter.service';
+import {
+  BlpConverterService,
+  externalMipName,
+  isBlp,
+  isExternalMip,
+  matchExternalMips,
+  mimeOf,
+  outputFileName,
+  targetExtension,
+  withExtension,
+} from './blp-converter.service';
 
 describe('BlpConverterService', () => {
   const dirent = (parentPath: string, name: string, isFile = true) => ({ parentPath, name, isFile: () => isFile });
@@ -33,7 +43,7 @@ describe('BlpConverterService', () => {
       isPowerOfTwo: vi.fn((w: number, h: number) => w === 64 && h === 64),
       toPng: vi.fn(() => new Uint8Array([1])),
       toJpeg: vi.fn(() => new Uint8Array([2])),
-      imageToBlp: vi.fn(() => new Uint8Array([3])),
+      imageToBlp: vi.fn(() => ({ blp: new Uint8Array([3]), externalMips: [] as Uint8Array[] })),
       errorMessage: vi.fn((e: Error) => e.message),
     };
     TestBed.configureTestingModule({
@@ -49,6 +59,7 @@ describe('BlpConverterService', () => {
   const options = (overrides: Partial<BatchOptions> = {}): BatchOptions => ({
     target: 'png',
     jpegQuality: 80,
+    blpVersion: 2,
     blpEncoding: 'palette',
     overwrite: false,
     ...overrides,
@@ -75,6 +86,35 @@ describe('BlpConverterService', () => {
       expect(withExtension('C:\\a.b\\icon', '.png')).toBe('C:\\a.b\\icon.png');
       expect(targetExtension('jpeg')).toBe('.jpg');
     });
+
+    it('name the BLP0 mip files and recognise them case-insensitively', () => {
+      expect(externalMipName('/a/Icon.blp', 0)).toBe('/a/Icon.b00');
+      expect(externalMipName('Icon.BLP', 15)).toBe('Icon.b15');
+      expect(isExternalMip('ICON.B07')).toBe(true);
+      expect(isExternalMip('icon.b1')).toBe(false);
+      expect(isExternalMip('icon.blp')).toBe(false);
+    });
+
+    it('matchExternalMips() finds each level by name, case-insensitively, and lists the missing ones', () => {
+      expect(matchExternalMips('icon.blp', 3, ['ICON.B00', 'other.b01', 'icon.b02', 'icon.blp'], (name) => name)).toEqual({
+        found: ['ICON.B00', undefined, 'icon.b02'],
+        missing: ['icon.b01'],
+      });
+    });
+
+    it('outputFileName() adds or fixes the extension and refuses names that are not plain file names', () => {
+      expect(outputFileName(' icon ', '.png')).toBe('icon.png');
+      expect(outputFileName('icon.blp', '.png')).toBe('icon.png');
+      expect(outputFileName('icon.PNG', '.png')).toBe('icon.PNG');
+      expect(outputFileName('icon.jpeg', '.jpg')).toBe('icon.jpeg');
+      expect(outputFileName('icon.jpeg', '.png')).toBe('icon.png');
+      expect(outputFileName('v1.2', '.blp')).toBe('v1.2.blp');
+      expect(outputFileName('', '.png')).toBeUndefined();
+      expect(outputFileName('  .png', '.png')).toBeUndefined();
+      expect(outputFileName('sub/icon', '.png')).toBeUndefined();
+      expect(outputFileName('sub\\icon', '.png')).toBeUndefined();
+      expect(outputFileName('a:b', '.png')).toBeUndefined();
+    });
   });
 
   it('getPath() asks Electron for the path, and returns "" in the web build', () => {
@@ -84,7 +124,7 @@ describe('BlpConverterService', () => {
     expect(setup(false).service.getPath(file)).toBe('');
   });
 
-  it('isDirectory(), exists(), writeFile() and siblingPath() use the file system', async () => {
+  it('isDirectory(), exists(), writeFiles() and siblingPath() use the file system', async () => {
     const { service, fs } = setup();
     fs.promises.stat.mockResolvedValue({ isDirectory: () => true });
 
@@ -92,9 +132,39 @@ describe('BlpConverterService', () => {
     expect(await service.exists('/data/x')).toBe(false);
     fs.promises.access.mockResolvedValue(undefined);
     expect(await service.exists('/data/x')).toBe(true);
-    await service.writeFile('/data/x', new Uint8Array([1]));
+    await service.writeFiles('/data/x', new Uint8Array([1]));
     expect(fs.promises.writeFile).toHaveBeenCalledWith('/data/x', new Uint8Array([1]));
-    expect(service.siblingPath('/data/x.blp', '.png')).toBe('/data/x.png');
+    expect(service.siblingPath('/data/x.blp', 'y.png')).toBe('/data/y.png');
+  });
+
+  it('writeFiles() writes the BLP0 mip files next to the BLP', async () => {
+    const { service, fs } = setup();
+    await service.writeFiles('/data/w.blp', new Uint8Array([1]), [new Uint8Array([2]), new Uint8Array([3])]);
+    expect(fs.promises.writeFile.mock.calls).toEqual([
+      ['/data/w.blp', new Uint8Array([1])],
+      ['/data/w.b00', new Uint8Array([2])],
+      ['/data/w.b01', new Uint8Array([3])],
+    ]);
+  });
+
+  it('existingFiles() lists which of the file and its mip files exist', async () => {
+    const { service, fs } = setup();
+    fs.promises.access.mockImplementation(
+      (p: string) => (p.endsWith('.b01') ? Promise.resolve() : Promise.reject(new Error('ENOENT'))) as never,
+    );
+    expect(await service.existingFiles('/data/w.blp', 3)).toEqual(['/data/w.b01']);
+    expect(await service.existingFiles('/data/w.blp')).toEqual([]);
+  });
+
+  it('readExternalMips() reads the sibling mip files of a BLP0, case-insensitively', async () => {
+    const { service, fs } = setup();
+    fs.promises.readdir.mockResolvedValue(['w.blp', 'W.B00', 'w.b02', 'notes.txt']);
+
+    expect(await service.readExternalMips('/data/w.blp', 3)).toEqual({
+      mips: [new Uint8Array('/data/W.B00'.length), undefined, new Uint8Array('/data/w.b02'.length)],
+      missing: ['w.b01'],
+    });
+    expect(fs.promises.readdir).toHaveBeenCalledWith('/data');
   });
 
   it('download() clicks a link to a blob URL', () => {
@@ -152,6 +222,31 @@ describe('BlpConverterService', () => {
       expect(onProgress).toHaveBeenLastCalledWith(5);
     });
 
+    it('attaches the sibling mip files to BLP0 files instead of listing them', async () => {
+      const { service, fs, codec } = setup();
+      fs.promises.readdir.mockResolvedValue([
+        dirent('/data/icons', 'w.blp'),
+        dirent('/data/icons', 'W.B00'),
+        dirent('/data/icons', 'w.b01'),
+        dirent('/data/icons', 'x.blp'),
+        dirent('/data/icons', 'x.b01'),
+        dirent('/data/icons/sub', 'y.blp'),
+        dirent('/data/icons', 'y.b00'),
+        dirent('/data/icons', 'z.b00', false),
+      ]);
+      codec.readInfo.mockReturnValue({ version: 0, width: 64, height: 64, mipCount: 2 } as never);
+
+      const scan = await service.scanFolder('/data/icons');
+
+      expect(scan.blpFiles.map((f) => f.relativePath)).toEqual(['w.blp', 'x.blp', path.join('sub', 'y.blp')]);
+      expect(scan.imageFiles).toEqual([]);
+      expect(scan.blpFiles[0]).toEqual(
+        expect.objectContaining({ externalMips: ['/data/icons/W.B00', '/data/icons/w.b01'], missingMips: [] }),
+      );
+      expect(scan.blpFiles[1]).toEqual(expect.objectContaining({ externalMips: [undefined, '/data/icons/x.b01'], missingMips: ['x.b00'] }));
+      expect(scan.blpFiles[2]).toEqual(expect.objectContaining({ externalMips: [undefined, undefined], missingMips: ['y.b00', 'y.b01'] }));
+    });
+
     it('works without a progress callback', async () => {
       const { service, fs } = setup();
       fs.promises.readdir.mockResolvedValue([dirent('/data', 'a.blp')]);
@@ -172,18 +267,34 @@ describe('BlpConverterService', () => {
       (p: string) => (p.endsWith('a.png') ? Promise.resolve() : Promise.reject(new Error('ENOENT'))) as never,
     );
 
-    expect(await service.countExisting('/data/icons', [file('a.blp'), file('b.blp')], 'png')).toBe(1);
+    expect(await service.countExisting('/data/icons', [file('a.blp'), file('b.blp')], 'png', 2)).toBe(1);
+  });
+
+  it('countExisting() also counts a BLP0 output whose .b00 exists', async () => {
+    const { service, fs } = setup();
+    fs.promises.access.mockImplementation(
+      (p: string) => (p.endsWith('a.b00') ? Promise.resolve() : Promise.reject(new Error('ENOENT'))) as never,
+    );
+
+    expect(await service.countExisting('/data/icons', [file('a.png'), file('b.png')], 'blp', 0)).toBe(1);
+    expect(await service.countExisting('/data/icons', [file('a.png'), file('b.png')], 'blp', 1)).toBe(0);
   });
 
   it('convert() calls the codec for each target', () => {
     const { service, codec } = setup();
     const bytes = new Uint8Array([9]);
 
-    expect(service.convert(bytes, 'a.blp', options())).toEqual(new Uint8Array([1]));
-    expect(service.convert(bytes, 'a.blp', options({ target: 'jpeg' }))).toEqual(new Uint8Array([2]));
-    expect(codec.toJpeg).toHaveBeenCalledWith(bytes, 80);
-    expect(service.convert(bytes, 'a.JPG', options({ target: 'blp', blpEncoding: 'dxt5' }))).toEqual(new Uint8Array([3]));
-    expect(codec.imageToBlp).toHaveBeenCalledWith(bytes, 'image/jpeg', 'dxt5');
+    const mips = [new Uint8Array([8])];
+
+    expect(service.convert(bytes, 'a.blp', options(), mips)).toEqual({ blp: new Uint8Array([1]), externalMips: [] });
+    expect(codec.toPng).toHaveBeenCalledWith(bytes, mips);
+    expect(service.convert(bytes, 'a.blp', options({ target: 'jpeg' }))).toEqual({ blp: new Uint8Array([2]), externalMips: [] });
+    expect(codec.toJpeg).toHaveBeenCalledWith(bytes, 80, undefined);
+    expect(service.convert(bytes, 'a.JPG', options({ target: 'blp', blpVersion: 1, blpEncoding: 'jpeg' }))).toEqual({
+      blp: new Uint8Array([3]),
+      externalMips: [],
+    });
+    expect(codec.imageToBlp).toHaveBeenCalledWith(bytes, 'image/jpeg', 1, 'jpeg');
   });
 
   describe('runBatch()', () => {
@@ -208,6 +319,7 @@ describe('BlpConverterService', () => {
         skipped: 1,
         failed: [{ file: 'bad.blp', message: 'Not a BLP file' }],
         warned: ['npot.blp'],
+        missingMips: [],
         cancelled: false,
       });
       expect(fs.promises.mkdir).toHaveBeenCalledWith('/data/icons-png/sub', { recursive: true });
@@ -232,6 +344,53 @@ describe('BlpConverterService', () => {
       expect(result.converted).toBe(1);
       expect(fs.promises.access).not.toHaveBeenCalled();
       expect(fs.promises.writeFile).toHaveBeenCalledWith('/data/icons-png/a.png', new Uint8Array([1]));
+    });
+
+    it('passes the .b00 of BLP0 files, and reports those with missing mip files', async () => {
+      const { service, codec } = setup();
+      const files: ScannedFile[] = [
+        { ...file('w.blp'), externalMips: ['/data/icons/w.b00', undefined], missingMips: ['w.b01'] },
+        { ...file('x.blp'), externalMips: [undefined, '/data/icons/x.b01'], missingMips: ['x.b00'] },
+        { ...file('y.blp'), externalMips: ['/data/icons/y.b00'], missingMips: [] },
+      ];
+
+      const result = await service.runBatch('/data/icons', files, options(), vi.fn(), new AbortController().signal);
+
+      expect(codec.toPng).toHaveBeenCalledWith(new Uint8Array('/data/icons/w.blp'.length), [new Uint8Array('/data/icons/w.b00'.length)]);
+      expect(codec.toPng).toHaveBeenCalledTimes(2);
+      expect(result).toEqual(
+        expect.objectContaining({
+          converted: 2,
+          failed: [{ file: 'x.blp', message: 'x.b00 not found', missingFile: 'x.b00' }],
+          missingMips: [
+            { file: 'w.blp', missing: ['w.b01'] },
+            { file: 'x.blp', missing: ['x.b00'] },
+          ],
+        }),
+      );
+    });
+
+    it('writes BLP0 output with its mip files, and skips it when its .b00 already exists', async () => {
+      const { service, fs, codec } = setup();
+      codec.imageToBlp.mockReturnValue({ blp: new Uint8Array([3]), externalMips: [new Uint8Array([4]), new Uint8Array([5])] });
+      fs.promises.access.mockImplementation(
+        (p: string) => (p.endsWith('old.b00') ? Promise.resolve() : Promise.reject(new Error('ENOENT'))) as never,
+      );
+
+      const result = await service.runBatch(
+        '/data/icons',
+        [file('a.png'), file('old.png')],
+        options({ target: 'blp', blpVersion: 0 }),
+        vi.fn(),
+        new AbortController().signal,
+      );
+
+      expect(result).toEqual(expect.objectContaining({ converted: 1, skipped: 1 }));
+      expect(fs.promises.writeFile.mock.calls).toEqual([
+        ['/data/icons-blp/a.blp', new Uint8Array([3])],
+        ['/data/icons-blp/a.b00', new Uint8Array([4])],
+        ['/data/icons-blp/a.b01', new Uint8Array([5])],
+      ]);
     });
 
     it('stops when cancelled', async () => {

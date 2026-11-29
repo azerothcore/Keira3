@@ -2,9 +2,9 @@ import { Service } from '@angular/core';
 import {
   blpToJpeg,
   blpToPng,
-  type BlpImage,
   type BlpInfo,
   decodeBlp,
+  type DecodeOptions,
   decodeJpeg,
   decodePng,
   encodePng,
@@ -13,7 +13,15 @@ import {
   readBlpInfo,
   type RgbaImage,
 } from 'blp-ts';
-import { BlpOutputEncoding, ImageMime, ImageSize } from './blp-converter.model';
+import { BlpFiles, BlpOutputEncoding, BlpOutputVersion, ExternalMips, ImageMime, ImageSize } from './blp-converter.model';
+
+/** A decoded BLP whose mip levels may be missing (BLP0 with some sibling `.bNN` files not found). */
+export interface DecodedBlp extends BlpInfo {
+  mipmaps: (RgbaImage | undefined)[];
+}
+
+/** The package skips holes: it only reads the entry of the level it decodes. */
+const decodeOptions = (externalMips?: ExternalMips): DecodeOptions => ({ externalMips: externalMips as Uint8Array[] | undefined });
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -24,21 +32,33 @@ export class BlpCodecService {
     return readBlpInfo(bytes);
   }
 
-  decode(bytes: Uint8Array): BlpImage {
-    return decodeBlp(bytes);
+  /** BLP0 levels are decoded one by one, so a missing `.bNN` file leaves only its own level undefined. */
+  decode(bytes: Uint8Array, externalMips?: ExternalMips): DecodedBlp {
+    const info = readBlpInfo(bytes);
+    if (info.version !== 0) {
+      return decodeBlp(bytes);
+    }
+    const options = decodeOptions(externalMips);
+    const mipmaps = Array.from({ length: info.mipCount }, (_, mipLevel) =>
+      externalMips?.[mipLevel] ? decodeBlp(bytes, { ...options, mipLevel }).mipmaps[0] : undefined,
+    );
+    return { ...info, mipmaps };
   }
 
-  toPng(bytes: Uint8Array): Uint8Array {
-    return blpToPng(bytes);
+  toPng(bytes: Uint8Array, externalMips?: ExternalMips): Uint8Array {
+    return blpToPng(bytes, decodeOptions(externalMips));
   }
 
   /** Transparency is composited onto black. */
-  toJpeg(bytes: Uint8Array, quality: number): Uint8Array {
-    return blpToJpeg(bytes, { quality });
+  toJpeg(bytes: Uint8Array, quality: number, externalMips?: ExternalMips): Uint8Array {
+    return blpToJpeg(bytes, { ...decodeOptions(externalMips), quality });
   }
 
-  imageToBlp(bytes: Uint8Array, mime: ImageMime, encoding: BlpOutputEncoding): Uint8Array {
-    return imageToBlp(bytes, mime, { version: 2, encoding });
+  imageToBlp(bytes: Uint8Array, mime: ImageMime, version: BlpOutputVersion, encoding: BlpOutputEncoding): BlpFiles {
+    if (version === 0) {
+      return imageToBlp(bytes, mime, { version, encoding });
+    }
+    return { blp: imageToBlp(bytes, mime, { version, encoding }), externalMips: [] };
   }
 
   encodePng(image: RgbaImage): Uint8Array {

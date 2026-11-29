@@ -27,9 +27,9 @@ class BlpConverterPage extends PageObject<BlpConverterComponent> {
     this.byTestId(id).click();
     await this.settle();
   }
-  async drop(file: File): Promise<void> {
+  async drop(...files: File[]): Promise<void> {
     const event = new Event('drop', { cancelable: true });
-    Object.defineProperty(event, 'dataTransfer', { value: { files: [file], items: [] } });
+    Object.defineProperty(event, 'dataTransfer', { value: { files, items: [] } });
     this.byTestId('drop-zone').dispatchEvent(event);
     await this.settle();
   }
@@ -39,6 +39,9 @@ class BlpConverterPage extends PageObject<BlpConverterComponent> {
 describe('BlpConverter integration', () => {
   const opaque = (width: number, height: number) => ({ width, height, data: new Uint8Array(width * height * 4).fill(200) });
   const blpBytes = encodeBlp(opaque(8, 8), { version: 2, encoding: 'palette' });
+  const blp0 = encodeBlp(opaque(4, 4), { version: 0, encoding: 'palette' });
+  const blp0Files = (base: string) =>
+    Object.fromEntries([[`${base}.blp`, blp0.blp], ...blp0.externalMips.map((mip, level) => [`${base}.b0${level}`, mip])]);
 
   closeModalsAfterEach();
 
@@ -51,13 +54,14 @@ describe('BlpConverter integration', () => {
         readFile: vi.fn((p: string) => Promise.resolve(files.get(p) as Uint8Array)),
         writeFile: vi.fn((p: string, bytes: Uint8Array) => Promise.resolve(void files.set(p, bytes))),
         mkdir: vi.fn(() => Promise.resolve()),
-        readdir: vi.fn((folder: string) =>
-          Promise.resolve(
-            [...files.keys()]
-              .filter((p) => p.startsWith(`${folder}/`))
-              .map((p) => ({ parentPath: path.dirname(p), name: path.basename(p), isFile: () => true })),
-          ),
-        ),
+        readdir: vi.fn((folder: string, options?: { recursive: boolean }) => {
+          const inside = [...files.keys()].filter((p) => (options?.recursive ? p.startsWith(`${folder}/`) : path.dirname(p) === folder));
+          return Promise.resolve(
+            options?.recursive
+              ? inside.map((p) => ({ parentPath: path.dirname(p), name: path.basename(p), isFile: () => true }))
+              : inside.map((p) => path.basename(p)),
+          );
+        }),
       },
     };
     const electronService = { isElectron: () => true, fs, path, webUtils: { getPathForFile: (file: File) => `/data/${file.name}` } };
@@ -102,6 +106,48 @@ describe('BlpConverter integration', () => {
     expect(readBlpInfo(files.get('/data/odd.blp') as Uint8Array)).toEqual(
       expect.objectContaining({ encoding: 'palette', width: 6, height: 8 }),
     );
+  });
+
+  it('opens a BLP0 with the mip files found next to it, and exports it to PNG', async () => {
+    const { page, files } = setup(blp0Files('/data/wc3'));
+
+    await page.drop(new File([blp0.blp as Uint8Array<ArrayBuffer>], 'wc3.blp'));
+
+    expect(page.text('info-version')).toBe('BLP0');
+    expect(page.byTestId<HTMLSelectElement>('mip-select').options.length).toBe(3);
+    expect(page.byTestId('warning', false)).toBeNull();
+    await page.click('export-png');
+    expect(decodePng(files.get('/data/wc3.png') as Uint8Array)).toEqual(opaque(4, 4));
+  });
+
+  it('saves a PNG as BLP0 under a chosen name, then opens the result again', async () => {
+    const { page, files } = setup();
+    await page.drop(new File([encodePng(opaque(4, 4)) as Uint8Array<ArrayBuffer>], 'art.png'));
+
+    page.fixture.componentInstance['onVersionChange'](0);
+    page.setInputValue(page.byTestId<HTMLInputElement>('output-name'), 'custom');
+    await page.click('save-blp');
+
+    expect([...files.keys()].sort()).toEqual(['/data/custom.b00', '/data/custom.b01', '/data/custom.b02', '/data/custom.blp']);
+    await page.drop(new File([files.get('/data/custom.blp') as Uint8Array<ArrayBuffer>], 'custom.blp'));
+    expect(page.text('info-version')).toBe('BLP0');
+    expect(page.text('info-size')).toBe('4×4');
+  });
+
+  it('converts the BLP0 files of a folder, reporting the missing mip files', async () => {
+    const all = blp0Files('/data/wc3/a');
+    const partial = blp0Files('/data/wc3/b');
+    delete partial['/data/wc3/b.b00'];
+    const { page, files } = setup({ ...all, ...partial });
+
+    await page.drop(new File([], 'wc3'));
+    await page.click('convert');
+
+    expect(page.text('summary-converted')).toBe('1');
+    expect(page.text('summary-failed')).toBe('1');
+    expect(page.text('summary-missing-mips')).toBe('1');
+    expect(page.text('missing-mips')).toContain('b.b00');
+    expect(decodePng(files.get('/data/wc3-png/a.png') as Uint8Array)).toEqual(opaque(4, 4));
   });
 
   it('converts a dropped folder through the batch modal', async () => {

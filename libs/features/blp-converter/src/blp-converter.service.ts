@@ -7,6 +7,9 @@ import {
   BatchProgress,
   BatchResult,
   BatchTarget,
+  BlpFiles,
+  BlpOutputVersion,
+  ExternalMips,
   FolderScan,
   ImageMime,
   ScannedFile,
@@ -27,6 +30,57 @@ export function mimeOf(fileName: string): ImageMime | undefined {
 
 export function isBlp(fileName: string): boolean {
   return fileName.toLowerCase().endsWith('.blp');
+}
+
+/** BLP0 keeps each mip level in a sibling file: `name.b00` to `name.b15`. */
+export function isExternalMip(fileName: string): boolean {
+  return /\.b\d\d$/i.test(fileName);
+}
+
+export function externalMipName(blpFileName: string, level: number): string {
+  return withExtension(blpFileName, `.b${String(level).padStart(2, '0')}`);
+}
+
+/**
+ * Picks the sibling mip files of a BLP0 among `candidates`, matching names case-insensitively.
+ * `found[level]` is undefined, and the expected name is listed in `missing`, for each level not found.
+ */
+export function matchExternalMips<T>(
+  blpFileName: string,
+  mipCount: number,
+  candidates: readonly T[],
+  nameOf: (candidate: T) => string,
+): { found: (T | undefined)[]; missing: string[] } {
+  const byName = new Map(candidates.map((candidate) => [nameOf(candidate).toLowerCase(), candidate]));
+  const missing: string[] = [];
+  const found = Array.from({ length: mipCount }, (_, level) => {
+    const name = externalMipName(blpFileName, level);
+    const candidate = byName.get(name.toLowerCase());
+    if (!candidate) {
+      missing.push(name);
+    }
+    return candidate;
+  });
+  return { found, missing };
+}
+
+const KNOWN_EXTENSIONS = ['.blp', '.png', '.jpg', '.jpeg'];
+/** Path separators, plus the characters Windows does not allow in file names. */
+const INVALID_FILE_NAME = /[\\/:*?"<>|]/;
+
+/**
+ * The file name the user typed, with its extension added, or replaced when it is another BLP/PNG/JPEG
+ * extension (`.jpeg` is kept for JPEG). Undefined when the name is empty or not a plain file name.
+ */
+export function outputFileName(name: string, extension: string): string | undefined {
+  const trimmed = name.trim();
+  const known = KNOWN_EXTENSIONS.find((candidate) => trimmed.toLowerCase().endsWith(candidate));
+  const base = known ? trimmed.slice(0, -known.length) : trimmed;
+  if (!base || INVALID_FILE_NAME.test(base)) {
+    return undefined;
+  }
+  const keep = known === extension || (extension === '.jpg' && known === '.jpeg');
+  return keep ? trimmed : base + extension;
 }
 
 /** Replaces the extension of a file name or path. */
@@ -76,13 +130,40 @@ export class BlpConverterService {
     );
   }
 
-  /** Path of `sourcePath` with its extension replaced, in the same folder. */
-  siblingPath(sourcePath: string, extension: string): string {
-    return withExtension(sourcePath, extension);
+  /** Path of the file named `fileName` in the folder of `sourcePath`. */
+  siblingPath(sourcePath: string, fileName: string): string {
+    const { path } = this.electronService;
+    return path.join(path.dirname(sourcePath), fileName);
   }
 
-  async writeFile(path: string, bytes: Uint8Array): Promise<void> {
-    await this.electronService.fs.promises.writeFile(path, bytes);
+  /** Writes `bytes` to `path` and each BLP0 mip level to its sibling `.bNN` file. */
+  async writeFiles(path: string, bytes: Uint8Array, externalMips: Uint8Array[] = []): Promise<void> {
+    const { fs } = this.electronService;
+    await fs.promises.writeFile(path, bytes);
+    for (const [level, mip] of externalMips.entries()) {
+      await fs.promises.writeFile(externalMipName(path, level), mip);
+    }
+  }
+
+  /** Which of `path` and its `mipCount` sibling `.bNN` files already exist. */
+  async existingFiles(path: string, mipCount = 0): Promise<string[]> {
+    const paths = [path, ...Array.from({ length: mipCount }, (_, level) => externalMipName(path, level))];
+    const exists = await Promise.all(paths.map((candidate) => this.exists(candidate)));
+    return paths.filter((_, i) => exists[i]);
+  }
+
+  /** Reads the sibling `.b00`… files of a BLP0 on disk. */
+  async readExternalMips(blpPath: string, mipCount: number): Promise<{ mips: ExternalMips; missing: string[] }> {
+    const { fs, path } = this.electronService;
+    const folder = path.dirname(blpPath);
+    const names: string[] = await fs.promises.readdir(folder);
+    const { found, missing } = matchExternalMips(path.basename(blpPath), mipCount, names, (name) => name);
+    const mips = await Promise.all(found.map((name) => (name ? this.readFile(path.join(folder, name)) : Promise.resolve(undefined))));
+    return { mips, missing };
+  }
+
+  private readFile(path: string): Promise<Uint8Array> {
+    return this.electronService.fs.promises.readFile(path);
   }
 
   download(fileName: string, bytes: Uint8Array, mime: string): void {
@@ -97,11 +178,18 @@ export class BlpConverterService {
   /**
    * Finds every BLP and PNG/JPEG file in `folder` and its subfolders (extensions are matched
    * case-insensitively), and reads each one to know whether it is power-of-two sized.
+   * The `.b00`… files of a BLP0 are attached to it, not listed as inputs.
    */
   async scanFolder(folder: string, onProgress: (scanned: number) => void = () => undefined): Promise<FolderScan> {
     const { fs, path } = this.electronService;
     const entries = await fs.promises.readdir(folder, { recursive: true, withFileTypes: true });
     const scan: FolderScan = { folder, blpFiles: [], imageFiles: [] };
+    const mipFiles = new Map<string, string[]>();
+    for (const entry of entries) {
+      if (entry.isFile() && isExternalMip(entry.name)) {
+        mipFiles.set(entry.parentPath, [...(mipFiles.get(entry.parentPath) ?? []), entry.name]);
+      }
+    }
 
     for (const entry of entries) {
       const blp = isBlp(entry.name);
@@ -110,11 +198,17 @@ export class BlpConverterService {
         continue;
       }
       const filePath = path.join(entry.parentPath, entry.name);
-      const bytes: Uint8Array = await fs.promises.readFile(filePath);
+      const bytes = await this.readFile(filePath);
       const file: ScannedFile = { path: filePath, relativePath: path.relative(folder, filePath), size: bytes.length };
       try {
-        const size = blp ? this.codec.readInfo(bytes) : this.codec.imageSize(bytes, mime as ImageMime);
+        const info = blp ? this.codec.readInfo(bytes) : undefined;
+        const size = info ?? this.codec.imageSize(bytes, mime as ImageMime);
         file.powerOfTwo = size && this.codec.isPowerOfTwo(size.width, size.height);
+        if (info?.version === 0) {
+          const { found, missing } = matchExternalMips(entry.name, info.mipCount, mipFiles.get(entry.parentPath) ?? [], (name) => name);
+          file.externalMips = found.map((name) => name && path.join(entry.parentPath, name));
+          file.missingMips = missing;
+        }
       } catch {
         // Unreadable headers are reported when the file is converted.
       }
@@ -134,24 +228,31 @@ export class BlpConverterService {
     return this.electronService.path.join(this.outputFolder(folder, target), withExtension(file.relativePath, targetExtension(target)));
   }
 
-  async countExisting(folder: string, files: ScannedFile[], target: BatchTarget): Promise<number> {
+  /** A BLP0 output also counts as existing when its `.b00` does: the mip count is known only once encoded. */
+  private async outputExists(outputPath: string, target: BatchTarget, blpVersion: BlpOutputVersion): Promise<boolean> {
+    const mipCount = target === 'blp' && blpVersion === 0 ? 1 : 0;
+    return (await this.existingFiles(outputPath, mipCount)).length > 0;
+  }
+
+  async countExisting(folder: string, files: ScannedFile[], target: BatchTarget, blpVersion: BlpOutputVersion): Promise<number> {
     let count = 0;
     for (const file of files) {
-      if (await this.exists(this.outputPath(folder, file, target))) {
+      if (await this.outputExists(this.outputPath(folder, file, target), target, blpVersion)) {
         count++;
       }
     }
     return count;
   }
 
-  convert(bytes: Uint8Array, fileName: string, options: BatchOptions): Uint8Array {
+  /** For a PNG or JPEG target, `blp` holds the image and `externalMips` is empty. */
+  convert(bytes: Uint8Array, fileName: string, options: BatchOptions, externalMips?: ExternalMips): BlpFiles {
     switch (options.target) {
       case 'png':
-        return this.codec.toPng(bytes);
+        return { blp: this.codec.toPng(bytes, externalMips), externalMips: [] };
       case 'jpeg':
-        return this.codec.toJpeg(bytes, options.jpegQuality);
+        return { blp: this.codec.toJpeg(bytes, options.jpegQuality, externalMips), externalMips: [] };
       default:
-        return this.codec.imageToBlp(bytes, mimeOf(fileName) as ImageMime, options.blpEncoding);
+        return this.codec.imageToBlp(bytes, mimeOf(fileName) as ImageMime, options.blpVersion, options.blpEncoding);
     }
   }
 
@@ -167,7 +268,7 @@ export class BlpConverterService {
     signal: AbortSignal,
   ): Promise<BatchResult> {
     const { fs, path } = this.electronService;
-    const result: BatchResult = { converted: 0, skipped: 0, failed: [], warned: [], cancelled: false };
+    const result: BatchResult = { converted: 0, skipped: 0, failed: [], warned: [], missingMips: [], cancelled: false };
 
     for (const [index, file] of files.entries()) {
       if (signal.aborted) {
@@ -176,13 +277,21 @@ export class BlpConverterService {
       }
       onProgress({ done: index, total: files.length, current: file.relativePath });
       const outputPath = this.outputPath(folder, file, options.target);
+      if (file.missingMips?.length) {
+        result.missingMips.push({ file: file.relativePath, missing: file.missingMips });
+      }
       try {
-        if (!options.overwrite && (await this.exists(outputPath))) {
+        if (file.externalMips && !file.externalMips[0]) {
+          const missingFile = externalMipName(path.basename(file.path), 0);
+          result.failed.push({ file: file.relativePath, message: `${missingFile} not found`, missingFile });
+        } else if (!options.overwrite && (await this.outputExists(outputPath, options.target, options.blpVersion))) {
           result.skipped++;
         } else {
-          const output = this.convert(await fs.promises.readFile(file.path), file.path, options);
+          // Only the full-size level is exported, so only `.b00` is needed.
+          const externalMips = file.externalMips && [await this.readFile(file.externalMips[0] as string)];
+          const output = this.convert(await this.readFile(file.path), file.path, options, externalMips);
           await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
-          await fs.promises.writeFile(outputPath, output);
+          await this.writeFiles(outputPath, output.blp, output.externalMips);
           result.converted++;
           if (file.powerOfTwo === false) {
             result.warned.push(file.relativePath);

@@ -6,12 +6,16 @@ import {
   BatchProgress,
   BatchResult,
   BatchTarget,
-  BLP_OUTPUT_ENCODINGS,
+  BLP_VERSIONS,
   BlpOutputEncoding,
+  BlpOutputVersion,
+  BlpVersionOption,
+  DEFAULT_BLP_VERSION,
   DEFAULT_JPEG_QUALITY,
   FolderScan,
 } from '../blp-converter.model';
 import { BlpConverterService, qualityFromInput } from '../blp-converter.service';
+import { BlpVersionSelectComponent } from '../blp-version-select/blp-version-select.component';
 
 type Phase = 'options' | 'running' | 'done';
 
@@ -19,7 +23,7 @@ type Phase = 'options' | 'running' | 'done';
   selector: 'keira-blp-batch-modal',
   templateUrl: './blp-batch-modal.component.html',
   styleUrl: './blp-batch-modal.component.scss',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, BlpVersionSelectComponent],
 })
 export class BlpBatchModalComponent implements OnInit, OnDestroy {
   private readonly bsModalRef = inject(BsModalRef);
@@ -28,13 +32,15 @@ export class BlpBatchModalComponent implements OnInit, OnDestroy {
   /** Set through the modal's `initialState`. */
   scan!: FolderScan;
 
-  protected readonly BLP_OUTPUT_ENCODINGS = BLP_OUTPUT_ENCODINGS;
-
   protected readonly phase = signal<Phase>('options');
   protected readonly direction = signal<BatchDirection | undefined>(undefined);
   protected readonly target = signal<BatchTarget>('png');
   protected readonly jpegQuality = signal(DEFAULT_JPEG_QUALITY);
+  protected readonly blpVersion = signal<BlpOutputVersion>(DEFAULT_BLP_VERSION);
   protected readonly blpEncoding = signal<BlpOutputEncoding>('palette');
+  protected readonly encodings = computed(
+    () => (BLP_VERSIONS.find((option) => option.version === this.blpVersion()) as BlpVersionOption).encodings,
+  );
   protected readonly overwrite = signal(false);
   /** Undefined while the output folder is being checked. */
   protected readonly existing = signal<number | undefined>(undefined);
@@ -44,6 +50,7 @@ export class BlpBatchModalComponent implements OnInit, OnDestroy {
   protected readonly files = computed(() => (this.direction() === 'image-to-blp' ? this.scan.imageFiles : this.scan.blpFiles));
   protected readonly totalMb = computed(() => (this.files().reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(1));
   protected readonly warnCount = computed(() => this.files().filter((file) => file.powerOfTwo === false).length);
+  protected readonly missingMipsCount = computed(() => this.files().filter((file) => file.missingMips?.length).length);
   protected readonly outputFolder = computed(() => this.converter.outputFolder(this.scan.folder, this.target()));
   protected readonly percent = computed(() => {
     const { done, total } = this.progress();
@@ -79,6 +86,15 @@ export class BlpBatchModalComponent implements OnInit, OnDestroy {
     this.jpegQuality.set(qualityFromInput(event));
   }
 
+  /** Keeps the encoding when the new version can write it, else falls back to the version's default. */
+  protected onVersionChange(version: BlpOutputVersion): void {
+    this.blpVersion.set(version);
+    if (!this.encodings().includes(this.blpEncoding())) {
+      this.blpEncoding.set(this.encodings()[0]);
+    }
+    void this.refreshExisting();
+  }
+
   protected onEncodingChange(event: Event): void {
     this.blpEncoding.set((event.target as HTMLSelectElement).value as BlpOutputEncoding);
   }
@@ -86,7 +102,7 @@ export class BlpBatchModalComponent implements OnInit, OnDestroy {
   protected async refreshExisting(): Promise<void> {
     const request = ++this.existingRequest;
     this.existing.set(undefined);
-    const count = await this.converter.countExisting(this.scan.folder, this.files(), this.target());
+    const count = await this.converter.countExisting(this.scan.folder, this.files(), this.target(), this.blpVersion());
     if (request === this.existingRequest) {
       this.existing.set(count);
     }
@@ -98,7 +114,13 @@ export class BlpBatchModalComponent implements OnInit, OnDestroy {
     const result = await this.converter.runBatch(
       this.scan.folder,
       this.files(),
-      { target: this.target(), jpegQuality: this.jpegQuality(), blpEncoding: this.blpEncoding(), overwrite: this.overwrite() },
+      {
+        target: this.target(),
+        jpegQuality: this.jpegQuality(),
+        blpVersion: this.blpVersion(),
+        blpEncoding: this.blpEncoding(),
+        overwrite: this.overwrite(),
+      },
       (progress) => this.progress.set(progress),
       this.abortController.signal,
     );

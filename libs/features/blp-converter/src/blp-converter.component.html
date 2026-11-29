@@ -22,7 +22,15 @@
       } @else {
         <p class="small text-muted mt-2 mb-0">{{ 'BLP_CONVERTER.FOLDER_DESKTOP_ONLY' | translate }}</p>
       }
-      <input #fileInput type="file" hidden data-testid="file-input" accept=".blp,.png,.jpg,.jpeg" (change)="onFilePicked($event)" />
+      <input
+        #fileInput
+        type="file"
+        hidden
+        multiple
+        data-testid="file-input"
+        [accept]="ACCEPTED_EXTENSIONS"
+        (change)="onFilePicked($event)"
+      />
       <input #folderInput type="file" hidden data-testid="folder-input" webkitdirectory (change)="onFolderPicked($event)" />
     </div>
 
@@ -31,6 +39,9 @@
     }
     @if (info()) {
       <div class="alert alert-info mt-3" data-testid="info">{{ info() }}</div>
+    }
+    @if (warning()) {
+      <div class="alert alert-warning mt-3" data-testid="warning">{{ warning() }}</div>
     }
     @if (error()) {
       <div class="alert alert-danger mt-3" data-testid="error">{{ error() }}</div>
@@ -78,10 +89,37 @@
               (change)="onQualityChange($event)"
             />
           </div>
-          <button type="button" class="btn btn-primary me-2" data-testid="export-png" (click)="exportBlp('png')">
+          <div class="mb-2">
+            <label class="form-label" for="output-name">{{ 'BLP_CONVERTER.OUTPUT_NAME' | translate }}</label>
+            <input
+              id="output-name"
+              type="text"
+              class="form-control form-control-sm"
+              data-testid="output-name"
+              [class.is-invalid]="!outputNameValid()"
+              [value]="outputName()"
+              (input)="onNameInput($event)"
+            />
+            @if (!outputNameValid()) {
+              <div class="invalid-feedback" data-testid="output-name-error">{{ 'BLP_CONVERTER.OUTPUT_NAME_INVALID' | translate }}</div>
+            }
+          </div>
+          <button
+            type="button"
+            class="btn btn-primary me-2"
+            data-testid="export-png"
+            [disabled]="!outputNameValid()"
+            (click)="exportBlp('png')"
+          >
             <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.EXPORT_PNG' | translate }}
           </button>
-          <button type="button" class="btn btn-primary" data-testid="export-jpeg" (click)="exportBlp('jpeg')">
+          <button
+            type="button"
+            class="btn btn-primary"
+            data-testid="export-jpeg"
+            [disabled]="!outputNameValid()"
+            (click)="exportBlp('jpeg')"
+          >
             <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.EXPORT_JPEG' | translate }}
           </button>
           <p class="small text-muted mt-2">{{ 'BLP_CONVERTER.EXPORT_HINT' | translate }}</p>
@@ -93,7 +131,10 @@
               <label class="form-label" for="mip-level">{{ 'BLP_CONVERTER.MIP_LEVEL' | translate }}</label>
               <select id="mip-level" class="form-select form-select-sm" data-testid="mip-select" (change)="onMipChange($event)">
                 @for (level of blp.image.mipmaps; track $index) {
-                  <option [value]="$index" [selected]="$index === mipLevel()">{{ $index }} ({{ level.width }}×{{ level.height }})</option>
+                  @let size = mipSize($index);
+                  <option [value]="$index" [selected]="$index === mipLevel()" [disabled]="!level">
+                    {{ $index }} ({{ size.width }}×{{ size.height }}){{ level ? '' : ' ' + ('BLP_CONVERTER.MIP_MISSING' | translate) }}
+                  </option>
                 }
               </select>
             </div>
@@ -140,17 +181,36 @@
               {{ 'BLP_CONVERTER.NOT_POWER_OF_TWO' | translate: { width: image.width, height: image.height } }}
             </div>
           }
-          <div class="mb-3">
+          <div class="mb-2">
+            <span class="form-label d-block">{{ 'BLP_CONVERTER.BLP_VERSION' | translate }}</span>
+            <keira-blp-version-select [version]="blpVersion()" (versionChange)="onVersionChange($event)" />
+          </div>
+          <div class="mb-2">
             <label class="form-label" for="blp-encoding">{{ 'BLP_CONVERTER.BLP_ENCODING' | translate }}</label>
             <select id="blp-encoding" class="form-select form-select-sm" data-testid="blp-encoding" (change)="onEncodingChange($event)">
-              @for (encoding of BLP_OUTPUT_ENCODINGS; track encoding) {
+              @for (encoding of encodings(); track encoding) {
                 <option [value]="encoding" [selected]="encoding === blpEncoding()">
                   {{ 'BLP_CONVERTER.ENCODINGS.' + encoding | translate }}
                 </option>
               }
             </select>
           </div>
-          <button type="button" class="btn btn-primary" data-testid="save-blp" (click)="saveAsBlp()">
+          <div class="mb-3">
+            <label class="form-label" for="output-name">{{ 'BLP_CONVERTER.OUTPUT_NAME' | translate }}</label>
+            <input
+              id="output-name"
+              type="text"
+              class="form-control form-control-sm"
+              data-testid="output-name"
+              [class.is-invalid]="!outputNameValid()"
+              [value]="outputName()"
+              (input)="onNameInput($event)"
+            />
+            @if (!outputNameValid()) {
+              <div class="invalid-feedback" data-testid="output-name-error">{{ 'BLP_CONVERTER.OUTPUT_NAME_INVALID' | translate }}</div>
+            }
+          </div>
+          <button type="button" class="btn btn-primary" data-testid="save-blp" [disabled]="!outputNameValid()" (click)="saveAsBlp()">
             <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.SAVE_AS_BLP' | translate }}
           </button>
         </div>

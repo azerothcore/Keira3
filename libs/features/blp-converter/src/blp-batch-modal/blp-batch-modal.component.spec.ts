@@ -56,6 +56,8 @@ describe('BlpBatchModalComponent', () => {
           FOUND: 'count={{count}} size={{size}} folder={{folder}}',
           EXISTING: 'existing={{count}}',
           WARN_COUNT: 'warn={{count}}',
+          MISSING_MIPS_COUNT: 'missing-mips={{count}}',
+          MISSING_FILE: 'no {{file}}',
           CONVERTING: 'done={{done}} total={{total}}',
         },
       },
@@ -81,7 +83,7 @@ describe('BlpBatchModalComponent', () => {
     expect(page.has('batch-blp-encoding')).toBe(true);
     expect(page.text('output-folder')).toBe('/data/icons-blp');
     expect(page.text('warn-count')).toContain('warn=2');
-    expect(converter.countExisting).toHaveBeenCalledWith('/data/icons', imageFiles, 'blp');
+    expect(converter.countExisting).toHaveBeenCalledWith('/data/icons', imageFiles, 'blp', 2);
   });
 
   it('can choose BLP to image in a mixed folder', async () => {
@@ -100,7 +102,7 @@ describe('BlpBatchModalComponent', () => {
 
     await page.click('target-jpeg');
     expect(page.text('output-folder')).toBe('/data/icons-jpeg');
-    expect(converter.countExisting).toHaveBeenLastCalledWith('/data/icons', blpFiles, 'jpeg');
+    expect(converter.countExisting).toHaveBeenLastCalledWith('/data/icons', blpFiles, 'jpeg', 2);
 
     await page.change('batch-jpeg-quality', '150');
     expect(page.byTestId<HTMLInputElement>('batch-jpeg-quality').value).toBe('100');
@@ -131,16 +133,45 @@ describe('BlpBatchModalComponent', () => {
     await page.click('existing-overwrite');
     await page.click('existing-skip');
     await page.click('existing-overwrite');
-    converter.runBatch.mockResolvedValue({ converted: 1, skipped: 0, failed: [], warned: [], cancelled: false });
+    converter.runBatch.mockResolvedValue({ converted: 1, skipped: 0, failed: [], warned: [], missingMips: [], cancelled: false });
     await page.click('convert');
 
     expect(converter.runBatch).toHaveBeenCalledWith(
       '/data/icons',
       [file('a.png', true)],
-      { target: 'blp', jpegQuality: 90, blpEncoding: 'dxt1', overwrite: true },
+      { target: 'blp', jpegQuality: 90, blpVersion: 2, blpEncoding: 'dxt1', overwrite: true },
       expect.any(Function),
       expect.any(AbortSignal),
     );
+  });
+
+  it('picks the BLP version, limiting the encodings and counting the existing files again', async () => {
+    const { page, converter } = setup({ imageFiles });
+    await page.whenStable();
+    const encodings = () => Array.from(page.byTestId<HTMLSelectElement>('batch-blp-encoding').options).map((option) => option.value);
+    expect(encodings()).toEqual(['palette', 'dxt1', 'dxt3', 'dxt5', 'bgra']);
+    await page.change('batch-blp-encoding', 'bgra');
+
+    await page.click('blp-version-toggle');
+    // ngx-bootstrap renders the dropdown menu in a later task, outside what whenStable() waits for
+    page.clickElement(await vi.waitUntil(() => page.byTestId('blp-version-0', false)));
+    await page.whenStable();
+    page.fixture.detectChanges();
+
+    expect(encodings()).toEqual(['palette', 'jpeg']);
+    expect(page.byTestId<HTMLSelectElement>('batch-blp-encoding').value).toBe('palette');
+    expect(converter.countExisting).toHaveBeenLastCalledWith('/data/icons', imageFiles, 'blp', 0);
+
+    page.fixture.componentInstance['onVersionChange'](1);
+    expect(page.fixture.componentInstance['blpEncoding']()).toBe('palette');
+  });
+
+  it('warns about BLP0 files with missing mip files', async () => {
+    const { page } = setup({
+      blpFiles: [{ ...file('w.blp'), missingMips: ['w.b01'] }, { ...file('x.blp'), missingMips: [] }, file('y.blp')],
+    });
+    await page.whenStable();
+    expect(page.text('missing-mips-count')).toBe('missing-mips=1');
   });
 
   it('keeps only the latest existing-file count', async () => {
@@ -184,7 +215,14 @@ describe('BlpBatchModalComponent', () => {
     expect(page.text('current-file')).toBe('b.blp');
     expect(page.has('convert')).toBe(false);
 
-    finish({ converted: 1, skipped: 0, failed: [{ file: 'b.blp', message: 'Not a BLP file' }], warned: ['a.blp'], cancelled: false });
+    finish({
+      converted: 1,
+      skipped: 0,
+      failed: [{ file: 'b.blp', message: 'Not a BLP file' }],
+      warned: ['a.blp'],
+      missingMips: [],
+      cancelled: false,
+    });
     await running;
     page.fixture.detectChanges();
 
@@ -197,9 +235,35 @@ describe('BlpBatchModalComponent', () => {
     expect(page.text('failures')).toContain('Not a BLP file');
     expect(page.text('warnings')).toContain('a.blp');
     expect(page.has('cancelled')).toBe(false);
+    expect(page.has('missing-mips-count')).toBe(false);
+    expect(page.has('summary-missing-mips')).toBe(false);
+    expect(page.has('missing-mips')).toBe(false);
 
     await page.click('close');
     expect(hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the BLP0 files with missing mip files in the summary', async () => {
+    const { component, page, converter } = setup({ blpFiles });
+    converter.runBatch.mockResolvedValue({
+      converted: 1,
+      skipped: 0,
+      failed: [{ file: 'x.blp', message: 'x.b00 not found', missingFile: 'x.b00' }],
+      warned: [],
+      missingMips: [
+        { file: 'w.blp', missing: ['w.b01', 'w.b02'] },
+        { file: 'x.blp', missing: ['x.b00'] },
+      ],
+      cancelled: false,
+    });
+
+    await component.convert();
+    page.fixture.detectChanges();
+
+    expect(page.text('summary-missing-mips')).toBe('2');
+    expect(page.text('failures')).toContain('no x.b00');
+    expect(page.text('missing-mips')).toContain('w.blp');
+    expect(page.text('missing-mips')).toContain('w.b01, w.b02');
   });
 
   it('cancel stops a running batch, and closes the modal otherwise', async () => {
@@ -220,7 +284,7 @@ describe('BlpBatchModalComponent', () => {
     expect(signal.aborted).toBe(true);
     expect(hide).not.toHaveBeenCalled();
 
-    finish({ converted: 0, skipped: 0, failed: [], warned: [], cancelled: true });
+    finish({ converted: 0, skipped: 0, failed: [], warned: [], missingMips: [], cancelled: true });
     await running;
     page.fixture.detectChanges();
     expect(page.has('cancelled')).toBe(true);

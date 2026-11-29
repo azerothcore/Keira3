@@ -3,12 +3,35 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
-import type { BlpImage } from 'blp-ts';
+import type { RgbaImage } from 'blp-ts';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
 import { BlpBatchModalComponent } from './blp-batch-modal/blp-batch-modal.component';
-import { BlpCodecService } from './blp-codec.service';
-import { BLP_OUTPUT_ENCODINGS, BlpOutputEncoding, DEFAULT_JPEG_QUALITY, ImageMime } from './blp-converter.model';
-import { BlpConverterService, isBlp, qualityFromInput, mimeOf, targetExtension, withExtension } from './blp-converter.service';
+import { BlpCodecService, DecodedBlp } from './blp-codec.service';
+import {
+  BLP_VERSIONS,
+  BlpFiles,
+  BlpOutputEncoding,
+  BlpOutputVersion,
+  BlpVersionOption,
+  DEFAULT_BLP_VERSION,
+  DEFAULT_JPEG_QUALITY,
+  ExternalMips,
+  ImageMime,
+  ImageSize,
+} from './blp-converter.model';
+import { BlpVersionSelectComponent } from './blp-version-select/blp-version-select.component';
+import {
+  BlpConverterService,
+  externalMipName,
+  isBlp,
+  isExternalMip,
+  matchExternalMips,
+  mimeOf,
+  outputFileName,
+  qualityFromInput,
+  targetExtension,
+  withExtension,
+} from './blp-converter.service';
 
 interface LoadedFile {
   name: string;
@@ -18,7 +41,9 @@ interface LoadedFile {
 }
 
 interface LoadedBlp extends LoadedFile {
-  image: BlpImage;
+  image: DecodedBlp;
+  /** BLP0 only. */
+  externalMips?: ExternalMips;
 }
 
 interface LoadedImage extends LoadedFile {
@@ -30,11 +55,16 @@ interface LoadedImage extends LoadedFile {
 
 export const ZOOM_LEVELS = [1, 2, 4] as const;
 
+/** BLP0 mip files (`.b00`…`.b15`) can be picked together with their `.blp`. */
+const ACCEPTED_EXTENSIONS = ['.blp', ...Array.from({ length: 16 }, (_, level) => externalMipName('', level)), '.png', '.jpg', '.jpeg'].join(
+  ',',
+);
+
 @Component({
   selector: 'keira-blp-converter',
   templateUrl: './blp-converter.component.html',
   styleUrl: './blp-converter.component.scss',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, BlpVersionSelectComponent],
 })
 export class BlpConverterComponent implements OnDestroy {
   private readonly converter = inject(BlpConverterService);
@@ -44,11 +74,12 @@ export class BlpConverterComponent implements OnDestroy {
   private readonly translateService = inject(TranslateService);
 
   protected readonly ZOOM_LEVELS = ZOOM_LEVELS;
-  protected readonly BLP_OUTPUT_ENCODINGS = BLP_OUTPUT_ENCODINGS;
+  protected readonly ACCEPTED_EXTENSIONS = ACCEPTED_EXTENSIONS;
   protected readonly isElectron = this.converter.isElectron();
 
   protected readonly dragOver = signal(false);
   protected readonly error = signal('');
+  protected readonly warning = signal('');
   protected readonly info = signal('');
   protected readonly scanning = signal(false);
   protected readonly scanCount = signal(0);
@@ -59,7 +90,14 @@ export class BlpConverterComponent implements OnDestroy {
   protected readonly mipLevel = signal(0);
   protected readonly zoom = signal<number>(1);
   protected readonly jpegQuality = signal(DEFAULT_JPEG_QUALITY);
+  protected readonly blpVersion = signal<BlpOutputVersion>(DEFAULT_BLP_VERSION);
   protected readonly blpEncoding = signal<BlpOutputEncoding>('palette');
+  protected readonly encodings = computed(
+    () => (BLP_VERSIONS.find((option) => option.version === this.blpVersion()) as BlpVersionOption).encodings,
+  );
+  /** Name of the file a single conversion writes (or downloads); its extension is fixed on save. */
+  protected readonly outputName = signal('');
+  protected readonly outputNameValid = computed(() => outputFileName(this.outputName(), '.blp') !== undefined);
 
   protected readonly mip = computed(() => this.blp()?.image.mipmaps[this.mipLevel()]);
 
@@ -75,7 +113,8 @@ export class BlpConverterComponent implements OnDestroy {
   protected async onDrop(event: DragEvent): Promise<void> {
     event.preventDefault();
     this.dragOver.set(false);
-    const file = event.dataTransfer?.files[0];
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    const file = files[0];
     if (!file) {
       return;
     }
@@ -86,16 +125,16 @@ export class BlpConverterComponent implements OnDestroy {
       this.reset();
       this.info.set(this.translateService.instant('BLP_CONVERTER.FOLDER_DESKTOP_ONLY'));
     } else {
-      await this.loadFile(file);
+      await this.loadFiles(files);
     }
   }
 
   protected async onFilePicked(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []);
     input.value = '';
-    if (file) {
-      await this.loadFile(file);
+    if (files.length) {
+      await this.loadFiles(files);
     }
   }
 
@@ -112,8 +151,10 @@ export class BlpConverterComponent implements OnDestroy {
     }
   }
 
-  async loadFile(file: File): Promise<void> {
+  /** Opens the first BLP or image among `files`; the other files can be the `.bNN` mip files of a BLP0. */
+  async loadFiles(files: File[]): Promise<void> {
     this.reset();
+    const file = files.find((candidate) => !isExternalMip(candidate.name)) ?? files[0];
     const mime = mimeOf(file.name);
     if (!isBlp(file.name) && !mime) {
       this.error.set(this.translateService.instant('BLP_CONVERTER.UNSUPPORTED_FILE', { name: file.name }));
@@ -128,14 +169,45 @@ export class BlpConverterComponent implements OnDestroy {
       if (mime) {
         const { width, height } = this.codec.decodeImage(loaded.bytes, mime);
         this.image.set({ ...loaded, mime, width, height, powerOfTwo: this.codec.isPowerOfTwo(width, height) });
+        this.outputName.set(withExtension(file.name, '.blp'));
         this.setPreview(URL.createObjectURL(new Blob([loaded.bytes as Uint8Array<ArrayBuffer>], { type: mime })));
       } else {
-        this.blp.set({ ...loaded, image: this.codec.decode(loaded.bytes) });
-        this.selectMip(0);
+        await this.loadBlp(loaded, files);
       }
     } catch (error) {
       this.error.set(this.translateService.instant('BLP_CONVERTER.LOAD_ERROR', { name: file.name, error: this.codec.errorMessage(error) }));
     }
+  }
+
+  private async loadBlp(loaded: LoadedFile, files: File[]): Promise<void> {
+    const info = this.codec.readInfo(loaded.bytes);
+    let externalMips: ExternalMips | undefined;
+    if (info.version === 0) {
+      externalMips = await this.readExternalMips(loaded, files, info.mipCount);
+      if (!externalMips[0]) {
+        const key = loaded.sourcePath ? 'BLP_CONVERTER.BLP0_MISSING_FIRST_MIP' : 'BLP_CONVERTER.BLP0_MISSING_FIRST_MIP_WEB';
+        this.error.set(this.translateService.instant(key, { name: loaded.name, file: externalMipName(loaded.name, 0) }));
+        return;
+      }
+      const missing = externalMips.flatMap((mip, level) => (mip ? [] : [externalMipName(loaded.name, level)]));
+      if (missing.length) {
+        this.warning.set(this.translateService.instant('BLP_CONVERTER.BLP0_MISSING_MIPS', { files: missing.join(', ') }));
+      }
+    }
+    this.blp.set({ ...loaded, externalMips, image: this.codec.decode(loaded.bytes, externalMips) });
+    this.outputName.set(withExtension(loaded.name, '.png'));
+    this.selectMip(0);
+  }
+
+  /** Takes the `.bNN` files picked or dropped with the BLP0, then looks for the others next to it on disk. */
+  private async readExternalMips(loaded: LoadedFile, files: File[], mipCount: number): Promise<ExternalMips> {
+    const picked = matchExternalMips(loaded.name, mipCount, files, (file) => file.name).found;
+    const mips: ExternalMips = await Promise.all(picked.map(async (file) => file && new Uint8Array(await file.arrayBuffer())));
+    if (!loaded.sourcePath || mips.every(Boolean)) {
+      return mips;
+    }
+    const onDisk = await this.converter.readExternalMips(loaded.sourcePath, mipCount);
+    return mips.map((mip, level) => mip ?? onDisk.mips[level]);
   }
 
   async openFolder(folder: string): Promise<void> {
@@ -161,10 +233,15 @@ export class BlpConverterComponent implements OnDestroy {
     }
   }
 
+  protected mipSize(level: number): ImageSize {
+    const { width, height } = (this.blp() as LoadedBlp).image;
+    return { width: Math.max(1, width >> level), height: Math.max(1, height >> level) };
+  }
+
   protected selectMip(level: number): void {
     const blp = this.blp() as LoadedBlp;
     this.mipLevel.set(level);
-    const png = this.codec.encodePng(blp.image.mipmaps[level]);
+    const png = this.codec.encodePng(blp.image.mipmaps[level] as RgbaImage);
     this.setPreview(URL.createObjectURL(new Blob([png as Uint8Array<ArrayBuffer>], { type: 'image/png' })));
   }
 
@@ -176,46 +253,81 @@ export class BlpConverterComponent implements OnDestroy {
     this.jpegQuality.set(qualityFromInput(event));
   }
 
+  protected onNameInput(event: Event): void {
+    this.outputName.set((event.target as HTMLInputElement).value);
+  }
+
+  /** Keeps the encoding when the new version can write it, else falls back to the version's default. */
+  protected onVersionChange(version: BlpOutputVersion): void {
+    this.blpVersion.set(version);
+    if (!this.encodings().includes(this.blpEncoding())) {
+      this.blpEncoding.set(this.encodings()[0]);
+    }
+  }
+
   protected onEncodingChange(event: Event): void {
     this.blpEncoding.set((event.target as HTMLSelectElement).value as BlpOutputEncoding);
   }
 
   protected async exportBlp(target: 'png' | 'jpeg'): Promise<void> {
     const blp = this.blp() as LoadedBlp;
-    await this.save(blp, targetExtension(target), `image/${target}`, () =>
-      target === 'png' ? this.codec.toPng(blp.bytes) : this.codec.toJpeg(blp.bytes, this.jpegQuality()),
-    );
+    await this.save(blp, targetExtension(target), `image/${target}`, () => ({
+      blp:
+        target === 'png'
+          ? this.codec.toPng(blp.bytes, blp.externalMips)
+          : this.codec.toJpeg(blp.bytes, this.jpegQuality(), blp.externalMips),
+      externalMips: [],
+    }));
   }
 
   protected async saveAsBlp(): Promise<void> {
     const image = this.image() as LoadedImage;
-    await this.save(image, '.blp', 'application/octet-stream', () => this.codec.imageToBlp(image.bytes, image.mime, this.blpEncoding()));
+    await this.save(image, '.blp', 'application/octet-stream', () =>
+      this.codec.imageToBlp(image.bytes, image.mime, this.blpVersion(), this.blpEncoding()),
+    );
   }
 
-  /** Writes next to the source file, or downloads it when the file has no path (web build). */
-  private async save(source: LoadedFile, extension: string, mime: string, convert: () => Uint8Array): Promise<void> {
+  /**
+   * Writes the file named in the name field next to the source file, or downloads it when the source
+   * has no path (web build). BLP0 mip files follow the chosen name.
+   */
+  private async save(source: LoadedFile, extension: string, mime: string, convert: () => BlpFiles): Promise<void> {
+    const fileName = outputFileName(this.outputName(), extension) as string;
+    this.outputName.set(fileName);
     try {
-      const bytes = convert();
+      const { blp: bytes, externalMips } = convert();
       if (!source.sourcePath) {
-        this.converter.download(withExtension(source.name, extension), bytes, mime);
+        this.converter.download(fileName, bytes, mime);
+        externalMips.forEach((mip, level) => this.converter.download(externalMipName(fileName, level), mip, 'application/octet-stream'));
         return;
       }
-      const path = this.converter.siblingPath(source.sourcePath, extension);
-      if ((await this.converter.exists(path)) && !(await this.confirmOverwrite(path))) {
+      const path = this.converter.siblingPath(source.sourcePath, fileName);
+      const existing = await this.converter.existingFiles(path, externalMips.length);
+      if (existing.length && !(await this.confirmOverwrite(existing))) {
         return;
       }
-      await this.converter.writeFile(path, bytes);
-      this.toastrService.success(this.translateService.instant('BLP_CONVERTER.SAVED', { path }));
+      await this.converter.writeFiles(path, bytes, externalMips);
+      this.toastrService.success(
+        externalMips.length
+          ? this.translateService.instant('BLP_CONVERTER.SAVED_BLP0', { path, count: externalMips.length })
+          : this.translateService.instant('BLP_CONVERTER.SAVED', { path }),
+      );
     } catch (error) {
       this.toastrService.error(this.translateService.instant('BLP_CONVERTER.SAVE_ERROR', { error: this.codec.errorMessage(error) }));
     }
   }
 
-  private confirmOverwrite(path: string): Promise<boolean> {
+  private confirmOverwrite(paths: string[]): Promise<boolean> {
     const modalRef = this.modalService.show(ModalConfirmComponent, {
       initialState: {
         title: this.translateService.instant('BLP_CONVERTER.OVERWRITE_TITLE'),
-        content: this.translateService.instant('BLP_CONVERTER.OVERWRITE_CONTENT', { path }),
+        content:
+          paths.length === 1
+            ? this.translateService.instant('BLP_CONVERTER.OVERWRITE_CONTENT', { path: paths[0] })
+            : this.translateService.instant('BLP_CONVERTER.OVERWRITE_CONTENT_MANY', {
+                folder: paths[0].slice(0, Math.max(paths[0].lastIndexOf('/'), paths[0].lastIndexOf('\\'))),
+                names: paths.map((path) => path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)).join(', '),
+              }),
       },
     });
     return firstValueFrom((modalRef.content as ModalConfirmComponent).onClose);
@@ -223,6 +335,7 @@ export class BlpConverterComponent implements OnDestroy {
 
   private reset(): void {
     this.error.set('');
+    this.warning.set('');
     this.info.set('');
     this.blp.set(undefined);
     this.image.set(undefined);
