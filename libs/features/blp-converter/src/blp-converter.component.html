@@ -1,0 +1,165 @@
+<div class="container-fluid">
+  <div class="content-block">
+    <p class="text-muted">{{ 'BLP_CONVERTER.INTRO' | translate }}</p>
+
+    <div
+      class="drop-zone"
+      data-testid="drop-zone"
+      [class.drag-over]="dragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="dragOver.set(false)"
+      (drop)="onDrop($event)"
+    >
+      <i class="fa fa-image fa-2x mb-2"></i>
+      <p>{{ 'BLP_CONVERTER.DROP_HERE' | translate }}</p>
+      <button type="button" class="btn btn-primary" data-testid="choose-file" (click)="fileInput.click()">
+        {{ 'BLP_CONVERTER.CHOOSE_FILE' | translate }}
+      </button>
+      @if (isElectron) {
+        <button type="button" class="btn btn-secondary ms-2" data-testid="choose-folder" (click)="folderInput.click()">
+          {{ 'BLP_CONVERTER.CHOOSE_FOLDER' | translate }}
+        </button>
+      } @else {
+        <p class="small text-muted mt-2 mb-0">{{ 'BLP_CONVERTER.FOLDER_DESKTOP_ONLY' | translate }}</p>
+      }
+      <input #fileInput type="file" hidden data-testid="file-input" accept=".blp,.png,.jpg,.jpeg" (change)="onFilePicked($event)" />
+      <input #folderInput type="file" hidden data-testid="folder-input" webkitdirectory (change)="onFolderPicked($event)" />
+    </div>
+
+    @if (scanning()) {
+      <div class="alert alert-info mt-3" data-testid="scanning">{{ 'BLP_CONVERTER.SCANNING' | translate: { count: scanCount() } }}</div>
+    }
+    @if (info()) {
+      <div class="alert alert-info mt-3" data-testid="info">{{ info() }}</div>
+    }
+    @if (error()) {
+      <div class="alert alert-danger mt-3" data-testid="error">{{ error() }}</div>
+    }
+
+    @if (blp(); as blp) {
+      <div class="row mt-3" data-testid="blp-view">
+        <div class="col-lg-4 mb-3">
+          <h5 class="file-name">{{ blp.name }}</h5>
+          <table class="table table-sm" data-testid="blp-info">
+            <tbody>
+              <tr>
+                <th>{{ 'BLP_CONVERTER.VERSION' | translate }}</th>
+                <td data-testid="info-version">BLP{{ blp.image.version }}</td>
+              </tr>
+              <tr>
+                <th>{{ 'BLP_CONVERTER.SIZE' | translate }}</th>
+                <td data-testid="info-size">{{ blp.image.width }}×{{ blp.image.height }}</td>
+              </tr>
+              <tr>
+                <th>{{ 'BLP_CONVERTER.ENCODING' | translate }}</th>
+                <td data-testid="info-encoding">{{ 'BLP_CONVERTER.ENCODINGS.' + blp.image.encoding | translate }}</td>
+              </tr>
+              <tr>
+                <th>{{ 'BLP_CONVERTER.ALPHA_BITS' | translate }}</th>
+                <td data-testid="info-alpha">{{ blp.image.alphaBits }}</td>
+              </tr>
+              <tr>
+                <th>{{ 'BLP_CONVERTER.MIP_COUNT' | translate }}</th>
+                <td data-testid="info-mips">{{ blp.image.mipCount }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="mb-2">
+            <label class="form-label" for="jpeg-quality">{{ 'BLP_CONVERTER.JPEG_QUALITY' | translate }}</label>
+            <input
+              id="jpeg-quality"
+              type="number"
+              class="form-control form-control-sm quality-input"
+              min="1"
+              max="100"
+              data-testid="jpeg-quality"
+              [value]="jpegQuality()"
+              (change)="onQualityChange($event)"
+            />
+          </div>
+          <button type="button" class="btn btn-primary me-2" data-testid="export-png" (click)="exportBlp('png')">
+            <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.EXPORT_PNG' | translate }}
+          </button>
+          <button type="button" class="btn btn-primary" data-testid="export-jpeg" (click)="exportBlp('jpeg')">
+            <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.EXPORT_JPEG' | translate }}
+          </button>
+          <p class="small text-muted mt-2">{{ 'BLP_CONVERTER.EXPORT_HINT' | translate }}</p>
+        </div>
+
+        <div class="col-lg-8">
+          <div class="d-flex flex-wrap align-items-end gap-3 mb-2">
+            <div>
+              <label class="form-label" for="mip-level">{{ 'BLP_CONVERTER.MIP_LEVEL' | translate }}</label>
+              <select id="mip-level" class="form-select form-select-sm" data-testid="mip-select" (change)="onMipChange($event)">
+                @for (level of blp.image.mipmaps; track $index) {
+                  <option [value]="$index" [selected]="$index === mipLevel()">{{ $index }} ({{ level.width }}×{{ level.height }})</option>
+                }
+              </select>
+            </div>
+            <div>
+              <span class="form-label d-block">{{ 'BLP_CONVERTER.ZOOM' | translate }}</span>
+              <div class="btn-group btn-group-sm">
+                @for (level of ZOOM_LEVELS; track level) {
+                  <button
+                    type="button"
+                    class="btn"
+                    [attr.data-testid]="'zoom-' + level"
+                    [class.btn-primary]="zoom() === level"
+                    [class.btn-outline-primary]="zoom() !== level"
+                    (click)="zoom.set(level)"
+                  >
+                    {{ level }}×
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+          @if (mip(); as mip) {
+            <div class="preview checkerboard">
+              <img
+                data-testid="preview"
+                alt=""
+                [src]="previewUrl()"
+                [style.width.px]="mip.width * zoom()"
+                [style.height.px]="mip.height * zoom()"
+              />
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (image(); as image) {
+      <div class="row mt-3" data-testid="image-view">
+        <div class="col-lg-4 mb-3">
+          <h5 class="file-name">{{ image.name }}</h5>
+          <p data-testid="image-size">{{ 'BLP_CONVERTER.SIZE' | translate }}: {{ image.width }}×{{ image.height }}</p>
+          @if (!image.powerOfTwo) {
+            <div class="alert alert-warning" data-testid="npot-warning">
+              {{ 'BLP_CONVERTER.NOT_POWER_OF_TWO' | translate: { width: image.width, height: image.height } }}
+            </div>
+          }
+          <div class="mb-3">
+            <label class="form-label" for="blp-encoding">{{ 'BLP_CONVERTER.BLP_ENCODING' | translate }}</label>
+            <select id="blp-encoding" class="form-select form-select-sm" data-testid="blp-encoding" (change)="onEncodingChange($event)">
+              @for (encoding of BLP_OUTPUT_ENCODINGS; track encoding) {
+                <option [value]="encoding" [selected]="encoding === blpEncoding()">
+                  {{ 'BLP_CONVERTER.ENCODINGS.' + encoding | translate }}
+                </option>
+              }
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" data-testid="save-blp" (click)="saveAsBlp()">
+            <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.SAVE_AS_BLP' | translate }}
+          </button>
+        </div>
+        <div class="col-lg-8">
+          <div class="preview checkerboard">
+            <img data-testid="preview" alt="" [src]="previewUrl()" />
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

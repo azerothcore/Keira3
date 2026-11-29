@@ -203,7 +203,8 @@
       "SELECT_TRAINER": "Trainer",
       "TRAINER_SPELL": "Trainer Spell"
     },
-    "UNUSED_GUID_SEARCH": "Unused GUIDs"
+    "UNUSED_GUID_SEARCH": "Unused GUIDs",
+    "BLP_CONVERTER": "BLP Converter"
   },
   "DASHBOARD": {
     "WELCOME": "Welcome to Keira3",
@@ -1027,5 +1028,67 @@
   },
   "MODEL_3D_VIEWER": {
     "SHOW_ON_CHARACTER": "Show on character"
+  },
+  "BLP_CONVERTER": {
+    "INTRO": "View World of Warcraft BLP textures and convert them to and from PNG and JPEG.",
+    "DROP_HERE": "Drop a BLP, PNG or JPEG file here, or a folder to convert all its files",
+    "CHOOSE_FILE": "Choose file",
+    "CHOOSE_FOLDER": "Choose folder",
+    "FOLDER_DESKTOP_ONLY": "Converting a whole folder works in the desktop app only.",
+    "UNSUPPORTED_FILE": "{{name}} is not a BLP, PNG or JPEG file.",
+    "LOAD_ERROR": "Cannot read {{name}}: {{error}}",
+    "SCANNING": "Looking for files… {{count}} found",
+    "NO_FILES": "No BLP, PNG or JPEG files found in {{folder}}",
+    "VERSION": "Version",
+    "SIZE": "Size",
+    "ENCODING": "Encoding",
+    "ALPHA_BITS": "Alpha bits",
+    "MIP_COUNT": "Mip levels",
+    "MIP_LEVEL": "Mip level",
+    "ZOOM": "Zoom",
+    "JPEG_QUALITY": "JPEG quality",
+    "EXPORT_PNG": "Export PNG",
+    "EXPORT_JPEG": "Export JPEG",
+    "EXPORT_HINT": "Exports the full-size image. JPEG puts transparent pixels on a black background.",
+    "BLP_ENCODING": "BLP encoding",
+    "SAVE_AS_BLP": "Save as BLP",
+    "NOT_POWER_OF_TWO": "This image is not power-of-two sized ({{width}}×{{height}}). The result may not be what you expect in the game client.",
+    "SAVED": "Saved {{path}}",
+    "SAVE_ERROR": "Cannot save the file: {{error}}",
+    "OVERWRITE_TITLE": "Overwrite file?",
+    "OVERWRITE_CONTENT": "{{path}} already exists. Do you want to replace it?",
+    "ENCODINGS": {
+      "palette": "Palette",
+      "dxt1": "DXT1",
+      "dxt3": "DXT3",
+      "dxt5": "DXT5",
+      "bgra": "BGRA",
+      "jpeg": "JPEG"
+    },
+    "BATCH": {
+      "TITLE": "Convert folder",
+      "FOUND": "Found {{count}} files ({{size}} MB) in {{folder}}",
+      "CHOOSE_DIRECTION": "This folder holds both BLP files and images. What do you want to convert?",
+      "BLP_TO_IMAGE": "{{count}} BLP files to PNG or JPEG",
+      "IMAGE_TO_BLP": "{{count}} PNG/JPEG files to BLP",
+      "TARGET_FORMAT": "Target format",
+      "OUTPUT_FOLDER": "Output folder",
+      "EXISTING": "{{count}} files already exist:",
+      "CHECKING_EXISTING": "Checking for existing files…",
+      "SKIP": "Skip",
+      "OVERWRITE": "Overwrite",
+      "WARN_COUNT": "{{count}} files are not power-of-two sized. They are converted as they are, but may not look right in the game client.",
+      "CONVERT": "Convert",
+      "CANCEL": "Cancel",
+      "CLOSE": "Close",
+      "CONVERTING": "Converting {{done}} of {{total}}",
+      "CANCELLED": "Cancelled. The files converted so far are kept.",
+      "CONVERTED": "Converted",
+      "SKIPPED": "Skipped",
+      "FAILED": "Failed",
+      "WARNED": "Not power-of-two",
+      "FAILURES": "Failed files",
+      "WARNINGS": "Converted, but not power-of-two sized"
+    }
   }
 }

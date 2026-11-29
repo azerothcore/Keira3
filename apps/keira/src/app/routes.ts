@@ -104,6 +104,7 @@ import {
 } from '@keira/features/creature-immunities';
 import { SelectTrainerComponent, TrainerComponent, TrainerHandlerService, TrainerSpellComponent } from '@keira/features/trainer';
 import { UnusedGuidSearchComponent } from '@keira/features/unused-guid-search';
+import { BlpConverterComponent } from '@keira/features/blp-converter';
 
 export const KEIRA_ROUTES: Routes = [
   {
@@ -567,5 +568,9 @@ export const KEIRA_ROUTES: Routes = [
   {
     path: 'unused-guid-search',
     component: UnusedGuidSearchComponent,
+  },
+  {
+    path: 'blp-converter',
+    component: BlpConverterComponent,
   },
 ];

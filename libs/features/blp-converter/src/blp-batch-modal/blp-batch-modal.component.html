@@ -1,0 +1,212 @@
+<div class="modal-header">
+  <h4 class="modal-title">{{ 'BLP_CONVERTER.BATCH.TITLE' | translate }}</h4>
+  <button type="button" class="btn close" aria-label="Close" data-testid="close-x" (click)="cancel()">
+    <span aria-hidden="true">&times;</span>
+  </button>
+</div>
+
+<div class="modal-body">
+  @if (!direction()) {
+    <p>{{ 'BLP_CONVERTER.BATCH.CHOOSE_DIRECTION' | translate }}</p>
+    <div class="d-grid gap-2">
+      <button type="button" class="btn btn-outline-primary" data-testid="direction-blp" (click)="chooseDirection('blp-to-image')">
+        {{ 'BLP_CONVERTER.BATCH.BLP_TO_IMAGE' | translate: { count: scan.blpFiles.length } }}
+      </button>
+      <button type="button" class="btn btn-outline-primary" data-testid="direction-image" (click)="chooseDirection('image-to-blp')">
+        {{ 'BLP_CONVERTER.BATCH.IMAGE_TO_BLP' | translate: { count: scan.imageFiles.length } }}
+      </button>
+    </div>
+  } @else {
+    <p class="found" data-testid="found">
+      {{ 'BLP_CONVERTER.BATCH.FOUND' | translate: { count: files().length, size: totalMb(), folder: scan.folder } }}
+    </p>
+
+    @if (phase() === 'options') {
+      <div class="mb-3">
+        <span class="form-label d-block fw-bold">{{ 'BLP_CONVERTER.BATCH.TARGET_FORMAT' | translate }}</span>
+        @if (direction() === 'blp-to-image') {
+          <div class="form-check form-check-inline">
+            <input
+              id="target-png"
+              class="form-check-input"
+              type="radio"
+              name="target"
+              data-testid="target-png"
+              [checked]="target() === 'png'"
+              (change)="setTarget('png')"
+            />
+            <label class="form-check-label" for="target-png">PNG</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input
+              id="target-jpeg"
+              class="form-check-input"
+              type="radio"
+              name="target"
+              data-testid="target-jpeg"
+              [checked]="target() === 'jpeg'"
+              (change)="setTarget('jpeg')"
+            />
+            <label class="form-check-label" for="target-jpeg">JPEG</label>
+          </div>
+          @if (target() === 'jpeg') {
+            <div class="mt-2 d-flex align-items-center gap-2">
+              <label for="batch-jpeg-quality">{{ 'BLP_CONVERTER.JPEG_QUALITY' | translate }}</label>
+              <input
+                id="batch-jpeg-quality"
+                type="number"
+                class="form-control form-control-sm quality-input"
+                min="1"
+                max="100"
+                data-testid="batch-jpeg-quality"
+                [value]="jpegQuality()"
+                (change)="onQualityChange($event)"
+              />
+            </div>
+          }
+        } @else {
+          <div class="d-flex align-items-center gap-2">
+            <span>BLP</span>
+            <select class="form-select form-select-sm encoding-select" data-testid="batch-blp-encoding" (change)="onEncodingChange($event)">
+              @for (encoding of BLP_OUTPUT_ENCODINGS; track encoding) {
+                <option [value]="encoding" [selected]="encoding === blpEncoding()">
+                  {{ 'BLP_CONVERTER.ENCODINGS.' + encoding | translate }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      <div class="mb-3">
+        <span class="form-label d-block fw-bold">{{ 'BLP_CONVERTER.BATCH.OUTPUT_FOLDER' | translate }}</span>
+        <code class="output-folder" data-testid="output-folder">{{ outputFolder() }}</code>
+      </div>
+
+      @if (existing() === undefined) {
+        <p class="text-muted" data-testid="checking-existing">{{ 'BLP_CONVERTER.BATCH.CHECKING_EXISTING' | translate }}</p>
+      } @else if (existing()) {
+        <div class="mb-3" data-testid="existing">
+          <span class="me-2">{{ 'BLP_CONVERTER.BATCH.EXISTING' | translate: { count: existing() } }}</span>
+          <div class="form-check form-check-inline">
+            <input
+              id="existing-skip"
+              class="form-check-input"
+              type="radio"
+              name="existing"
+              data-testid="existing-skip"
+              [checked]="!overwrite()"
+              (change)="overwrite.set(false)"
+            />
+            <label class="form-check-label" for="existing-skip">{{ 'BLP_CONVERTER.BATCH.SKIP' | translate }}</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input
+              id="existing-overwrite"
+              class="form-check-input"
+              type="radio"
+              name="existing"
+              data-testid="existing-overwrite"
+              [checked]="overwrite()"
+              (change)="overwrite.set(true)"
+            />
+            <label class="form-check-label" for="existing-overwrite">{{ 'BLP_CONVERTER.BATCH.OVERWRITE' | translate }}</label>
+          </div>
+        </div>
+      }
+
+      @if (warnCount()) {
+        <div class="alert alert-warning" data-testid="warn-count">
+          {{ 'BLP_CONVERTER.BATCH.WARN_COUNT' | translate: { count: warnCount() } }}
+        </div>
+      }
+    }
+
+    @if (phase() === 'running') {
+      <p data-testid="converting">{{ 'BLP_CONVERTER.BATCH.CONVERTING' | translate: { done: progress().done, total: progress().total } }}</p>
+      <div class="progress mb-2">
+        <div
+          class="progress-bar"
+          role="progressbar"
+          data-testid="progress-bar"
+          [style.width.%]="percent()"
+          [attr.aria-valuenow]="percent()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          {{ percent() }}%
+        </div>
+      </div>
+      <p class="small text-muted current-file" data-testid="current-file">{{ progress().current }}</p>
+    }
+
+    @if (result(); as result) {
+      @if (result.cancelled) {
+        <div class="alert alert-secondary" data-testid="cancelled">{{ 'BLP_CONVERTER.BATCH.CANCELLED' | translate }}</div>
+      }
+      <table class="table table-sm summary" data-testid="summary">
+        <tbody>
+          <tr>
+            <th>{{ 'BLP_CONVERTER.BATCH.CONVERTED' | translate }}</th>
+            <td data-testid="summary-converted">{{ result.converted }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'BLP_CONVERTER.BATCH.SKIPPED' | translate }}</th>
+            <td data-testid="summary-skipped">{{ result.skipped }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'BLP_CONVERTER.BATCH.FAILED' | translate }}</th>
+            <td data-testid="summary-failed">{{ result.failed.length }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'BLP_CONVERTER.BATCH.WARNED' | translate }}</th>
+            <td data-testid="summary-warned">{{ result.warned.length }}</td>
+          </tr>
+        </tbody>
+      </table>
+      @if (result.failed.length) {
+        <h6>{{ 'BLP_CONVERTER.BATCH.FAILURES' | translate }}</h6>
+        <ul class="file-list" data-testid="failures">
+          @for (failure of result.failed; track failure.file) {
+            <li>
+              <code>{{ failure.file }}</code>: {{ failure.message }}
+            </li>
+          }
+        </ul>
+      }
+      @if (result.warned.length) {
+        <h6>{{ 'BLP_CONVERTER.BATCH.WARNINGS' | translate }}</h6>
+        <ul class="file-list" data-testid="warnings">
+          @for (file of result.warned; track file) {
+            <li>
+              <code>{{ file }}</code>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</div>
+
+<div class="modal-footer">
+  @switch (phase()) {
+    @case ('options') {
+      <button type="button" class="btn btn-primary" data-testid="convert" [disabled]="!direction()" (click)="convert()">
+        {{ 'BLP_CONVERTER.BATCH.CONVERT' | translate }}
+      </button>
+      <button type="button" class="btn btn-secondary" data-testid="cancel" (click)="cancel()">
+        {{ 'BLP_CONVERTER.BATCH.CANCEL' | translate }}
+      </button>
+    }
+    @case ('running') {
+      <button type="button" class="btn btn-secondary" data-testid="cancel" (click)="cancel()">
+        {{ 'BLP_CONVERTER.BATCH.CANCEL' | translate }}
+      </button>
+    }
+    @default {
+      <button type="button" class="btn btn-primary" data-testid="close" (click)="close()">
+        {{ 'BLP_CONVERTER.BATCH.CLOSE' | translate }}
+      </button>
+    }
+  }
+</div>

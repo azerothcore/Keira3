@@ -25,6 +25,7 @@
     "baseUrl": ".",
     "ignoreDeprecations": "6.0",
     "paths": {
+      "@keira/features/blp-converter": ["libs/features/blp-converter/src/index.ts"],
       "@keira/features/conditions": ["libs/features/conditions/src/index.ts"],
       "@keira/features/creature": ["libs/features/creature/src/index.ts"],
       "@keira/features/creature-immunities": ["libs/features/creature-immunities/src/index.ts"],
