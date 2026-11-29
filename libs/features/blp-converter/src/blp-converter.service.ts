@@ -42,7 +42,8 @@ export function externalMipName(blpFileName: string, level: number): string {
 }
 
 /**
- * Picks the sibling mip files of a BLP0 among `candidates`, matching names case-insensitively.
+ * Picks the sibling mip files of a BLP0 among `candidates`, preferring the exact name and else matching
+ * case-insensitively (on Linux, `a.blp` and `A.blp` can sit side by side, each with its own mip files).
  * `found[level]` is undefined, and the expected name is listed in `missing`, for each level not found.
  */
 export function matchExternalMips<T>(
@@ -51,11 +52,12 @@ export function matchExternalMips<T>(
   candidates: readonly T[],
   nameOf: (candidate: T) => string,
 ): { found: (T | undefined)[]; missing: string[] } {
-  const byName = new Map(candidates.map((candidate) => [nameOf(candidate).toLowerCase(), candidate]));
+  const byName = new Map(candidates.map((candidate) => [nameOf(candidate), candidate]));
+  const byLowerName = new Map(candidates.map((candidate) => [nameOf(candidate).toLowerCase(), candidate]));
   const missing: string[] = [];
   const found = Array.from({ length: mipCount }, (_, level) => {
     const name = externalMipName(blpFileName, level);
-    const candidate = byName.get(name.toLowerCase());
+    const candidate = byName.get(name) ?? byLowerName.get(name.toLowerCase());
     if (!candidate) {
       missing.push(name);
     }
@@ -136,12 +138,24 @@ export class BlpConverterService {
     return path.join(path.dirname(sourcePath), fileName);
   }
 
-  /** Writes `bytes` to `path` and each BLP0 mip level to its sibling `.bNN` file. */
+  /**
+   * Writes `bytes` to `path` and each BLP0 mip level to its sibling `.bNN` file. When a write fails, the files
+   * this call created are removed, so that a partial output is not later taken for a complete one.
+   */
   async writeFiles(path: string, bytes: Uint8Array, externalMips: Uint8Array[] = []): Promise<void> {
     const { fs } = this.electronService;
-    await fs.promises.writeFile(path, bytes);
-    for (const [level, mip] of externalMips.entries()) {
-      await fs.promises.writeFile(externalMipName(path, level), mip);
+    const outputs = [{ path, bytes }, ...externalMips.map((mip, level) => ({ path: externalMipName(path, level), bytes: mip }))];
+    const existedBefore = await this.existingFiles(path, externalMips.length);
+    let attempted = 0;
+    try {
+      for (const output of outputs) {
+        attempted++;
+        await fs.promises.writeFile(output.path, output.bytes);
+      }
+    } catch (error) {
+      const created = outputs.slice(0, attempted).filter((output) => !existedBefore.includes(output.path));
+      await Promise.all(created.map((output) => fs.promises.rm(output.path, { force: true }).catch(() => undefined)));
+      throw error;
     }
   }
 
@@ -187,7 +201,9 @@ export class BlpConverterService {
     const mipFiles = new Map<string, string[]>();
     for (const entry of entries) {
       if (entry.isFile() && isExternalMip(entry.name)) {
-        mipFiles.set(entry.parentPath, [...(mipFiles.get(entry.parentPath) ?? []), entry.name]);
+        const names = mipFiles.get(entry.parentPath) ?? [];
+        names.push(entry.name);
+        mipFiles.set(entry.parentPath, names);
       }
     }
 
@@ -306,11 +322,20 @@ export class BlpConverterService {
           // Only the full-size level is exported, so only `.b00` is needed.
           const externalMips = file.externalMips && [await this.readFile(file.externalMips[0] as string)];
           const output = this.convert(await this.readFile(file.path), file.path, options, externalMips);
-          await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
-          await this.writeFiles(outputPath, output.blp, output.externalMips);
-          result.converted++;
-          if (file.powerOfTwo === false) {
-            result.warned.push(file.relativePath);
+          // The check above sees only the `.blp` and `.b00`; the other mip files are known once encoded.
+          if (
+            !options.overwrite &&
+            output.externalMips.length &&
+            (await this.existingFiles(outputPath, output.externalMips.length)).length
+          ) {
+            result.skipped++;
+          } else {
+            await fs.promises.mkdir(path.dirname(outputPath), { recursive: true });
+            await this.writeFiles(outputPath, output.blp, output.externalMips);
+            result.converted++;
+            if (file.powerOfTwo === false) {
+              result.warned.push(file.relativePath);
+            }
           }
         }
       } catch (error) {

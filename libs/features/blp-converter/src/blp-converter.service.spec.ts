@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
-import * as path from 'path';
+import { posix as path } from 'path';
 import { ElectronService } from '@keira/shared/common-services';
 import { BlpCodecService } from './blp-codec.service';
 import { BatchOptions, ScannedFile } from './blp-converter.model';
@@ -28,7 +28,8 @@ describe('BlpConverterService', () => {
         stat: vi.fn(),
         access: vi.fn((_path: string) => Promise.reject(new Error('ENOENT'))),
         mkdir: vi.fn(() => Promise.resolve()),
-        writeFile: vi.fn(() => Promise.resolve()),
+        writeFile: vi.fn((_path: string, _bytes: Uint8Array) => Promise.resolve()),
+        rm: vi.fn((_path: string, _options: unknown) => Promise.resolve()),
       },
     };
     const electronService = {
@@ -102,6 +103,13 @@ describe('BlpConverterService', () => {
       });
     });
 
+    it('matchExternalMips() prefers the mip file whose name matches exactly', () => {
+      const names = ['Icon.b00', 'icon.b00', 'ICON.B00'];
+      expect(matchExternalMips('icon.blp', 1, names, (name) => name).found).toEqual(['icon.b00']);
+      expect(matchExternalMips('Icon.blp', 1, names, (name) => name).found).toEqual(['Icon.b00']);
+      expect(matchExternalMips('iCoN.blp', 1, names, (name) => name).found).toEqual(['ICON.B00']);
+    });
+
     it('outputFileName() adds or fixes the extension and refuses names that are not plain file names', () => {
       expect(outputFileName(' icon ', '.png')).toBe('icon.png');
       expect(outputFileName('icon.blp', '.png')).toBe('icon.png');
@@ -144,6 +152,25 @@ describe('BlpConverterService', () => {
       ['/data/w.blp', new Uint8Array([1])],
       ['/data/w.b00', new Uint8Array([2])],
       ['/data/w.b01', new Uint8Array([3])],
+    ]);
+  });
+
+  it('writeFiles() removes the files it created when a write fails, keeping the ones that were already there', async () => {
+    const { service, fs } = setup();
+    fs.promises.access.mockImplementation(
+      (p: string) => (p.endsWith('.b00') ? Promise.resolve() : Promise.reject(new Error('ENOENT'))) as never,
+    );
+    fs.promises.writeFile.mockImplementation((p: string) => (p.endsWith('.b01') ? Promise.reject(new Error('ENOSPC')) : Promise.resolve()));
+    fs.promises.rm.mockImplementation((p: string) => (p.endsWith('.b01') ? Promise.reject(new Error('EPERM')) : Promise.resolve()));
+
+    await expect(
+      service.writeFiles('/data/w.blp', new Uint8Array([1]), [new Uint8Array([2]), new Uint8Array([3]), new Uint8Array([4])]),
+    ).rejects.toThrow('ENOSPC');
+
+    expect(fs.promises.writeFile).toHaveBeenCalledTimes(3);
+    expect(fs.promises.rm.mock.calls).toEqual([
+      ['/data/w.blp', { force: true }],
+      ['/data/w.b01', { force: true }],
     ]);
   });
 
@@ -386,8 +413,7 @@ describe('BlpConverterService', () => {
         new AbortController().signal,
       );
 
-      expect(result.converted).toBe(1);
-      expect(fs.promises.access).not.toHaveBeenCalled();
+      expect(result).toEqual(expect.objectContaining({ converted: 1, skipped: 0 }));
       expect(fs.promises.writeFile).toHaveBeenCalledWith('/data/icons-png/a.png', new Uint8Array([1]));
     });
 
@@ -436,6 +462,28 @@ describe('BlpConverterService', () => {
         ['/data/icons-blp/a.b00', new Uint8Array([4])],
         ['/data/icons-blp/a.b01', new Uint8Array([5])],
       ]);
+    });
+
+    it('skips a BLP0 output when one of its other mip files already exists, unless asked to overwrite', async () => {
+      const { service, fs, codec } = setup();
+      codec.imageToBlp.mockReturnValue({ blp: new Uint8Array([3]), externalMips: [new Uint8Array([4]), new Uint8Array([5])] });
+      fs.promises.access.mockImplementation(
+        (p: string) => (p.endsWith('a.b01') ? Promise.resolve() : Promise.reject(new Error('ENOENT'))) as never,
+      );
+      const run = (overwrite: boolean) =>
+        service.runBatch(
+          '/data/icons',
+          [file('a.png')],
+          options({ target: 'blp', blpVersion: 0, overwrite }),
+          vi.fn(),
+          new AbortController().signal,
+        );
+
+      expect(await run(false)).toEqual(expect.objectContaining({ converted: 0, skipped: 1 }));
+      expect(fs.promises.writeFile).not.toHaveBeenCalled();
+
+      expect(await run(true)).toEqual(expect.objectContaining({ converted: 1, skipped: 0 }));
+      expect(fs.promises.writeFile).toHaveBeenCalledTimes(3);
     });
 
     it('stops when cancelled', async () => {
