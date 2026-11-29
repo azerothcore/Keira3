@@ -67,6 +67,17 @@ describe('BlpConverterComponent', () => {
   const scan = { folder: '/data/icons', blpFiles: [{ path: '/data/icons/a.blp', relativePath: 'a.blp', size: 1 }], imageFiles: [] };
 
   const fileOf = (name: string, content = 'x') => new File([content], name);
+  /** A file whose read the test settles, to load another selection meanwhile. */
+  function pendingFile(name: string) {
+    const file = fileOf(name);
+    let resolve!: (bytes: ArrayBuffer) => void;
+    let reject!: (error: Error) => void;
+    const read = new Promise<ArrayBuffer>((res, rej) => ((resolve = res), (reject = rej)));
+    Object.defineProperty(file, 'arrayBuffer', { value: () => read });
+    return { file, resolve, reject };
+  }
+  const dropFolder = (page: BlpConverterPage, name: string) =>
+    page.drop({ files: [fileOf(name, '')] as unknown as FileList, items: [] as unknown as DataTransferItemList });
 
   function setup({ isElectron = true } = {}) {
     const converter = {
@@ -253,7 +264,8 @@ describe('BlpConverterComponent', () => {
 
   describe('folder', () => {
     it('shows the scan progress, then a message when the folder has no files', async () => {
-      const { component, page, converter, show } = setup();
+      const { page, converter, show } = setup();
+      converter.isDirectory.mockResolvedValue(true);
       let finish!: (value: unknown) => void;
       converter.scanFolder.mockImplementation((async (_folder: string, onProgress: (n: number) => void) => {
         onProgress(3);
@@ -261,12 +273,11 @@ describe('BlpConverterComponent', () => {
         return { folder: '/data/empty', blpFiles: [], imageFiles: [] };
       }) as never);
 
-      const opening = component.openFolder('/data/empty');
-      await page.settle();
+      await dropFolder(page, 'empty');
       expect(page.text('scanning')).toBe('scanning 3');
 
       finish(undefined);
-      await opening;
+      await new Promise((resolve) => setTimeout(resolve));
       await page.settle();
       expect(page.has('scanning')).toBe(false);
       expect(page.text('info')).toBe('no files in /data/empty');
@@ -274,27 +285,78 @@ describe('BlpConverterComponent', () => {
     });
 
     it('refuses a file system root, which has no folder next to it for the output', async () => {
-      const { component, page, converter } = setup();
+      const { page, converter } = setup();
+      converter.isDirectory.mockResolvedValue(true);
+      converter.getPath.mockReturnValue('/');
       converter.isRootFolder.mockReturnValue(true);
-      await component.openFolder('/');
-      await page.settle();
+      await dropFolder(page, '');
       expect(page.text('error')).toBe('root /');
       expect(converter.scanFolder).not.toHaveBeenCalled();
     });
 
     it('shows an error when the folder cannot be read', async () => {
-      const { component, page, converter } = setup();
+      const { page, converter } = setup();
+      converter.isDirectory.mockResolvedValue(true);
       converter.scanFolder.mockRejectedValue(new Error('EACCES'));
-      await component.openFolder('/root');
+      await dropFolder(page, 'root');
+      expect(page.text('error')).toBe('cannot read /data/root: EACCES');
+    });
+
+    function pendingScan(converter: ReturnType<typeof setup>['converter']) {
+      converter.isDirectory.mockResolvedValue(true);
+      const scanned: { report: (n: number) => void; finish: (value: unknown) => void; fail: (error: Error) => void } = {} as never;
+      converter.scanFolder.mockImplementation(
+        ((_folder: string, onProgress: (n: number) => void) =>
+          new Promise((resolve, reject) => Object.assign(scanned, { report: onProgress, finish: resolve, fail: reject }))) as never,
+      );
+      return scanned;
+    }
+
+    it('drops the result of a scan when another file is picked meanwhile', async () => {
+      const { page, converter, show } = setup();
+      const scanned = pendingScan(converter);
+
+      await dropFolder(page, 'icons');
+      await page.pick('file-input', [fileOf('art.png')]);
+      expect(page.has('scanning')).toBe(false);
+      scanned.report(5);
+      scanned.finish(scan);
       await page.settle();
-      expect(page.text('error')).toBe('cannot read /root: EACCES');
+
+      expect(show).not.toHaveBeenCalled();
+      expect(page.has('scanning')).toBe(false);
+      expect(page.has('image-view')).toBe(true);
+    });
+
+    it('drops the error of a scan when another file is picked meanwhile', async () => {
+      const { page, converter } = setup();
+      const scanned = pendingScan(converter);
+
+      await dropFolder(page, 'icons');
+      await page.pick('file-input', [fileOf('art.png')]);
+      scanned.fail(new Error('EACCES'));
+      await page.settle();
+
+      expect(page.has('error')).toBe(false);
+    });
+
+    it('does not open the batch modal once the screen is left', async () => {
+      const { fixture, page, converter, show } = setup();
+      const scanned = pendingScan(converter);
+
+      await dropFolder(page, 'icons');
+      fixture.destroy();
+      scanned.finish(scan);
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(show).not.toHaveBeenCalled();
     });
   });
 
   describe('BLP file', () => {
     async function openBlp(options = {}) {
       const result = setup(options);
-      await result.component.loadFiles([fileOf('icon.blp')]);
+      await result.page.pick('file-input', [fileOf('icon.blp')]);
       await result.page.settle();
       return result;
     }
@@ -348,6 +410,8 @@ describe('BlpConverterComponent', () => {
       expect(codec.toJpeg).toHaveBeenCalledWith(new Uint8Array([120]), 75, undefined);
       expect(show).toHaveBeenCalledWith(ModalConfirmComponent, {
         initialState: { title: 'BLP_CONVERTER.OVERWRITE_TITLE', content: 'replace /data/icon.jpg?' },
+        ignoreBackdropClick: true,
+        keyboard: false,
       });
       expect(converter.writeFiles).toHaveBeenCalledWith('/data/icon.jpg', new Uint8Array([3]), []);
       expect(page.byTestId<HTMLInputElement>('output-name').value).toBe('icon.jpg');
@@ -407,14 +471,56 @@ describe('BlpConverterComponent', () => {
     });
 
     it('shows the error of a file that cannot be decoded', async () => {
-      const { component, page, codec } = setup();
+      const { page, codec } = setup();
       codec.decode.mockImplementation(() => {
         throw new Error('Not a BLP file');
       });
-      await component.loadFiles([fileOf('bad.blp')]);
+      await page.pick('file-input', [fileOf('bad.blp')]);
       await page.settle();
       expect(page.text('error')).toBe('cannot read bad.blp: Not a BLP file');
       expect(page.has('blp-view')).toBe(false);
+    });
+
+    it('disables the exports while a save is running', async () => {
+      const { page, converter } = await openBlp();
+      let finish!: () => void;
+      converter.writeFiles.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+
+      await page.click('export-png');
+      expect(page.byTestId<HTMLButtonElement>('export-png').disabled).toBe(true);
+      expect(page.byTestId<HTMLButtonElement>('export-jpeg').disabled).toBe(true);
+
+      finish();
+      await page.settle();
+      expect(page.byTestId<HTMLButtonElement>('export-png').disabled).toBe(false);
+    });
+
+    it('shows an error when a dropped file cannot be read, even when its path cannot be inspected', async () => {
+      const { page, converter } = setup();
+      converter.isDirectory.mockRejectedValue(new Error('ENOENT'));
+      const gone = pendingFile('gone.blp');
+      gone.reject(new Error('file is gone'));
+
+      await page.drop({ files: [gone.file] as unknown as FileList, items: [] as unknown as DataTransferItemList });
+
+      expect(page.text('error')).toBe('cannot read gone.blp: file is gone');
+    });
+
+    it('drops a file still being read when another one is picked', async () => {
+      const { page } = setup();
+      const first = pendingFile('first.blp');
+      const second = pendingFile('second.blp');
+
+      await page.pick('file-input', [first.file]);
+      await page.pick('file-input', [second.file]);
+      await page.pick('file-input', [fileOf('art.png')]);
+      first.resolve(new ArrayBuffer(1));
+      second.reject(new Error('file is gone'));
+      await page.settle();
+
+      expect(page.has('blp-view')).toBe(false);
+      expect(page.has('error')).toBe(false);
+      expect(page.byTestId<HTMLInputElement>('output-name').value).toBe('art.blp');
     });
 
     it('revokes the preview URL when destroyed', async () => {
@@ -426,8 +532,8 @@ describe('BlpConverterComponent', () => {
 
   describe('PNG/JPEG file', () => {
     it('previews the image and saves it as BLP with the chosen encoding', async () => {
-      const { component, page, converter, codec } = setup();
-      await component.loadFiles([fileOf('icon.jpg')]);
+      const { page, converter, codec } = setup();
+      await page.pick('file-input', [fileOf('icon.jpg')]);
       await page.settle();
 
       expect(page.text('image-size')).toContain('64×64');
@@ -443,16 +549,16 @@ describe('BlpConverterComponent', () => {
     });
 
     it('warns about images that are not power-of-two sized', async () => {
-      const { component, page, codec } = setup();
+      const { page, codec } = setup();
       codec.decodeImage.mockReturnValue({ width: 30, height: 64, data: new Uint8Array(1) });
-      await component.loadFiles([fileOf('icon.png')]);
+      await page.pick('file-input', [fileOf('icon.png')]);
       await page.settle();
       expect(page.text('npot-warning')).toBe('npot 30x64');
     });
 
     it('downloads the BLP in the web build', async () => {
-      const { component, page, converter } = setup({ isElectron: false });
-      await component.loadFiles([fileOf('icon.png')]);
+      const { page, converter } = setup({ isElectron: false });
+      await page.pick('file-input', [fileOf('icon.png')]);
       await page.settle();
       await page.click('save-blp');
       expect(converter.download).toHaveBeenCalledWith('icon.blp', new Uint8Array([4]), 'application/octet-stream');
@@ -474,10 +580,10 @@ describe('BlpConverterComponent', () => {
     }
 
     it('reads the mip files next to the BLP on disk, and warns about the missing ones', async () => {
-      const { component, page, converter, codec } = setupBlp0();
+      const { page, converter, codec } = setupBlp0();
       converter.readExternalMips.mockResolvedValue({ mips: [bytes(0), undefined, bytes(2)], missing: ['icon.b01'] });
 
-      await component.loadFiles([fileOf('icon.blp')]);
+      await page.pick('file-input', [fileOf('icon.blp')]);
       await page.settle();
 
       expect(converter.readExternalMips).toHaveBeenCalledWith('/data/icon.blp', 3);
@@ -516,10 +622,10 @@ describe('BlpConverterComponent', () => {
     });
 
     it('names the missing .b00 file, which holds the full-size image', async () => {
-      const { component, page, converter, codec } = setupBlp0();
+      const { page, converter, codec } = setupBlp0();
       converter.readExternalMips.mockResolvedValue({ mips: [undefined, bytes(1), bytes(2)], missing: ['icon.b00'] });
 
-      await component.loadFiles([fileOf('icon.blp')]);
+      await page.pick('file-input', [fileOf('icon.blp')]);
       await page.settle();
 
       expect(page.text('error')).toBe('no icon.b00 next to icon.blp');
@@ -528,15 +634,30 @@ describe('BlpConverterComponent', () => {
     });
 
     it('asks to pick the .b00 file with the BLP in the web build', async () => {
-      const { component, page } = setupBlp0({ isElectron: false });
-      await component.loadFiles([fileOf('icon.blp'), fileOf('icon.b01')]);
+      const { page } = setupBlp0({ isElectron: false });
+      await page.pick('file-input', [fileOf('icon.blp'), fileOf('icon.b01')]);
       await page.settle();
       expect(page.text('error')).toBe('pick icon.b00 with icon.blp');
     });
 
+    it('drops a BLP0 whose mip files are still being read when another file is picked', async () => {
+      const { page, converter } = setupBlp0();
+      let finish!: (value: unknown) => void;
+      converter.readExternalMips.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+
+      await page.pick('file-input', [fileOf('icon.blp')]);
+      await page.pick('file-input', [fileOf('art.png')]);
+      finish({ mips: [bytes(0), bytes(1), bytes(2)], missing: [] });
+      await page.settle();
+
+      expect(page.has('blp-view')).toBe(false);
+      expect(page.has('image-view')).toBe(true);
+      expect(page.byTestId<HTMLInputElement>('output-name').value).toBe('art.blp');
+    });
+
     it('refuses mip files dropped without their BLP', async () => {
-      const { component, page } = setupBlp0();
-      await component.loadFiles([fileOf('icon.b00')]);
+      const { page } = setupBlp0();
+      await page.pick('file-input', [fileOf('icon.b00')]);
       await page.settle();
       expect(page.text('error')).toBe('unsupported icon.b00');
     });
@@ -545,7 +666,7 @@ describe('BlpConverterComponent', () => {
   describe('BLP version', () => {
     async function openImage(options = {}) {
       const result = setup(options);
-      await result.component.loadFiles([fileOf('icon.png')]);
+      await result.page.pick('file-input', [fileOf('icon.png')]);
       await result.page.settle();
       return result;
     }
@@ -588,6 +709,8 @@ describe('BlpConverterComponent', () => {
       expect(converter.existingFiles).toHaveBeenCalledWith('/data/wc3.blp', 2);
       expect(show).toHaveBeenCalledWith(ModalConfirmComponent, {
         initialState: { title: 'BLP_CONVERTER.OVERWRITE_TITLE', content: 'replace wc3.blp, wc3.b00 in /data?' },
+        ignoreBackdropClick: true,
+        keyboard: false,
       });
       expect(converter.writeFiles).toHaveBeenCalledWith('/data/wc3.blp', new Uint8Array([4]), [new Uint8Array([5]), new Uint8Array([6])]);
       expect(toastr.success).toHaveBeenCalledWith('saved /data/wc3.blp + 2');
@@ -597,17 +720,26 @@ describe('BlpConverterComponent', () => {
       const { page, codec, converter } = await openImage({ isElectron: false });
       codec.imageToBlp.mockReturnValue({ blp: new Uint8Array([4]), externalMips: [new Uint8Array([5])] });
 
+      await pickVersion(page, 0);
       await page.change('output-name', 'wc3');
       await page.click('save-blp');
 
+      expect(codec.imageToBlp).toHaveBeenCalledWith(new Uint8Array([120]), 'image/png', 0, 'palette');
       expect(converter.download).toHaveBeenCalledWith('wc3.blp', new Uint8Array([4]), 'application/octet-stream');
       expect(converter.download).toHaveBeenCalledWith('wc3.b00', new Uint8Array([5]), 'application/octet-stream');
     });
   });
 
+  it('opens the first supported file among the picked ones', async () => {
+    const { page } = setup();
+    await page.pick('file-input', [fileOf('notes.txt'), fileOf('icon.png')]);
+    expect(page.has('error')).toBe(false);
+    expect(page.has('image-view')).toBe(true);
+  });
+
   it('refuses files that are not BLP, PNG or JPEG', async () => {
-    const { component, page, codec } = setup();
-    await component.loadFiles([fileOf('notes.txt')]);
+    const { page, codec } = setup();
+    await page.pick('file-input', [fileOf('notes.txt')]);
     await page.settle();
     expect(page.text('error')).toBe('unsupported notes.txt');
     expect(codec.decode).not.toHaveBeenCalled();

@@ -38,13 +38,13 @@
       <div class="alert alert-info mt-3" data-testid="scanning">{{ 'BLP_CONVERTER.SCANNING' | translate: { count: scanCount() } }}</div>
     }
     @if (info()) {
-      <div class="alert alert-info mt-3" data-testid="info">{{ info() }}</div>
+      <div class="alert alert-info mt-3" role="status" data-testid="info">{{ info() }}</div>
     }
     @if (warning()) {
-      <div class="alert alert-warning mt-3" data-testid="warning">{{ warning() }}</div>
+      <div class="alert alert-warning mt-3" role="alert" data-testid="warning">{{ warning() }}</div>
     }
     @if (error()) {
-      <div class="alert alert-danger mt-3" data-testid="error">{{ error() }}</div>
+      <div class="alert alert-danger mt-3" role="alert" data-testid="error">{{ error() }}</div>
     }
 
     @if (blp(); as blp) {
@@ -108,7 +108,7 @@
             type="button"
             class="btn btn-primary me-2"
             data-testid="export-png"
-            [disabled]="!outputNameValid()"
+            [disabled]="!outputNameValid() || saving()"
             (click)="exportBlp('png')"
           >
             <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.EXPORT_PNG' | translate }}
@@ -117,7 +117,7 @@
             type="button"
             class="btn btn-primary"
             data-testid="export-jpeg"
-            [disabled]="!outputNameValid()"
+            [disabled]="!outputNameValid() || saving()"
             (click)="exportBlp('jpeg')"
           >
             <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.EXPORT_JPEG' | translate }}
@@ -210,7 +210,13 @@
               <div class="invalid-feedback" data-testid="output-name-error">{{ 'BLP_CONVERTER.OUTPUT_NAME_INVALID' | translate }}</div>
             }
           </div>
-          <button type="button" class="btn btn-primary" data-testid="save-blp" [disabled]="!outputNameValid()" (click)="saveAsBlp()">
+          <button
+            type="button"
+            class="btn btn-primary"
+            data-testid="save-blp"
+            [disabled]="!outputNameValid() || saving()"
+            (click)="saveAsBlp()"
+          >
             <i class="fa fa-download"></i> {{ 'BLP_CONVERTER.SAVE_AS_BLP' | translate }}
           </button>
         </div>

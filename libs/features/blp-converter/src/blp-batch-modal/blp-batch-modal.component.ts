@@ -98,9 +98,11 @@ export class BlpBatchModalComponent implements OnInit, OnDestroy {
     this.blpEncoding.set((event.target as HTMLSelectElement).value as BlpOutputEncoding);
   }
 
+  /** Also falls back to skip, so that a new target is never overwritten before its existing files are shown. */
   protected async refreshExisting(): Promise<void> {
     const request = ++this.existingRequest;
     this.existing.set(undefined);
+    this.overwrite.set(false);
     const count = await this.converter.countExisting(this.scan.folder, this.files(), this.target(), this.blpVersion());
     if (request === this.existingRequest) {
       this.existing.set(count);

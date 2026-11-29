@@ -67,7 +67,12 @@
         } @else {
           <div class="d-flex flex-wrap align-items-center gap-2">
             <keira-blp-version-select [version]="blpVersion()" (versionChange)="onVersionChange($event)" />
-            <select class="form-select form-select-sm encoding-select" data-testid="batch-blp-encoding" (change)="onEncodingChange($event)">
+            <select
+              class="form-select form-select-sm encoding-select"
+              data-testid="batch-blp-encoding"
+              [attr.aria-label]="'BLP_CONVERTER.BLP_ENCODING' | translate"
+              (change)="onEncodingChange($event)"
+            >
               @for (encoding of encodings(); track encoding) {
                 <option [value]="encoding" [selected]="encoding === blpEncoding()">
                   {{ 'BLP_CONVERTER.ENCODINGS.' + encoding | translate }}

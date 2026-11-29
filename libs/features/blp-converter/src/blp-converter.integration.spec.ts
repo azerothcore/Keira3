@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import * as path from 'path';
+import { posix as path } from 'path';
 import { decodePng, encodeBlp, encodePng, readBlpInfo } from '@helias32/blp-ts';
 import { ToastrService } from 'ngx-toastr';
 import { ElectronService } from '@keira/shared/common-services';
@@ -124,7 +124,10 @@ describe('BlpConverter integration', () => {
     const { page, files } = setup();
     await page.drop(new File([encodePng(opaque(4, 4)) as Uint8Array<ArrayBuffer>], 'art.png'));
 
-    page.fixture.componentInstance['onVersionChange'](0);
+    await page.click('blp-version-toggle');
+    // ngx-bootstrap renders the dropdown menu in a later task, outside what whenStable() waits for
+    await vi.waitUntil(() => page.byTestId('blp-version-0', false));
+    await page.click('blp-version-0');
     page.setInputValue(page.byTestId<HTMLInputElement>('output-name'), 'custom');
     await page.click('save-blp');
 

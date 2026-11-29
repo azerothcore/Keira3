@@ -27,6 +27,17 @@ class BlpBatchModalPage extends PageObject<BlpBatchModalComponent> {
     this.setInputValue(this.byTestId<HTMLInputElement>(id), value);
     await this.whenStable();
   }
+  /** Starts the batch without waiting for it, so that a test can look at it while it runs. */
+  startConvert(): void {
+    this.clickElement(this.byTestId('convert'));
+  }
+  async pickVersion(version: number): Promise<void> {
+    await this.click('blp-version-toggle');
+    // ngx-bootstrap renders the dropdown menu in a later task, outside what whenStable() waits for
+    this.clickElement(await vi.waitUntil(() => this.byTestId(`blp-version-${version}`, false)));
+    await this.whenStable();
+    this.fixture.detectChanges();
+  }
 }
 
 describe('BlpBatchModalComponent', () => {
@@ -39,10 +50,10 @@ describe('BlpBatchModalComponent', () => {
   const blpFiles = [file('a.blp', true), file('b.blp', false)];
   const imageFiles = [file('c.png', false), file('d.jpg', false), file('e.png')];
 
-  function setup(scan: Partial<FolderScan>) {
+  function setup(scan: Partial<FolderScan>, countExisting: () => Promise<number> = () => Promise.resolve(0)) {
     const converter = {
       outputFolder: vi.fn((folder: string, target: string) => `${folder}-${target}`),
-      countExisting: vi.fn(() => Promise.resolve(0)),
+      countExisting: vi.fn(countExisting),
       runBatch: vi.fn(),
     };
     TestBed.configureTestingModule({
@@ -119,11 +130,8 @@ describe('BlpBatchModalComponent', () => {
   });
 
   it('shows the existing files with skip as the default, and passes the options to the batch', async () => {
-    const { page, converter } = setup({ imageFiles: [file('a.png', true)] });
-    converter.countExisting.mockResolvedValue(4);
-    await page.click('direction-image').catch(() => undefined);
+    const { page, converter } = setup({ imageFiles: [file('a.png', true)] }, () => Promise.resolve(4));
     await page.change('batch-blp-encoding', 'dxt1');
-    page.fixture.componentInstance['setTarget']('blp');
     await page.whenStable();
     page.fixture.detectChanges();
 
@@ -146,6 +154,26 @@ describe('BlpBatchModalComponent', () => {
     );
   });
 
+  it('falls back to skip when the target changes, before its existing files are counted', async () => {
+    const { page, converter } = setup({ blpFiles }, () => Promise.resolve(3));
+    await page.whenStable();
+    page.fixture.detectChanges();
+    await page.click('existing-overwrite');
+
+    await page.click('target-jpeg');
+    expect(page.byTestId<HTMLInputElement>('existing-skip').checked).toBe(true);
+    converter.runBatch.mockResolvedValue({ converted: 0, skipped: 2, failed: [], warned: [], missingMips: [], cancelled: false });
+    await page.click('convert');
+
+    expect(converter.runBatch).toHaveBeenCalledWith(
+      '/data/icons',
+      blpFiles,
+      expect.objectContaining({ target: 'jpeg', overwrite: false }),
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
+  });
+
   it('picks the BLP version, limiting the encodings and counting the existing files again', async () => {
     const { page, converter } = setup({ imageFiles });
     await page.whenStable();
@@ -153,18 +181,15 @@ describe('BlpBatchModalComponent', () => {
     expect(encodings()).toEqual(['palette', 'dxt1', 'dxt3', 'dxt5', 'bgra']);
     await page.change('batch-blp-encoding', 'bgra');
 
-    await page.click('blp-version-toggle');
-    // ngx-bootstrap renders the dropdown menu in a later task, outside what whenStable() waits for
-    page.clickElement(await vi.waitUntil(() => page.byTestId('blp-version-0', false)));
-    await page.whenStable();
-    page.fixture.detectChanges();
+    await page.pickVersion(0);
 
     expect(encodings()).toEqual(['palette', 'jpeg']);
     expect(page.byTestId<HTMLSelectElement>('batch-blp-encoding').value).toBe('palette');
     expect(converter.countExisting).toHaveBeenLastCalledWith('/data/icons', imageFiles, 'blp', 0);
 
-    page.fixture.componentInstance['onVersionChange'](1);
-    expect(page.fixture.componentInstance['blpEncoding']()).toBe('palette');
+    await page.change('batch-blp-encoding', 'jpeg');
+    await page.pickVersion(1);
+    expect(page.byTestId<HTMLSelectElement>('batch-blp-encoding').value).toBe('jpeg');
   });
 
   it('warns about BLP0 files with missing mip files', async () => {
@@ -176,25 +201,21 @@ describe('BlpBatchModalComponent', () => {
   });
 
   it('keeps only the latest existing-file count', async () => {
-    const { component, page, converter } = setup({ blpFiles });
     let resolveFirst!: (n: number) => void;
-    converter.countExisting
-      .mockImplementationOnce(() => new Promise<number>((resolve) => (resolveFirst = resolve)))
-      .mockResolvedValueOnce(2);
-
-    const first = component['refreshExisting']();
-    page.fixture.detectChanges();
+    const counts = [new Promise<number>((resolve) => (resolveFirst = resolve)), Promise.resolve(2)];
+    const { page } = setup({ blpFiles }, () => counts.shift() as Promise<number>);
     expect(page.has('checking-existing')).toBe(true);
-    await component['refreshExisting']();
+
+    await page.click('target-jpeg');
     resolveFirst(7);
-    await first;
+    await page.whenStable();
     page.fixture.detectChanges();
 
     expect(page.text('existing')).toContain('existing=2');
   });
 
   it('shows the progress while running, then the summary', async () => {
-    const { component, page, converter, hide } = setup({ blpFiles });
+    const { page, converter, hide } = setup({ blpFiles });
     let report!: (progress: BatchProgress) => void;
     let finish!: (result: BatchResult) => void;
     converter.runBatch.mockImplementation(
@@ -205,7 +226,7 @@ describe('BlpBatchModalComponent', () => {
         }),
     );
 
-    const running = component.convert();
+    page.startConvert();
     page.fixture.detectChanges();
     expect(page.byTestId('progress-bar').style.width).toBe('0%');
 
@@ -224,7 +245,7 @@ describe('BlpBatchModalComponent', () => {
       missingMips: [],
       cancelled: false,
     });
-    await running;
+    await page.whenStable();
     page.fixture.detectChanges();
 
     expect(page.has('progress-bar')).toBe(false);
@@ -245,7 +266,7 @@ describe('BlpBatchModalComponent', () => {
   });
 
   it('lists the BLP0 files with missing mip files in the summary', async () => {
-    const { component, page, converter } = setup({ blpFiles });
+    const { page, converter } = setup({ blpFiles });
     converter.runBatch.mockResolvedValue({
       converted: 1,
       skipped: 0,
@@ -261,8 +282,7 @@ describe('BlpBatchModalComponent', () => {
       cancelled: false,
     });
 
-    await component.convert();
-    page.fixture.detectChanges();
+    await page.click('convert');
 
     expect(page.text('summary-missing-mips')).toBe('2');
     expect(page.text('failures')).toContain('no x.b00');
@@ -272,7 +292,7 @@ describe('BlpBatchModalComponent', () => {
   });
 
   it('cancel stops a running batch, and closes the modal otherwise', async () => {
-    const { component, page, converter, hide } = setup({ blpFiles });
+    const { page, converter, hide } = setup({ blpFiles });
     let signal!: AbortSignal;
     let finish!: (result: BatchResult) => void;
     converter.runBatch.mockImplementation(
@@ -283,14 +303,14 @@ describe('BlpBatchModalComponent', () => {
         }),
     );
 
-    const running = component.convert();
+    page.startConvert();
     page.fixture.detectChanges();
     await page.click('cancel');
     expect(signal.aborted).toBe(true);
     expect(hide).not.toHaveBeenCalled();
 
     finish({ converted: 0, skipped: 0, failed: [], warned: [], missingMips: [], cancelled: true });
-    await running;
+    await page.whenStable();
     page.fixture.detectChanges();
     expect(page.has('cancelled')).toBe(true);
     expect(page.has('failures')).toBe(false);
@@ -301,7 +321,7 @@ describe('BlpBatchModalComponent', () => {
   });
 
   it('the cancel button closes the modal before the batch starts, and destroying it aborts the batch', async () => {
-    const { component, page, converter, hide } = setup({ blpFiles });
+    const { page, converter, hide } = setup({ blpFiles });
     await page.click('cancel');
     expect(hide).toHaveBeenCalledTimes(1);
 
@@ -312,7 +332,7 @@ describe('BlpBatchModalComponent', () => {
         return new Promise<BatchResult>(() => undefined);
       },
     );
-    void component.convert();
+    page.startConvert();
     page.fixture.destroy();
     expect(signal.aborted).toBe(true);
   });

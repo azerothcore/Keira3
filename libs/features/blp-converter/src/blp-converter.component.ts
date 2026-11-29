@@ -26,7 +26,6 @@ import {
   BlpConverterService,
   externalMipName,
   isBlp,
-  isExternalMip,
   matchExternalMips,
   mimeOf,
   outputFileName,
@@ -65,6 +64,7 @@ export class BlpConverterComponent implements OnDestroy {
   protected readonly info = signal('');
   protected readonly scanning = signal(false);
   protected readonly scanCount = signal(0);
+  protected readonly saving = signal(false);
 
   protected readonly blp = signal<LoadedBlp | undefined>(undefined);
   protected readonly image = signal<LoadedImage | undefined>(undefined);
@@ -83,7 +83,11 @@ export class BlpConverterComponent implements OnDestroy {
 
   protected readonly mip = computed(() => this.blp()?.image.mipmaps[this.mipLevel()]);
 
+  /** Bumped by each new file or folder selection, so that an older load still running does not publish its result. */
+  private request = 0;
+
   ngOnDestroy(): void {
+    this.request++;
     this.setPreview('');
   }
 
@@ -101,7 +105,8 @@ export class BlpConverterComponent implements OnDestroy {
       return;
     }
     const path = this.converter.getPath(file);
-    if (path && (await this.converter.isDirectory(path))) {
+    // A path that cannot be inspected falls through to loadFiles(), which reports that it cannot be read.
+    if (path && (await this.converter.isDirectory(path).catch(() => false))) {
       await this.openFolder(path);
     } else if (event.dataTransfer?.items[0]?.webkitGetAsEntry()?.isDirectory) {
       this.reset();
@@ -137,38 +142,48 @@ export class BlpConverterComponent implements OnDestroy {
   }
 
   /** Opens the first BLP or image among `files`; the other files can be the `.bNN` mip files of a BLP0. */
-  async loadFiles(files: File[]): Promise<void> {
-    this.reset();
-    const file = files.find((candidate) => !isExternalMip(candidate.name)) ?? files[0];
+  private async loadFiles(files: File[]): Promise<void> {
+    const request = this.reset();
+    const file = files.find((candidate) => isBlp(candidate.name) || mimeOf(candidate.name)) ?? files[0];
     const mime = mimeOf(file.name);
     if (!isBlp(file.name) && !mime) {
       this.error.set(this.translateService.instant('BLP_CONVERTER.UNSUPPORTED_FILE', { name: file.name }));
       return;
     }
-    const loaded: LoadedFile = {
-      name: file.name,
-      sourcePath: this.converter.getPath(file),
-      bytes: new Uint8Array(await file.arrayBuffer()),
-    };
     try {
+      const loaded: LoadedFile = {
+        name: file.name,
+        sourcePath: this.converter.getPath(file),
+        bytes: new Uint8Array(await file.arrayBuffer()),
+      };
+      if (request !== this.request) {
+        return;
+      }
       if (mime) {
         const { width, height } = this.codec.decodeImage(loaded.bytes, mime);
         this.image.set({ ...loaded, mime, width, height, powerOfTwo: this.codec.isPowerOfTwo(width, height) });
         this.outputName.set(withExtension(file.name, '.blp'));
         this.setPreview(URL.createObjectURL(new Blob([loaded.bytes as Uint8Array<ArrayBuffer>], { type: mime })));
       } else {
-        await this.loadBlp(loaded, files);
+        await this.loadBlp(loaded, files, request);
       }
     } catch (error) {
-      this.error.set(this.translateService.instant('BLP_CONVERTER.LOAD_ERROR', { name: file.name, error: this.codec.errorMessage(error) }));
+      if (request === this.request) {
+        this.error.set(
+          this.translateService.instant('BLP_CONVERTER.LOAD_ERROR', { name: file.name, error: this.codec.errorMessage(error) }),
+        );
+      }
     }
   }
 
-  private async loadBlp(loaded: LoadedFile, files: File[]): Promise<void> {
+  private async loadBlp(loaded: LoadedFile, files: File[], request: number): Promise<void> {
     const info = this.codec.readInfo(loaded.bytes);
     let externalMips: ExternalMips | undefined;
     if (info.version === 0) {
       externalMips = await this.readExternalMips(loaded, files, info.mipCount);
+      if (request !== this.request) {
+        return;
+      }
       if (!externalMips[0]) {
         const key = loaded.sourcePath ? 'BLP_CONVERTER.BLP0_MISSING_FIRST_MIP' : 'BLP_CONVERTER.BLP0_MISSING_FIRST_MIP_WEB';
         this.error.set(this.translateService.instant(key, { name: loaded.name, file: externalMipName(loaded.name, 0) }));
@@ -195,8 +210,8 @@ export class BlpConverterComponent implements OnDestroy {
     return mips.map((mip, level) => mip ?? onDisk.mips[level]);
   }
 
-  async openFolder(folder: string): Promise<void> {
-    this.reset();
+  private async openFolder(folder: string): Promise<void> {
+    const request = this.reset();
     if (this.converter.isRootFolder(folder)) {
       this.error.set(this.translateService.instant('BLP_CONVERTER.ROOT_FOLDER', { folder }));
       return;
@@ -204,7 +219,14 @@ export class BlpConverterComponent implements OnDestroy {
     this.scanning.set(true);
     this.scanCount.set(0);
     try {
-      const scan = await this.converter.scanFolder(folder, (count) => this.scanCount.set(count));
+      const scan = await this.converter.scanFolder(folder, (count) => {
+        if (request === this.request) {
+          this.scanCount.set(count);
+        }
+      });
+      if (request !== this.request) {
+        return;
+      }
       if (scan.blpFiles.length + scan.imageFiles.length === 0) {
         this.info.set(this.translateService.instant('BLP_CONVERTER.NO_FILES', { folder }));
       } else {
@@ -216,9 +238,13 @@ export class BlpConverterComponent implements OnDestroy {
         });
       }
     } catch (error) {
-      this.error.set(this.translateService.instant('BLP_CONVERTER.LOAD_ERROR', { name: folder, error: this.codec.errorMessage(error) }));
+      if (request === this.request) {
+        this.error.set(this.translateService.instant('BLP_CONVERTER.LOAD_ERROR', { name: folder, error: this.codec.errorMessage(error) }));
+      }
     } finally {
-      this.scanning.set(false);
+      if (request === this.request) {
+        this.scanning.set(false);
+      }
     }
   }
 
@@ -283,6 +309,7 @@ export class BlpConverterComponent implements OnDestroy {
   private async save(source: LoadedFile, extension: string, mime: string, convert: () => BlpFiles): Promise<void> {
     const fileName = outputFileName(this.outputName(), extension) as string;
     this.outputName.set(fileName);
+    this.saving.set(true);
     try {
       const { blp: bytes, externalMips } = convert();
       if (!source.sourcePath) {
@@ -303,6 +330,8 @@ export class BlpConverterComponent implements OnDestroy {
       );
     } catch (error) {
       this.toastrService.error(this.translateService.instant('BLP_CONVERTER.SAVE_ERROR', { error: this.codec.errorMessage(error) }));
+    } finally {
+      this.saving.set(false);
     }
   }
 
@@ -318,18 +347,24 @@ export class BlpConverterComponent implements OnDestroy {
                 names: paths.map((path) => path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)).join(', '),
               }),
       },
+      // Only Yes, No and × settle the answer: a backdrop click or Esc would close the modal without one.
+      ignoreBackdropClick: true,
+      keyboard: false,
     });
     return firstValueFrom((modalRef.content as ModalConfirmComponent).onClose);
   }
 
-  private reset(): void {
+  /** Clears the screen for a new selection and returns its request number. */
+  private reset(): number {
     this.error.set('');
     this.warning.set('');
     this.info.set('');
+    this.scanning.set(false);
     this.blp.set(undefined);
     this.image.set(undefined);
     this.mipLevel.set(0);
     this.setPreview('');
+    return ++this.request;
   }
 
   private setPreview(url: string): void {
