@@ -143,7 +143,10 @@ export class BlpConverterComponent implements OnDestroy {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (file) {
+    if (!file) {
+      this.reset();
+      this.info.set(this.translateService.instant('BLP_CONVERTER.NO_FILES_PICKED'));
+    } else {
       const filePath = this.converter.getPath(file);
       const relative = file.webkitRelativePath;
       const folderName = relative.split('/')[0];
@@ -212,6 +215,10 @@ export class BlpConverterComponent implements OnDestroy {
 
   async openFolder(folder: string): Promise<void> {
     this.reset();
+    if (this.converter.isRootFolder(folder)) {
+      this.error.set(this.translateService.instant('BLP_CONVERTER.ROOT_FOLDER', { folder }));
+      return;
+    }
     this.scanning.set(true);
     this.scanCount.set(0);
     try {

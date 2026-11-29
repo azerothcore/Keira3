@@ -73,6 +73,7 @@ describe('BlpConverterComponent', () => {
       isElectron: vi.fn(() => isElectron),
       getPath: vi.fn((file: File) => (isElectron ? `/data/${file.name}` : '')),
       isDirectory: vi.fn(() => Promise.resolve(false)),
+      isRootFolder: vi.fn((_folder: string) => false),
       scanFolder: vi.fn((_folder: string, onProgress: (n: number) => void) => {
         onProgress(1);
         return Promise.resolve(scan);
@@ -124,6 +125,8 @@ describe('BlpConverterComponent', () => {
         LOAD_ERROR: 'cannot read {{name}}: {{error}}',
         SCANNING: 'scanning {{count}}',
         NO_FILES: 'no files in {{folder}}',
+        NO_FILES_PICKED: 'no files picked',
+        ROOT_FOLDER: 'root {{folder}}',
         SAVED: 'saved {{path}}',
         SAVE_ERROR: 'save error {{error}}',
         NOT_POWER_OF_TWO: 'npot {{width}}x{{height}}',
@@ -242,7 +245,9 @@ describe('BlpConverterComponent', () => {
       expect(converter.scanFolder).toHaveBeenCalledWith('/data/icons', expect.any(Function));
 
       await page.pick('folder-input', []);
+      await page.settle();
       expect(converter.scanFolder).toHaveBeenCalledTimes(1);
+      expect(page.text('info')).toBe('no files picked');
     });
   });
 
@@ -266,6 +271,15 @@ describe('BlpConverterComponent', () => {
       expect(page.has('scanning')).toBe(false);
       expect(page.text('info')).toBe('no files in /data/empty');
       expect(show).not.toHaveBeenCalled();
+    });
+
+    it('refuses a file system root, which has no folder next to it for the output', async () => {
+      const { component, page, converter } = setup();
+      converter.isRootFolder.mockReturnValue(true);
+      await component.openFolder('/');
+      await page.settle();
+      expect(page.text('error')).toBe('root /');
+      expect(converter.scanFolder).not.toHaveBeenCalled();
     });
 
     it('shows an error when the folder cannot be read', async () => {

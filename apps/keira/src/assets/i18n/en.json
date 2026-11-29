@@ -1030,7 +1030,7 @@
     "SHOW_ON_CHARACTER": "Show on character"
   },
   "BLP_CONVERTER": {
-    "INTRO": "View World of Warcraft BLP textures and convert them to and from PNG and JPEG.",
+    "INTRO": "View World of Warcraft and Warcraft III BLP textures and convert them to and from PNG and JPEG.",
     "DROP_HERE": "Drop a BLP, PNG or JPEG file here, or a folder to convert all its files",
     "CHOOSE_FILE": "Choose file",
     "CHOOSE_FOLDER": "Choose folder",
@@ -1043,6 +1043,8 @@
     "MIP_MISSING": "(missing)",
     "SCANNING": "Looking for files… {{count}} found",
     "NO_FILES": "No BLP, PNG or JPEG files found in {{folder}}",
+    "NO_FILES_PICKED": "No BLP, PNG or JPEG files found in the chosen folder",
+    "ROOT_FOLDER": "Cannot convert {{folder}}: the converted files go in a new folder next to the chosen one, so choose a folder inside it.",
     "VERSION": "Version",
     "SIZE": "Size",
     "ENCODING": "Encoding",
@@ -1104,6 +1106,7 @@
       "WARNED": "Not power-of-two",
       "MISSING_MIPS": "BLP0 with missing mip files",
       "MISSING_FILE": "{{file}} not found",
+      "SAME_OUTPUT": "same output file as {{file}}, not converted",
       "FAILURES": "Failed files",
       "WARNINGS": "Converted, but not power-of-two sized",
       "MISSING_MIPS_LIST": "BLP0 files with missing mip files"

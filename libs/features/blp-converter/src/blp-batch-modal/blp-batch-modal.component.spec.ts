@@ -58,6 +58,7 @@ describe('BlpBatchModalComponent', () => {
           WARN_COUNT: 'warn={{count}}',
           MISSING_MIPS_COUNT: 'missing-mips={{count}}',
           MISSING_FILE: 'no {{file}}',
+          SAME_OUTPUT: 'same as {{file}}',
           CONVERTING: 'done={{done}} total={{total}}',
         },
       },
@@ -248,7 +249,10 @@ describe('BlpBatchModalComponent', () => {
     converter.runBatch.mockResolvedValue({
       converted: 1,
       skipped: 0,
-      failed: [{ file: 'x.blp', message: 'x.b00 not found', missingFile: 'x.b00' }],
+      failed: [
+        { file: 'x.blp', message: 'x.b00 not found', missingFile: 'x.b00' },
+        { file: 'a.jpg', message: 'Same output file as a.png', sameOutputAs: 'a.png' },
+      ],
       warned: [],
       missingMips: [
         { file: 'w.blp', missing: ['w.b01', 'w.b02'] },
@@ -262,6 +266,7 @@ describe('BlpBatchModalComponent', () => {
 
     expect(page.text('summary-missing-mips')).toBe('2');
     expect(page.text('failures')).toContain('no x.b00');
+    expect(page.text('failures')).toContain('same as a.png');
     expect(page.text('missing-mips')).toContain('w.blp');
     expect(page.text('missing-mips')).toContain('w.b01, w.b02');
   });

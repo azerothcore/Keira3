@@ -247,6 +247,19 @@ describe('BlpConverterService', () => {
       expect(scan.blpFiles[2]).toEqual(expect.objectContaining({ externalMips: [undefined, undefined], missingMips: ['y.b00', 'y.b01'] }));
     });
 
+    it('lists a file it cannot read instead of failing the whole scan', async () => {
+      const { service, fs } = setup();
+      fs.promises.readdir.mockResolvedValue([dirent('/data', 'locked.blp'), dirent('/data', 'b.blp')]);
+      fs.promises.readFile.mockRejectedValueOnce(new Error('EACCES'));
+
+      const scan = await service.scanFolder('/data');
+
+      expect(scan.blpFiles).toEqual([
+        { path: '/data/locked.blp', relativePath: 'locked.blp', size: 0 },
+        { path: '/data/b.blp', relativePath: 'b.blp', size: 11, powerOfTwo: true },
+      ]);
+    });
+
     it('works without a progress callback', async () => {
       const { service, fs } = setup();
       fs.promises.readdir.mockResolvedValue([dirent('/data', 'a.blp')]);
@@ -259,6 +272,13 @@ describe('BlpConverterService', () => {
     expect(service.outputFolder('/data/icons/', 'png')).toBe('/data/icons-png');
     expect(service.outputPath('/data/icons', file('sub/a.BLP'), 'jpeg')).toBe('/data/icons-jpeg/sub/a.jpg');
     expect(service.outputPath('/data/icons', file('a.png'), 'blp')).toBe('/data/icons-blp/a.blp');
+  });
+
+  it('isRootFolder() is true only for a file system root', () => {
+    const { service } = setup();
+    expect(service.isRootFolder('/')).toBe(true);
+    expect(service.isRootFolder('/data')).toBe(false);
+    expect(service.isRootFolder('/data/')).toBe(false);
   });
 
   it('countExisting() counts the output files that already exist', async () => {
@@ -327,6 +347,25 @@ describe('BlpConverterService', () => {
       expect(fs.promises.writeFile).toHaveBeenCalledTimes(2);
       expect(onProgress).toHaveBeenCalledWith({ done: 0, total: 4, current: 'sub/a.blp' });
       expect(onProgress).toHaveBeenLastCalledWith({ done: 4, total: 4, current: '' });
+    });
+
+    it('does not convert a file whose output an earlier file of the batch already has', async () => {
+      const { service, fs } = setup();
+
+      const result = await service.runBatch(
+        '/data/icons',
+        [file('a.png'), file('a.jpg'), file('A.jpeg')],
+        options({ target: 'blp', overwrite: true }),
+        vi.fn(),
+        new AbortController().signal,
+      );
+
+      expect(result.converted).toBe(1);
+      expect(result.failed).toEqual([
+        { file: 'a.jpg', message: 'Same output file as a.png', sameOutputAs: 'a.png' },
+        { file: 'A.jpeg', message: 'Same output file as a.png', sameOutputAs: 'a.png' },
+      ]);
+      expect(fs.promises.writeFile).toHaveBeenCalledTimes(1);
     });
 
     it('overwrites existing files when asked to', async () => {

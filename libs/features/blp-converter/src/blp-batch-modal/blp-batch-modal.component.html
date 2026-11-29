@@ -181,7 +181,13 @@
           @for (failure of result.failed; track failure.file) {
             <li>
               <code>{{ failure.file }}</code>:
-              {{ failure.missingFile ? ('BLP_CONVERTER.BATCH.MISSING_FILE' | translate: { file: failure.missingFile }) : failure.message }}
+              @if (failure.missingFile) {
+                {{ 'BLP_CONVERTER.BATCH.MISSING_FILE' | translate: { file: failure.missingFile } }}
+              } @else if (failure.sameOutputAs) {
+                {{ 'BLP_CONVERTER.BATCH.SAME_OUTPUT' | translate: { file: failure.sameOutputAs } }}
+              } @else {
+                {{ failure.message }}
+              }
             </li>
           }
         </ul>

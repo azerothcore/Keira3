@@ -198,9 +198,10 @@ export class BlpConverterService {
         continue;
       }
       const filePath = path.join(entry.parentPath, entry.name);
-      const bytes = await this.readFile(filePath);
-      const file: ScannedFile = { path: filePath, relativePath: path.relative(folder, filePath), size: bytes.length };
+      const file: ScannedFile = { path: filePath, relativePath: path.relative(folder, filePath), size: 0 };
       try {
+        const bytes = await this.readFile(filePath);
+        file.size = bytes.length;
         const info = blp ? this.codec.readInfo(bytes) : undefined;
         const size = info ?? this.codec.imageSize(bytes, mime as ImageMime);
         file.powerOfTwo = size && this.codec.isPowerOfTwo(size.width, size.height);
@@ -210,13 +211,20 @@ export class BlpConverterService {
           file.missingMips = missing;
         }
       } catch {
-        // Unreadable headers are reported when the file is converted.
+        // Unreadable files and headers are reported when the file is converted.
       }
       (blp ? scan.blpFiles : scan.imageFiles).push(file);
       onProgress(scan.blpFiles.length + scan.imageFiles.length);
       await yieldToEventLoop();
     }
     return scan;
+  }
+
+  /** A drive or file system root has no sibling folder to write the batch output to. */
+  isRootFolder(folder: string): boolean {
+    const { path } = this.electronService;
+    const resolved = path.resolve(folder);
+    return path.dirname(resolved) === resolved;
   }
 
   /** The mirrored sibling folder a batch writes to: `<folder>-png`, `<folder>-jpeg` or `<folder>-blp`. */
@@ -269,6 +277,8 @@ export class BlpConverterService {
   ): Promise<BatchResult> {
     const { fs, path } = this.electronService;
     const result: BatchResult = { converted: 0, skipped: 0, failed: [], warned: [], missingMips: [], cancelled: false };
+    // `foo.png` and `foo.jpg` both map to `foo.blp`. Lowercased, since Windows and macOS file names ignore case.
+    const outputsSoFar = new Map<string, string>();
 
     for (const [index, file] of files.entries()) {
       if (signal.aborted) {
@@ -280,8 +290,13 @@ export class BlpConverterService {
       if (file.missingMips?.length) {
         result.missingMips.push({ file: file.relativePath, missing: file.missingMips });
       }
+      const outputKey = outputPath.toLowerCase();
+      const sameOutputAs = outputsSoFar.get(outputKey);
+      outputsSoFar.set(outputKey, sameOutputAs ?? file.relativePath);
       try {
-        if (file.externalMips && !file.externalMips[0]) {
+        if (sameOutputAs) {
+          result.failed.push({ file: file.relativePath, message: `Same output file as ${sameOutputAs}`, sameOutputAs });
+        } else if (file.externalMips && !file.externalMips[0]) {
           const missingFile = externalMipName(path.basename(file.path), 0);
           result.failed.push({ file: file.relativePath, message: `${missingFile} not found`, missingFile });
         } else if (!options.overwrite && (await this.outputExists(outputPath, options.target, options.blpVersion))) {

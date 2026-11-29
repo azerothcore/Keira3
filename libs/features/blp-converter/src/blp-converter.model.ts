@@ -98,6 +98,8 @@ export interface BatchFailure {
   message: string;
   /** Set when a BLP0 file cannot be converted because its first mip file is missing. */
   missingFile?: string;
+  /** Set when an earlier file of the batch already maps to the same output file. */
+  sameOutputAs?: string;
 }
 
 export interface MissingMips {
