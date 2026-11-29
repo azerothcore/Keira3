@@ -349,23 +349,29 @@ describe('BlpConverterService', () => {
       expect(onProgress).toHaveBeenLastCalledWith({ done: 4, total: 4, current: '' });
     });
 
-    it('does not convert a file whose output an earlier file of the batch already has', async () => {
+    it.each([
+      ['linux', ['a.jpg']],
+      ['win32', ['a.jpg', 'A.jpeg']],
+      ['darwin', ['a.jpg', 'A.jpeg']],
+    ])('does not convert a file whose output an earlier file of the batch already has, on %s', async (platform, duplicates) => {
       const { service, fs } = setup();
+      const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform') as PropertyDescriptor;
+      Object.defineProperty(process, 'platform', { value: platform });
+      const result = await service
+        .runBatch(
+          '/data/icons',
+          [file('a.png'), file('a.jpg'), file('A.jpeg')],
+          options({ target: 'blp', overwrite: true }),
+          vi.fn(),
+          new AbortController().signal,
+        )
+        .finally(() => Object.defineProperty(process, 'platform', realPlatform));
 
-      const result = await service.runBatch(
-        '/data/icons',
-        [file('a.png'), file('a.jpg'), file('A.jpeg')],
-        options({ target: 'blp', overwrite: true }),
-        vi.fn(),
-        new AbortController().signal,
+      expect(result.failed).toEqual(
+        duplicates.map((duplicate) => ({ file: duplicate, message: 'Same output file as a.png', sameOutputAs: 'a.png' })),
       );
-
-      expect(result.converted).toBe(1);
-      expect(result.failed).toEqual([
-        { file: 'a.jpg', message: 'Same output file as a.png', sameOutputAs: 'a.png' },
-        { file: 'A.jpeg', message: 'Same output file as a.png', sameOutputAs: 'a.png' },
-      ]);
-      expect(fs.promises.writeFile).toHaveBeenCalledTimes(1);
+      expect(result.converted).toBe(3 - duplicates.length);
+      expect(fs.promises.writeFile).toHaveBeenCalledTimes(3 - duplicates.length);
     });
 
     it('overwrites existing files when asked to', async () => {

@@ -277,7 +277,8 @@ export class BlpConverterService {
   ): Promise<BatchResult> {
     const { fs, path } = this.electronService;
     const result: BatchResult = { converted: 0, skipped: 0, failed: [], warned: [], missingMips: [], cancelled: false };
-    // `foo.png` and `foo.jpg` both map to `foo.blp`. Lowercased, since Windows and macOS file names ignore case.
+    // `foo.png` and `foo.jpg` both map to `foo.blp`. Windows and macOS file names also ignore case.
+    const ignoreCase = process.platform === 'win32' || process.platform === 'darwin';
     const outputsSoFar = new Map<string, string>();
 
     for (const [index, file] of files.entries()) {
@@ -290,7 +291,7 @@ export class BlpConverterService {
       if (file.missingMips?.length) {
         result.missingMips.push({ file: file.relativePath, missing: file.missingMips });
       }
-      const outputKey = outputPath.toLowerCase();
+      const outputKey = ignoreCase ? outputPath.toLowerCase() : outputPath;
       const sameOutputAs = outputsSoFar.get(outputKey);
       outputsSoFar.set(outputKey, sameOutputAs ?? file.relativePath);
       try {
