@@ -860,10 +860,21 @@
             </a>
           </li>
 
-          <li>
-            <a id="blp-converter" href="#" [routerLink]="'blp-converter'">
-              <i class="fa fa-image"></i> {{ 'SIDEBAR.BLP_CONVERTER' | translate }}
+          <li class="sidebar-dropdown" [class.active]="menuStates['gameClientEditor'] === 'down'">
+            <a id="game-client-editor-toggle" (click)="toggleState('gameClientEditor')">
+              <i class="fa fa-gamepad"></i>
+              <span [translate]="'SIDEBAR.GAME_CLIENT_EDITOR.TITLE'"></span>
             </a>
+
+            <div class="sidebar-submenu" [@slide]="menuStates['gameClientEditor']">
+              <ul>
+                <li>
+                  <a id="blp-converter" href="#" routerLinkActive="active" [routerLink]="'blp-converter'">
+                    {{ 'SIDEBAR.GAME_CLIENT_EDITOR.BLP_CONVERTER' | translate }}
+                  </a>
+                </li>
+              </ul>
+            </div>
           </li>
         </ul>
       </div>

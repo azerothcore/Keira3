@@ -76,6 +76,7 @@ export class SidebarComponent {
     gameTele: 'up',
     trainer: 'up',
     creatureImmunities: 'up',
+    gameClientEditor: 'up',
   };
   private readonly IMAGES_COUNT = 7;
   private readonly RANDOM_IMAGE = Math.floor(Math.random() * this.IMAGES_COUNT) + 1;
@@ -164,6 +165,7 @@ export class SidebarComponent {
     this.menuStates.gameTele = 'up';
     this.menuStates.trainer = 'up';
     this.menuStates.creatureImmunities = 'up';
+    this.menuStates.gameClientEditor = 'up';
   }
 
   logout(): void {
