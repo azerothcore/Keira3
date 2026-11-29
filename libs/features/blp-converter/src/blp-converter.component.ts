@@ -3,7 +3,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
-import type { RgbaImage } from '@helias/blp-ts';
+import type { RgbaImage } from '@helias32/blp-ts';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
 import { BlpBatchModalComponent } from './blp-batch-modal/blp-batch-modal.component';
 import { BlpCodecService, DecodedBlp } from './blp-codec.service';
