@@ -204,7 +204,10 @@
       "TRAINER_SPELL": "Hechizo de Entrenador"
     },
     "UNUSED_GUID_SEARCH": "GUIDs sin Usar",
-    "BLP_CONVERTER": "BLP Converter"
+    "GAME_CLIENT_EDITOR": {
+      "TITLE": "Game Client Editor",
+      "BLP_CONVERTER": "BLP Converter"
+    }
   },
   "DASHBOARD": {
     "WELCOME": "Bienvenido a Keira3",

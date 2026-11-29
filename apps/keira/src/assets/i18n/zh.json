@@ -204,7 +204,10 @@
       "TRAINER_SPELL": "训练师法术"
     },
     "UNUSED_GUID_SEARCH": "未使用的GUID",
-    "BLP_CONVERTER": "BLP Converter"
+    "GAME_CLIENT_EDITOR": {
+      "TITLE": "Game Client Editor",
+      "BLP_CONVERTER": "BLP Converter"
+    }
   },
   "DASHBOARD": {
     "WELCOME": "欢迎使用Keira3",

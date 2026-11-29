@@ -36,6 +36,12 @@ class SidebarComponentPage extends PageObject<SidebarComponent> {
   get creatureEditorToggle(): HTMLAnchorElement {
     return this.query<HTMLAnchorElement>('#creature-editor-toggle');
   }
+  get gameClientEditorToggle(): HTMLAnchorElement {
+    return this.query<HTMLAnchorElement>('#game-client-editor-toggle');
+  }
+  get blpConverterLink(): HTMLAnchorElement {
+    return this.query<HTMLAnchorElement>('#blp-converter');
+  }
 }
 
 describe('SidebarComponent', () => {
@@ -49,6 +55,7 @@ describe('SidebarComponent', () => {
           { path: 'conditions/select', children: [] },
           { path: 'creature/select', children: [] },
           { path: 'sql-editor', children: [] },
+          { path: 'blp-converter', children: [] },
         ]),
         provideLocationMocks(),
         { provide: ElectronService, useValue: instance(mock(ElectronService)) },
@@ -172,6 +179,33 @@ describe('SidebarComponent', () => {
 
     const editorLink = page.query<HTMLAnchorElement>('a[href="/creature-immunities/creature-immunities"]');
     expect(editorLink.innerText).toContain('SIDEBAR.CREATURE_IMMUNITIES.EDITOR');
+
+    page.removeNativeElement();
+  });
+
+  it('game client editor section should list the BLP converter and toggle open and closed', () => {
+    const { page, component } = setup();
+    expect(component.menuStates['gameClientEditor']).toBe('up');
+    expect(page.blpConverterLink.getAttribute('href')).toBe('/blp-converter');
+    expect(page.blpConverterLink.innerText).toContain('SIDEBAR.GAME_CLIENT_EDITOR.BLP_CONVERTER');
+
+    page.clickElement(page.gameClientEditorToggle);
+    expect(component.menuStates['gameClientEditor']).toBe('down');
+
+    page.clickElement(page.gameClientEditorToggle);
+    expect(component.menuStates['gameClientEditor']).toBe('up');
+
+    page.removeNativeElement();
+  });
+
+  it('opening the BLP converter should expand the game client editor section and highlight its link', async () => {
+    const { page, component, fixture } = setup();
+
+    await TestBed.inject(Router).navigateByUrl('/blp-converter');
+    await fixture.whenStable();
+
+    expect(component.menuStates['gameClientEditor']).toBe('down');
+    expect(page.blpConverterLink.classList).toContain('active');
 
     page.removeNativeElement();
   });

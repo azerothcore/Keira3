@@ -14,6 +14,7 @@ export interface MenuStats {
   gameTele: ToggleType;
   trainer: ToggleType;
   creatureImmunities: ToggleType;
+  gameClientEditor: ToggleType;
 }
 
 /**
@@ -34,4 +35,5 @@ export const ROUTE_MENUS: Record<string, keyof MenuStats> = {
   'game-tele': 'gameTele',
   trainer: 'trainer',
   'creature-immunities': 'creatureImmunities',
+  'blp-converter': 'gameClientEditor',
 };

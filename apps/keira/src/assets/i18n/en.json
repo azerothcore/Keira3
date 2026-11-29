@@ -204,7 +204,10 @@
       "TRAINER_SPELL": "Trainer Spell"
     },
     "UNUSED_GUID_SEARCH": "Unused GUIDs",
-    "BLP_CONVERTER": "BLP Converter"
+    "GAME_CLIENT_EDITOR": {
+      "TITLE": "Game Client Editor",
+      "BLP_CONVERTER": "BLP Converter"
+    }
   },
   "DASHBOARD": {
     "WELCOME": "Welcome to Keira3",
