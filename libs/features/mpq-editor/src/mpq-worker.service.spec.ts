@@ -7,18 +7,20 @@ import { MpqWorkerService } from './mpq-worker.service';
 import { MpqResponse } from './worker/mpq-protocol';
 
 describe('MpqWorkerService', () => {
-  function setup() {
+  /** `answerConnect` false: the port arrives only when the test calls `answer()`. */
+  function setup(answerConnect = true) {
     const ports: { postMessage: ReturnType<typeof vi.fn>; onmessage: ((event: { data: MpqResponse }) => void) | null }[] = [];
     const listeners = new Map<string, (event: unknown) => void>();
+    // The main process answers a connect with a new port.
+    const answer = () => {
+      const port = { postMessage: vi.fn(), onmessage: null };
+      ports.push(port);
+      listeners.get('mpq:port')?.({ ports: [port] });
+    };
     const ipcRenderer = {
       once: vi.fn((channel: string, listener: (event: unknown) => void) => listeners.set(channel, listener)),
       on: vi.fn((channel: string, listener: (event: unknown) => void) => listeners.set(channel, listener)),
-      // The main process answers a connect with a new port.
-      send: vi.fn(() => {
-        const port = { postMessage: vi.fn(), onmessage: null };
-        ports.push(port);
-        listeners.get('mpq:port')?.({ ports: [port] });
-      }),
+      send: vi.fn(() => answerConnect && answer()),
     };
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection(), { provide: ElectronService, useValue: { ipcRenderer } }],
@@ -26,7 +28,7 @@ describe('MpqWorkerService', () => {
     const service = TestBed.inject(MpqWorkerService);
     const respond = (response: MpqResponse, port = ports[ports.length - 1]) => port.onmessage?.({ data: response });
     const exit = () => listeners.get('mpq:exit')?.({});
-    return { service, ipcRenderer, ports, respond, exit };
+    return { service, ipcRenderer, ports, respond, exit, answer };
   }
 
   it('connects once, sends requests with increasing ids and resolves them with their result', async () => {
@@ -77,6 +79,45 @@ describe('MpqWorkerService', () => {
     expect(onProgress).toHaveBeenCalledWith({ done: 0, total: 1, name: 'a' });
     expect(ports[0].postMessage).toHaveBeenLastCalledWith({ id: 1, cancel: true });
     expect(await call).toEqual({ extracted: 0, failed: [], cancelled: true });
+  });
+
+  it('sends a cancel for a signal aborted while connecting', async () => {
+    const { service, ports, answer } = setup(false);
+    const abort = new AbortController();
+
+    const call = service.call('merge', { sources: [], output: '/out.MPQ' }, { signal: abort.signal });
+    abort.abort();
+    answer();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(ports[0].postMessage.mock.calls).toEqual([
+      [{ id: 1, method: 'merge', params: { sources: [], output: '/out.MPQ' } }],
+      [{ id: 1, cancel: true }],
+    ]);
+    ports[0].onmessage?.({ data: { id: 1, result: 'cancelled' } });
+    expect(await call).toBe('cancelled');
+  });
+
+  it('keeps using a port that arrives after an exit: it comes from the new utility process', async () => {
+    const { service, ipcRenderer, ports, respond, exit, answer } = setup(false);
+
+    const open = service.call('open', { path: '/a.MPQ', writable: false });
+    exit();
+    answer();
+    await Promise.resolve();
+    await Promise.resolve();
+    respond({ id: 1, result: 'archive' });
+    expect(await open).toBe('archive');
+
+    const read = service.call('read', { handle: 1, name: 'x' });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(ipcRenderer.send).toHaveBeenCalledTimes(1);
+    expect(ports).toHaveLength(1);
+    respond({ id: 2, result: 'bytes' });
+    expect(await read).toBe('bytes');
   });
 
   it('ignores progress without a listener', async () => {

@@ -22,6 +22,8 @@ export class MpqWorkerService {
   private readonly electronService = inject(ElectronService);
 
   private port?: Promise<MessagePort>;
+  /** True while a port is on its way from the main process. */
+  private connecting = false;
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
   private listeningForExit = false;
@@ -34,15 +36,23 @@ export class MpqWorkerService {
     const id = this.nextId++;
     return new Promise<MpqResult<M>>((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (result: unknown) => void, reject, onProgress });
-      signal?.addEventListener('abort', () => port.postMessage({ id, cancel: true }), { once: true });
       port.postMessage({ id, method, params } satisfies MpqRequest<M>);
+      const cancel = (): void => port.postMessage({ id, cancel: true });
+      // The signal may have been aborted while waiting for the port: an abort event will not come again.
+      if (signal?.aborted) {
+        cancel();
+      } else {
+        signal?.addEventListener('abort', cancel, { once: true });
+      }
     });
   }
 
   private connect(): Promise<MessagePort> {
     this.port ??= new Promise((resolve) => {
       const { ipcRenderer } = this.electronService;
+      this.connecting = true;
       ipcRenderer.once(MPQ_CHANNELS.port, (event) => {
+        this.connecting = false;
         const [port] = event.ports;
         port.onmessage = ({ data }: MessageEvent<MpqResponse>) => this.onResponse(data);
         resolve(port);
@@ -73,9 +83,15 @@ export class MpqWorkerService {
     }
   }
 
-  /** The next call starts a new utility process. */
+  /**
+   * The next call starts a new utility process. A port still on its way is kept: the main process sends messages in
+   * order, so one that arrives after this exit comes from the new process, and the call waiting for it may open an
+   * archive on it that later calls must reach through the same port.
+   */
   private onExit(): void {
-    this.port = undefined;
+    if (!this.connecting) {
+      this.port = undefined;
+    }
     const error = new MpqError({ codeName: 'WORKER_EXITED', message: 'The MPQ worker process exited' });
     this.pending.forEach((pending) => pending.reject(error));
     this.pending.clear();
