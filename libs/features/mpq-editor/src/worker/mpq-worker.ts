@@ -76,7 +76,9 @@ export function extractPath(path: typeof Path, folder: string, name: string): st
   }
   const root = path.resolve(folder);
   const target = path.resolve(root, ...parts);
-  return target.startsWith(root + path.sep) ? target : undefined;
+  // Not a prefix check on `root + sep`: with `/` or `C:\` as the folder that would require a doubled separator.
+  const relative = path.relative(root, target);
+  return relative && relative.split(path.sep)[0] !== '..' && !path.isAbsolute(relative) ? target : undefined;
 }
 
 class Task {
@@ -110,6 +112,9 @@ export class MpqWorker {
   private nextHandle = 1;
   private readonly running = new Set<number>();
   private readonly cancelled = new Set<number>();
+  private readonly requests = new Set<Promise<void>>();
+  /** Set once the renderer is gone: every running request stops at its next step. */
+  private disposed?: Promise<void>;
 
   private readonly handlers: Handlers = {
     open: ({ path, writable }) => this.open(path, writable),
@@ -143,7 +148,29 @@ export class MpqWorker {
       return;
     }
     this.running.add(id);
-    const task = new Task(id, this.send, () => this.cancelled.has(id));
+    const task = new Task(id, this.send, () => !!this.disposed || this.cancelled.has(id));
+    const request = this.run(message, task);
+    this.requests.add(request);
+    await request;
+    this.requests.delete(request);
+  }
+
+  /**
+   * Stops the running requests and lets them finish their cleanup (an add flushes, a merge deletes its output), then
+   * closes every archive, which writes out what StormLib still holds in memory. Safe to call more than once.
+   */
+  dispose(): Promise<void> {
+    this.disposed ??= Promise.allSettled(this.requests).then(() => {
+      for (const { archive } of this.archives.values()) {
+        archive.close();
+      }
+      this.archives.clear();
+    });
+    return this.disposed;
+  }
+
+  private async run(message: MpqRequest, task: Task): Promise<void> {
+    const { id } = message;
     try {
       const handler = this.handlers[message.method] as (params: unknown, task: Task) => unknown;
       this.send({ id, result: await handler(message.params, task) });
@@ -153,14 +180,6 @@ export class MpqWorker {
       this.running.delete(id);
       this.cancelled.delete(id);
     }
-  }
-
-  /** Closes every archive, which writes out what StormLib still holds in memory. */
-  dispose(): void {
-    for (const { archive } of this.archives.values()) {
-      archive.close();
-    }
-    this.archives.clear();
   }
 
   private open(path: string, writable: boolean): MpqArchiveInfo {
@@ -263,11 +282,15 @@ export class MpqWorker {
     return result;
   }
 
-  /** Adds or replaces files. Stops at the first failure; the files added before it stay in the archive. */
+  /**
+   * Adds or replaces files. Stops at the first failure, which the result carries: the files added before it stay in
+   * the archive, so the renderer still needs the new listing.
+   */
   private async add(handle: number, files: MpqAddEntry[], task: Task): Promise<MpqAddResult> {
     const archive = this.writable(handle);
     let added = 0;
     let cancelled = false;
+    let error: MpqErrorInfo | undefined;
     try {
       this.reserve(archive, this.list(archive).length + files.length);
       for (const [index, file] of files.entries()) {
@@ -279,10 +302,11 @@ export class MpqWorker {
         this.addFile(archive, file.source, this.validName(file.name));
         added++;
       }
-    } finally {
-      archive.flush();
+    } catch (caught) {
+      error = toErrorInfo(caught);
     }
-    return { archive: this.info(handle), added, cancelled };
+    archive.flush();
+    return { archive: this.info(handle), added, cancelled, error };
   }
 
   private addFile(archive: Archive, source: string, name: string): void {
@@ -400,7 +424,8 @@ export class MpqWorker {
       for (const source of sources) {
         if (source.kind === 'folder') {
           const files = await this.scanFolder(source.path);
-          folderFiles.push(new Map(files.map((file) => [file.name.toLowerCase(), file.source])));
+          // The first of the names that differ only in case (a case-sensitive file system), as planMerge keeps.
+          folderFiles.push(new Map([...files].reverse().map((file) => [file.name.toLowerCase(), file.source])));
           archives.push(undefined);
           listings.push(files.map((file) => file.name));
         } else {
@@ -411,6 +436,10 @@ export class MpqWorker {
         }
       }
       const plan = planMerge(listings);
+      // The copy loop below checks too, but it has no iteration when the sources are empty.
+      if (task.isCancelled()) {
+        throw new MpqWorkerError('CANCELLED', 'Merge cancelled');
+      }
       target = this.createArchive(output, Math.max(MIN_FILE_COUNT, plan.files.length * 2));
       for (const [index, { name, source }] of plan.files.entries()) {
         await task.step(index, plan.files.length, name);
@@ -424,6 +453,8 @@ export class MpqWorker {
           this.addFile(target, folderFiles[source].get(name.toLowerCase()) as string, name);
         }
       }
+      // close() ignores a failure to write the archive tables; flush() reports it.
+      target.flush();
       target.close();
       target = undefined;
       return { path: output, files: plan.files.length, conflicts: plan.conflicts.length, cancelled: false };

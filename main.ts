@@ -25,6 +25,8 @@ const serve = args.some((val) => val === '--serve');
 // blocks the UI. Each renderer connection gets its own MessagePort to it. Channel names: `MPQ_CHANNELS` in
 // libs/features/mpq-editor/src/worker/mpq-protocol.ts.
 let mpqWorker: UtilityProcess | null = null;
+/** Only a hung worker waits this long: a synchronous StormLib call, such as compacting a big archive, must finish. */
+const MPQ_QUIT_TIMEOUT_MS = 60_000;
 
 function connectMpqWorker(event: Electron.IpcMainEvent): void {
   if (!mpqWorker) {
@@ -242,8 +244,20 @@ try {
     });
   });
 
-  // Archives are flushed after every change, so stopping the worker cannot leave one half-written.
-  app.on('will-quit', () => mpqWorker?.kill());
+  // Killing the worker in the middle of an add would leave the archive without its tables: let it stop its requests
+  // and close its archives first ('quit' is MPQ_QUIT in libs/features/mpq-editor/src/worker/mpq-protocol.ts).
+  app.on('will-quit', (event) => {
+    const worker = mpqWorker;
+    if (worker) {
+      event.preventDefault();
+      const timeout = setTimeout(() => worker.kill(), MPQ_QUIT_TIMEOUT_MS);
+      worker.once('exit', () => {
+        clearTimeout(timeout);
+        app.quit();
+      });
+      worker.postMessage('quit');
+    }
+  });
 
   // Quit when all windows are closed.
   app.on('window-all-closed', () => {

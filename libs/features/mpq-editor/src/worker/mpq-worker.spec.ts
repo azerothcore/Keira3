@@ -135,13 +135,30 @@ describe('MpqWorker', () => {
     });
 
     it.each(['', '  /  ', '(listfile)', '(ATTRIBUTES)'])('rejects the file name %j', async (name) => {
-      const { call, fail } = setup();
+      const { call } = setup();
       const { handle } = await call('create', { path: at('p.MPQ') });
 
-      expect(await fail('add', { handle, files: [{ source: write('a', 'x'), name }] })).toEqual({
+      expect((await call('add', { handle, files: [{ source: write('a', 'x'), name }] })).error).toEqual({
         codeName: 'ERROR_INVALID_PARAMETER',
         message: `Invalid file name: "${name}"`,
       });
+    });
+
+    it('stops at the first file it cannot add, listing the files added before it', async () => {
+      const { call } = setup();
+      const { handle } = await call('create', { path: at('p.MPQ') });
+
+      const result = await call('add', {
+        handle,
+        files: [
+          { source: write('a', 'a'), name: 'a.txt' },
+          { source: at('missing'), name: 'b.txt' },
+          { source: write('c', 'c'), name: 'c.txt' },
+        ],
+      });
+
+      expect(result).toEqual({ archive: expect.any(Object), added: 1, cancelled: false, error: expect.any(Object) });
+      expect(names(result.archive)).toEqual(['a.txt']);
     });
 
     it('renames, refusing to overwrite another file but allowing a change of case', async () => {
@@ -285,7 +302,7 @@ describe('MpqWorker', () => {
 
     await cancel(99);
 
-    expect(() => worker.dispose()).not.toThrow();
+    await expect(worker.dispose()).resolves.toBeUndefined();
   });
 
   describe('folders and merge', () => {
@@ -364,6 +381,43 @@ describe('MpqWorker', () => {
       expect(await done).toEqual({ id, result: { path: at('merged.MPQ'), files: 0, conflicts: 0, cancelled: true } });
       expect(fs.existsSync(at('merged.MPQ'))).toBe(false);
     });
+
+    it('writes no output when cancelled while reading empty sources', async () => {
+      fs.mkdirSync(at('empty'));
+      const { start, cancel } = setup();
+
+      const { id, done } = start('merge', { sources: [{ kind: 'folder', path: at('empty') }], output: at('merged.MPQ') });
+      await cancel(id);
+
+      expect(await done).toEqual({ id, result: { path: at('merged.MPQ'), files: 0, conflicts: 0, cancelled: true } });
+      expect(fs.existsSync(at('merged.MPQ'))).toBe(false);
+    });
+
+    it('stops a running merge and deletes its output when the renderer goes away', async () => {
+      const first = await patch('a.MPQ', { 'x.txt': 'x' });
+      const { worker, start } = setup();
+
+      const { id, done } = start('merge', { sources: [{ kind: 'mpq', path: first }], output: at('merged.MPQ') });
+      await worker.dispose();
+
+      expect(await done).toEqual({ id, result: { path: at('merged.MPQ'), files: 0, conflicts: 0, cancelled: true } });
+      expect(fs.existsSync(at('merged.MPQ'))).toBe(false);
+    });
+
+    it('takes a file and its name from the same entry when a folder has names that differ only in case', async () => {
+      write('loose/A.txt', 'upper');
+      write('loose/a.txt', 'lower');
+      if (fs.readdirSync(at('loose')).length < 2) {
+        return; // a case-insensitive file system (macOS, Windows) holds only one of them
+      }
+      const { call } = setup();
+
+      await call('merge', { sources: [{ kind: 'folder', path: at('loose') }], output: at('merged.MPQ') });
+      const merged = await call('open', { path: at('merged.MPQ'), writable: false });
+
+      expect(names(merged)).toEqual(['A.txt']);
+      expect(Buffer.from(await call('read', { handle: merged.handle, name: 'A.txt' })).toString()).toBe('upper');
+    });
   });
 
   describe('with a fake binding', () => {
@@ -419,14 +473,44 @@ describe('MpqWorker', () => {
       archive.addFileEx.mockImplementationOnce(() => {
         throw Object.assign(new Error('nope'), { codeName: 'ERROR_FILE_NOT_FOUND' });
       });
-      const { call, fail } = setup(fakeStorm(archive));
+      const { call } = setup(fakeStorm(archive));
       const { handle } = await call('create', { path: at('p.MPQ') });
 
-      expect(await fail('add', { handle, files: [{ source: 'src', name: 'a' }] })).toEqual({
+      expect((await call('add', { handle, files: [{ source: 'src', name: 'a' }] })).error).toEqual({
         codeName: 'ERROR_FILE_NOT_FOUND',
         message: 'nope',
       });
       expect(archive.flush).toHaveBeenCalled();
+    });
+
+    it('deletes the merge output when writing its tables fails (close() would hide it)', async () => {
+      const target = fakeArchive();
+      target.flush.mockImplementation(() => {
+        throw new Error('tables');
+      });
+      const rmSync = vi.fn();
+      const { fail } = setup(fakeStorm(target), { ...fs, rmSync } as typeof fs);
+      const output = at('merged.MPQ');
+
+      expect(await fail('merge', { sources: [{ kind: 'mpq', path: 'a.MPQ' }], output })).toEqual({
+        codeName: 'UNKNOWN',
+        message: 'tables',
+      });
+      expect(target.close).toHaveBeenCalled();
+      expect(rmSync).toHaveBeenCalledWith(output, { force: true });
+    });
+
+    it('lets a running add stop and flush before dispose closes its archive', async () => {
+      const archive = fakeArchive();
+      const { worker, call, start } = setup(fakeStorm(archive));
+      const { handle } = await call('create', { path: at('a.MPQ') });
+
+      const { done } = start('add', { handle, files: [{ source: 'src', name: 'a' }] });
+      await worker.dispose();
+
+      expect(await done).toEqual({ id: 2, result: expect.objectContaining({ added: 0, cancelled: true }) });
+      expect(archive.flush.mock.invocationCallOrder[0]).toBeLessThan(archive.close.mock.invocationCallOrder[0]);
+      expect(archive.close).toHaveBeenCalledTimes(1);
     });
 
     it('deletes a half-written merge output when adding a file fails', async () => {
@@ -455,7 +539,7 @@ describe('MpqWorker', () => {
       await call('create', { path: at('a.MPQ') });
       await call('open', { path: at('b.MPQ'), writable: false });
 
-      worker.dispose();
+      await Promise.all([worker.dispose(), worker.dispose()]);
 
       expect(archive.close).toHaveBeenCalledTimes(1);
       expect(source.close).toHaveBeenCalledTimes(1);
@@ -490,6 +574,11 @@ describe('extractPath', () => {
     ['.', undefined],
   ])('%j', (name, expected) => {
     expect(extractPath(path, root, name)).toBe(expected);
+  });
+
+  it('extracts into the root of a file system or drive', () => {
+    expect(extractPath(path.posix, '/', 'Interface\\a.blp')).toBe('/Interface/a.blp');
+    expect(extractPath(path.win32, 'C:\\', 'Interface\\a.blp')).toBe('C:\\Interface\\a.blp');
   });
 
   it('refuses a Windows drive-relative name that would leave the folder', () => {

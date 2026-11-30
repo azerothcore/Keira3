@@ -142,6 +142,15 @@ describe('MpqEditorService', () => {
       expect(service.archive()).toEqual(updated);
     });
 
+    it('lists the files an add wrote before it failed, then reports the failure', async () => {
+      const { service, call } = await opened();
+      const updated = archive(5, ['a.txt', 'b.txt']);
+      call.mockResolvedValue({ archive: updated, added: 1, cancelled: false, error: { codeName: 'ERROR_FILE_NOT_FOUND', message: '/c' } });
+
+      await expect(service.add([])).rejects.toEqual(expect.objectContaining({ codeName: 'ERROR_FILE_NOT_FOUND', message: '/c' }));
+      expect(service.archive()).toEqual(updated);
+    });
+
     it('forgets the archive when the utility process exits', async () => {
       const { service, exited } = await opened();
 

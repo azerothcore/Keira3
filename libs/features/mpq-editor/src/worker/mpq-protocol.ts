@@ -48,6 +48,8 @@ export interface MpqAddResult {
   archive: MpqArchiveInfo;
   added: number;
   cancelled: boolean;
+  /** Why the add stopped early. The files added before the failure stay in `archive`. */
+  error?: MpqErrorInfo;
 }
 
 export interface MpqMergeResult {
@@ -116,6 +118,12 @@ export const MPQ_CHANNELS = {
   /** main → renderer: the utility process exited; its open archives are gone. */
   exit: 'mpq:exit',
 } as const;
+
+/**
+ * main → utility process, when the app quits: stop the running requests, close every archive, then exit. `main.ts`
+ * spells it out, as it cannot import this file.
+ */
+export const MPQ_QUIT = 'quit';
 
 /** Backslashes, no leading/trailing or doubled separators: `a//b\\c/` → `a\b\c`. */
 export function normalizeArchiveName(name: string): string {

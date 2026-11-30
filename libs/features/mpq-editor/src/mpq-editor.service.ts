@@ -61,6 +61,7 @@ export class MpqEditorService {
     );
   }
 
+  /** Fails when a file could not be added, after listing those added before it. */
   async add(files: MpqAddEntry[]): Promise<MpqAddResult> {
     const result = await this.run(
       'MPQ_EDITOR.BUSY.ADDING',
@@ -68,6 +69,9 @@ export class MpqEditorService {
       true,
     );
     this.archive.set(result.archive);
+    if (result.error) {
+      throw new MpqError(result.error);
+    }
     return result;
   }
 
