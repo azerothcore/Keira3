@@ -30,7 +30,7 @@ runs:
       with:
         path: node_modules
         # package.json carries the postinstall script, patches/ what patch-package applies
-        key: node-modules-tmp-from-source-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.name }}-node-${{ inputs.node-version }}-npm-latest-${{ inputs.update-npm }}-${{ hashFiles('package-lock.json', 'package.json', 'patches/**') }}
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.name }}-node-${{ inputs.node-version }}-npm-latest-${{ inputs.update-npm }}-${{ hashFiles('package-lock.json', 'package.json', 'patches/**') }}
     - name: Use Node.js
       uses: actions/setup-node@v7
       with:
@@ -70,8 +70,6 @@ runs:
     - name: npm ci
       if: steps.node-modules.outputs.cache-hit != 'true'
       shell: bash
-      env:
-        npm_config_build_from_source: 'true'
       run: |
         for attempt in 1 2 3; do
           npm ci --include=optional && exit 0

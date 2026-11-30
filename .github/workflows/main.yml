@@ -3,7 +3,6 @@ on:
   push:
     branches:
       - 'master'
-      - 'ci/macos-npm-ci-fallback'
     paths-ignore:
       - "**/*.md"
   pull_request:
