@@ -136,10 +136,12 @@ export class MpqEditorComponent implements OnDestroy {
     }
   }
 
+  /** Lists the folder (`Interface\Icons\`, '' for the root) and expands it with its parents. */
   protected openFolder(path: string): void {
     this.query.set('');
     this.currentPath.set(path);
-    this.expanded.update((expanded) => new Set(expanded).add(path.toLowerCase()));
+    const parents = path.split('\\').map((_, i, parts) => parts.slice(0, i).join('\\') + (i ? '\\' : ''));
+    this.expanded.update((expanded) => new Set([...expanded, ...parents.map((parent) => parent.toLowerCase())]));
   }
 
   protected toggleFolder(path: string): void {
@@ -258,7 +260,10 @@ export class MpqEditorComponent implements OnDestroy {
     }
     const folder = await this.askFolder('MPQ_EDITOR.ADD_FILES', this.currentPath(), fileName(paths[0]));
     if (folder !== undefined) {
-      await this.addEntries(paths.map((source) => ({ source, name: this.join(folder, fileName(source)) })));
+      await this.addEntries(
+        paths.map((source) => ({ source, name: this.join(folder, fileName(source)) })),
+        folder,
+      );
     }
   }
 
@@ -277,7 +282,10 @@ export class MpqEditorComponent implements OnDestroy {
         this.toastrService.info(this.translate('MPQ_EDITOR.FOLDER_EMPTY', { path }));
         return;
       }
-      await this.addEntries(files.map((file) => ({ source: file.source, name: this.join(folder, file.name) })));
+      await this.addEntries(
+        files.map((file) => ({ source: file.source, name: this.join(folder, file.name) })),
+        folder,
+      );
     });
   }
 
@@ -296,7 +304,8 @@ export class MpqEditorComponent implements OnDestroy {
     return normalizeArchiveName(`${folder}\\${name}`);
   }
 
-  private async addEntries(entries: MpqAddEntry[]): Promise<void> {
+  /** Adds the files, then opens `folder`, where they went. */
+  private async addEntries(entries: MpqAddEntry[], folder: string): Promise<void> {
     const existing = new Set(this.files().map((file) => file.name.toLowerCase()));
     const replaced = entries.filter((entry) => existing.has(entry.name.toLowerCase())).map((entry) => entry.name);
     if (
@@ -313,6 +322,8 @@ export class MpqEditorComponent implements OnDestroy {
       () => this.service.add(entries),
       ({ added, cancelled }) => {
         this.pruneSelection();
+        const path = normalizeArchiveName(folder);
+        this.openFolder(path && `${path}\\`);
         const key = cancelled ? 'MPQ_EDITOR.ADD_CANCELLED' : 'MPQ_EDITOR.ADDED';
         this.toastrService[cancelled ? 'info' : 'success'](this.translate(key, { count: added, total: entries.length }));
       },

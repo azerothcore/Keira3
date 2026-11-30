@@ -530,6 +530,10 @@ describe('MpqEditorComponent', () => {
         { source: 'C:\\mods\\other.blp', name: 'Interface\\Icons\\other.blp' },
       ]);
       expect(toastr.success).toHaveBeenCalledWith('MPQ_EDITOR.ADDED');
+      // opens the folder the files went to, expanding its parents
+      expect(page.text('listed-count')).toBe('Interface\\Icons\\');
+      expect(page.names()).toEqual(['a.blp', 'b.blp', 'new.blp', 'other.blp']);
+      expect(page.query('.tree-row.active').textContent).toContain('Icons');
     });
 
     it('adds at the root when the folder is left empty, and stops when cancelled', async () => {
@@ -545,6 +549,7 @@ describe('MpqEditorComponent', () => {
       answers.prompt = '';
       await page.click('add-files');
       expect(service.add).toHaveBeenCalledWith([{ source: '/mods/new.txt', name: 'new.txt' }]);
+      expect(page.text('listed-count')).toBe('\\');
     });
 
     it('asks before replacing files, listing a few of them', async () => {
