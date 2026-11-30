@@ -44,6 +44,9 @@ class SidebarComponentPage extends PageObject<SidebarComponent> {
   get blpConverterLink(): HTMLAnchorElement {
     return this.query<HTMLAnchorElement>('#blp-converter');
   }
+  get dbcEditorLink(): HTMLAnchorElement {
+    return this.query<HTMLAnchorElement>('#dbc-editor');
+  }
   get connectDbBtn(): HTMLButtonElement {
     return this.query<HTMLButtonElement>('#connect-db-btn');
   }
@@ -64,6 +67,7 @@ describe('SidebarComponent', () => {
           { path: 'creature/select', children: [] },
           { path: 'sql-editor', children: [] },
           { path: 'blp-converter', children: [] },
+          { path: 'dbc-editor', children: [] },
         ]),
         provideLocationMocks(),
         { provide: ElectronService, useValue: instance(mock(ElectronService)) },
@@ -196,11 +200,13 @@ describe('SidebarComponent', () => {
     page.removeNativeElement();
   });
 
-  it('game client editor section should list the BLP converter and toggle open and closed', () => {
+  it('game client editor section should list the BLP converter and the DBC editor, and toggle open and closed', () => {
     const { page, component } = setup();
     expect(component.menuStates['gameClientEditor']).toBe('up');
     expect(page.blpConverterLink.getAttribute('href')).toBe('/blp-converter');
     expect(page.blpConverterLink.innerText).toContain('SIDEBAR.GAME_CLIENT_EDITOR.BLP_CONVERTER');
+    expect(page.dbcEditorLink.getAttribute('href')).toBe('/dbc-editor');
+    expect(page.dbcEditorLink.innerText).toContain('SIDEBAR.GAME_CLIENT_EDITOR.DBC_EDITOR');
 
     page.clickElement(page.gameClientEditorToggle);
     expect(component.menuStates['gameClientEditor']).toBe('down');
@@ -219,6 +225,18 @@ describe('SidebarComponent', () => {
 
     expect(component.menuStates['gameClientEditor']).toBe('down');
     expect(page.blpConverterLink.classList).toContain('active');
+
+    page.removeNativeElement();
+  });
+
+  it('opening the DBC editor should expand the game client editor section and highlight its link', async () => {
+    const { page, component, fixture } = setup();
+
+    await TestBed.inject(Router).navigateByUrl('/dbc-editor');
+    await fixture.whenStable();
+
+    expect(component.menuStates['gameClientEditor']).toBe('down');
+    expect(page.dbcEditorLink.classList).toContain('active');
 
     page.removeNativeElement();
   });
@@ -273,6 +291,7 @@ describe('SidebarComponent', () => {
       expect(page.has('#dashboard-toggle')).toBe(true);
       expect(component.menuStates['gameClientEditor']).toBe('down');
       expect(page.blpConverterLink.getAttribute('href')).toBe('/blp-converter');
+      expect(page.dbcEditorLink.getAttribute('href')).toBe('/dbc-editor');
 
       page.clickElement(page.connectDbBtn);
       expect(appModeService.leaveOffline).toHaveBeenCalledTimes(1);

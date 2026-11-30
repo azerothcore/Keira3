@@ -210,7 +210,8 @@
     "UNUSED_GUID_SEARCH": "Неиспользуемые GUID",
     "GAME_CLIENT_EDITOR": {
       "TITLE": "Game Client Editor",
-      "BLP_CONVERTER": "BLP Converter"
+      "BLP_CONVERTER": "BLP Converter",
+      "DBC_EDITOR": "Редактор DBC"
     }
   },
   "DASHBOARD": {
@@ -1119,5 +1120,39 @@
       "WARNINGS": "Converted, but not power-of-two sized",
       "MISSING_MIPS_LIST": "BLP0 files with missing mip files"
     }
+  },
+  "DBC_EDITOR": {
+    "INTRO": "Просмотр и редактирование DBC-файлов клиента World of Warcraft 3.3.5a (папка DBFilesClient). Столбцы берутся из определений таблиц WoWDBDefs; таблицы без определения открываются с числовым столбцом на каждое поле.",
+    "DROP_HERE": "Перетащите сюда файл .dbc",
+    "CHOOSE_FILE": "Выбрать файл",
+    "WEB_SAVE": "В браузере при сохранении изменённый файл скачивается.",
+    "LOAD_ERROR": "Не удалось прочитать {{name}}: {{error}}",
+    "DEFINITION": "Определение {{name}} ({{build}})",
+    "FALLBACK": {
+      "no-definition": "Нет определения: необработанные столбцы",
+      "definition-mismatch": "Определение не подходит: необработанные столбцы"
+    },
+    "FALLBACK_HINT": "Каждое 4-байтовое поле показано как беззнаковый числовой столбец. При сохранении все неизменённые байты остаются прежними.",
+    "COUNTS": "{{shown}} из {{rows}} строк · {{columns}} столбцов · {{fields}} полей",
+    "MODIFIED": "Есть несохранённые изменения",
+    "OPEN": "Открыть",
+    "SAVE": "Сохранить",
+    "DOWNLOAD": "Скачать",
+    "SAVE_AS": "Сохранить как…",
+    "ADD_ROW": "Добавить строку",
+    "COPY_ROW": "Копировать строку",
+    "DELETE_ROW": "Удалить строку",
+    "SEARCH": "Поиск…",
+    "ALL_COLUMNS": "Все столбцы",
+    "LOCALE": "Язык",
+    "CLOSE": "Закрыть",
+    "HINT": "Чтобы изменить ячейку, дважды щёлкните по ней или выделите её и нажмите Enter. Новые строки добавляются в конец файла.",
+    "CREDITS": "Определения таблиц:",
+    "UNVERIFIED_NAME": "имя не проверено",
+    "INVALID_VALUE": "{{value}} — недопустимое значение для {{column}}: {{error}}",
+    "SAVED": "Сохранено: {{path}}",
+    "SAVE_ERROR": "Не удалось сохранить {{path}}: {{error}}",
+    "DISCARD_TITLE": "Отменить изменения?",
+    "DISCARD_CONTENT": "В {{name}} есть несохранённые изменения. Отменить их?"
   }
 }

@@ -210,7 +210,8 @@
     "UNUSED_GUID_SEARCH": "未使用的GUID",
     "GAME_CLIENT_EDITOR": {
       "TITLE": "Game Client Editor",
-      "BLP_CONVERTER": "BLP Converter"
+      "BLP_CONVERTER": "BLP Converter",
+      "DBC_EDITOR": "DBC 编辑器"
     }
   },
   "DASHBOARD": {
@@ -1119,5 +1120,39 @@
       "WARNINGS": "Converted, but not power-of-two sized",
       "MISSING_MIPS_LIST": "BLP0 files with missing mip files"
     }
+  },
+  "DBC_EDITOR": {
+    "INTRO": "查看和编辑魔兽世界 3.3.5a 客户端的 DBC 文件（DBFilesClient 文件夹）。列来自 WoWDBDefs 表定义；没有定义的表按每个字段一个数字列打开。",
+    "DROP_HERE": "将 .dbc 文件拖放到此处",
+    "CHOOSE_FILE": "选择文件",
+    "WEB_SAVE": "在浏览器中，保存会下载编辑后的文件。",
+    "LOAD_ERROR": "无法读取 {{name}}：{{error}}",
+    "DEFINITION": "{{name}} 定义（{{build}}）",
+    "FALLBACK": {
+      "no-definition": "无定义：原始列",
+      "definition-mismatch": "定义不匹配：原始列"
+    },
+    "FALLBACK_HINT": "每个 4 字节字段显示为一个无符号数字列。保存时，未修改的字节保持不变。",
+    "COUNTS": "{{shown}} / {{rows}} 行 · {{columns}} 列 · {{fields}} 个字段",
+    "MODIFIED": "有未保存的更改",
+    "OPEN": "打开",
+    "SAVE": "保存",
+    "DOWNLOAD": "下载",
+    "SAVE_AS": "另存为…",
+    "ADD_ROW": "添加行",
+    "COPY_ROW": "复制行",
+    "DELETE_ROW": "删除行",
+    "SEARCH": "搜索…",
+    "ALL_COLUMNS": "所有列",
+    "LOCALE": "语言",
+    "CLOSE": "关闭",
+    "HINT": "双击单元格，或选中后按 Enter 进行编辑。新行添加在文件末尾。",
+    "CREDITS": "表定义：",
+    "UNVERIFIED_NAME": "名称未经验证",
+    "INVALID_VALUE": "{{value}} 不是 {{column}} 的有效值：{{error}}",
+    "SAVED": "已保存 {{path}}",
+    "SAVE_ERROR": "无法保存 {{path}}：{{error}}",
+    "DISCARD_TITLE": "放弃更改？",
+    "DISCARD_CONTENT": "{{name}} 有未保存的更改。要放弃吗？"
   }
 }

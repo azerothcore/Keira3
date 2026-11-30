@@ -210,7 +210,8 @@
     "UNUSED_GUID_SEARCH": "Unused GUIDs",
     "GAME_CLIENT_EDITOR": {
       "TITLE": "Game Client Editor",
-      "BLP_CONVERTER": "BLP Converter"
+      "BLP_CONVERTER": "BLP Converter",
+      "DBC_EDITOR": "DBC Editor"
     }
   },
   "DASHBOARD": {
@@ -1119,5 +1120,39 @@
       "WARNINGS": "Converted, but not power-of-two sized",
       "MISSING_MIPS_LIST": "BLP0 files with missing mip files"
     }
+  },
+  "DBC_EDITOR": {
+    "INTRO": "View and edit the DBC files of the World of Warcraft 3.3.5a client (DBFilesClient folder). Columns come from the WoWDBDefs table definitions; tables without one open with a number column per field.",
+    "DROP_HERE": "Drop a .dbc file here",
+    "CHOOSE_FILE": "Choose file",
+    "WEB_SAVE": "In the browser, saving downloads the edited file.",
+    "LOAD_ERROR": "Cannot read {{name}}: {{error}}",
+    "DEFINITION": "{{name}} definition ({{build}})",
+    "FALLBACK": {
+      "no-definition": "No definition: raw columns",
+      "definition-mismatch": "Definition does not match: raw columns"
+    },
+    "FALLBACK_HINT": "Each 4-byte field is shown as an unsigned number column. Saving keeps every byte you did not change.",
+    "COUNTS": "{{shown}} of {{rows}} rows · {{columns}} columns · {{fields}} fields",
+    "MODIFIED": "Unsaved changes",
+    "OPEN": "Open",
+    "SAVE": "Save",
+    "DOWNLOAD": "Download",
+    "SAVE_AS": "Save as…",
+    "ADD_ROW": "Add row",
+    "COPY_ROW": "Copy row",
+    "DELETE_ROW": "Delete row",
+    "SEARCH": "Search…",
+    "ALL_COLUMNS": "All columns",
+    "LOCALE": "Locale",
+    "CLOSE": "Close",
+    "HINT": "Double-click a cell, or select it and press Enter, to edit it. New rows go at the end of the file.",
+    "CREDITS": "Table definitions:",
+    "UNVERIFIED_NAME": "unverified name",
+    "INVALID_VALUE": "{{value}} is not a valid value for {{column}}: {{error}}",
+    "SAVED": "Saved {{path}}",
+    "SAVE_ERROR": "Cannot save {{path}}: {{error}}",
+    "DISCARD_TITLE": "Discard changes?",
+    "DISCARD_CONTENT": "{{name}} has unsaved changes. Discard them?"
   }
 }

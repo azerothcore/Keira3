@@ -31,10 +31,10 @@ describe('KEIRA_ROUTES in offline mode', () => {
 
   afterEach(() => localStorage.removeItem('offlineMode'));
 
-  it('opens only the dashboard and the BLP converter without a database', () => {
+  it('opens only the dashboard and the game client editors without a database', () => {
     const offlineRoutes = KEIRA_ROUTES[0].children?.filter((route) => route.data?.['offline'] === true).map((route) => route.path);
 
-    expect(offlineRoutes).toEqual(['', 'blp-converter']);
+    expect(offlineRoutes).toEqual(['', 'blp-converter', 'dbc-editor']);
   });
 
   it('opens the BLP converter', async () => {
@@ -44,6 +44,15 @@ describe('KEIRA_ROUTES in offline mode', () => {
 
     expect(router.url).toBe('/blp-converter');
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-blp-converter');
+  });
+
+  it('opens the DBC editor', async () => {
+    const { harness, router } = await setup();
+
+    await harness.navigateByUrl('/dbc-editor');
+
+    expect(router.url).toBe('/dbc-editor');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-dbc-editor');
   });
 
   it.each(['/creature/select', '/sql-editor', '/unused-guid-search'])('redirects %s to the dashboard', async (url) => {
