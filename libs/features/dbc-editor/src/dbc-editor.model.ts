@@ -1,4 +1,4 @@
-import type { CellValue, Column, DbcTable } from '@helias32/dbc-ts';
+import type { Column, DbcTable } from '@helias32/dbc-ts';
 
 /** The client build whose bundled WoWDBDefs layouts are used. */
 export const DBC_BUILD = '3.3.5.12340';
@@ -65,5 +65,3 @@ export interface CellEdit {
   column: GridColumn;
   text: string;
 }
-
-export type { CellValue };
