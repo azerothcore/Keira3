@@ -61,6 +61,11 @@ export class MpqEditorService {
     );
   }
 
+  /** The names whose extracted file would replace one already in `destination`. */
+  existing(names: string[], destination: string): Promise<string[]> {
+    return this.run('MPQ_EDITOR.BUSY.EXTRACTING', () => this.worker.call('existing', { names, destination }));
+  }
+
   /** Fails when a file could not be added, after listing those added before it. */
   async add(files: MpqAddEntry[]): Promise<MpqAddResult> {
     const result = await this.run(

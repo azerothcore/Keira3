@@ -275,6 +275,15 @@ describe('MpqWorker', () => {
       expect(fs.existsSync(at('evil.txt'))).toBe(false);
     });
 
+    it('lists the names whose file already exists in the destination', async () => {
+      const { call } = setup();
+      write('out/Interface/a.blp', 'old');
+
+      expect(
+        await call('existing', { names: ['Interface\\a.blp', 'Interface\\b.blp', '..\\out\\Interface\\a.blp'], destination: at('out') }),
+      ).toEqual(['Interface\\a.blp']);
+    });
+
     it('stops between two files when cancelled', async () => {
       const archivePath = await patch('p.MPQ', { 'a.txt': 'a', 'b.txt': 'b' });
       const { call, start, cancel } = setup();

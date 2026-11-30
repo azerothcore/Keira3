@@ -97,6 +97,7 @@ describe('MpqEditorComponent', () => {
       close: later(() => archive.set(undefined)),
       read: later((_name: string): Uint8Array => new TextEncoder().encode('hello')),
       extract: later((names: string[]): MpqExtractResult => ({ extracted: names.length, failed: [], cancelled: false })),
+      existing: later((_names: string[], _destination: string): string[] => []),
       add: later((files: MpqAddEntry[]) => {
         const current = archive() as MpqArchiveInfo;
         archive.set({ ...current, files: [...current.files, ...files.map((file) => entry(file.name))] });
@@ -543,6 +544,24 @@ describe('MpqEditorComponent', () => {
       expect(page.text('extract-listed')).toBe('MPQ_EDITOR.EXTRACT_MATCHES');
       await page.click('extract-listed');
       expect(service.extract).toHaveBeenLastCalledWith(['Interface\\Glues\\c.xml'], '/out');
+    });
+
+    it('asks before replacing files already in the folder', async () => {
+      const { page, service, dialog, answers, instant, show } = await opened();
+      dialog.open.mockResolvedValue(['/out']);
+      await page.focusFile('readme.txt');
+      service.existing.mockResolvedValue(['readme.txt']);
+      answers.confirm = false;
+
+      await page.click('extract');
+      expect(service.existing).toHaveBeenCalledWith(['readme.txt'], '/out');
+      expect(show).toHaveBeenCalledWith(ModalConfirmComponent, expect.anything());
+      expect(instant).toHaveBeenCalledWith('MPQ_EDITOR.OVERWRITE_CONTENT', { count: 1, destination: '/out', names: 'readme.txt' });
+      expect(service.extract).not.toHaveBeenCalled();
+
+      answers.confirm = true;
+      await page.click('extract');
+      expect(service.extract).toHaveBeenCalledWith(['readme.txt'], '/out');
     });
 
     it('reports partial, cancelled and failed extractions, and does nothing without a folder', async () => {

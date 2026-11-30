@@ -65,6 +65,8 @@ export interface MpqMethods {
   close: { params: { handle: number }; result: null };
   read: { params: { handle: number; name: string }; result: Uint8Array };
   extract: { params: { handle: number; names: string[]; destination: string }; result: MpqExtractResult };
+  /** The names whose extracted file would replace one already in `destination`. */
+  existing: { params: { names: string[]; destination: string }; result: string[] };
   add: { params: { handle: number; files: MpqAddEntry[] }; result: MpqAddResult };
   remove: { params: { handle: number; names: string[] }; result: MpqArchiveInfo };
   rename: { params: { handle: number; from: string; to: string }; result: MpqArchiveInfo };

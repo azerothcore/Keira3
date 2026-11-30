@@ -285,8 +285,23 @@ export class MpqEditorComponent implements OnDestroy {
     }
     await this.attempt(
       'MPQ_EDITOR.FAILED.EXTRACT',
-      () => this.service.extract(names, destination),
-      ({ extracted, failed, cancelled }) => {
+      async () => {
+        const existing = await this.service.existing(names, destination);
+        const content = this.translate('MPQ_EDITOR.OVERWRITE_CONTENT', {
+          count: existing.length,
+          destination,
+          names: this.listNames(existing),
+        });
+        if (existing.length && !(await this.confirm('MPQ_EDITOR.OVERWRITE_TITLE', content))) {
+          return undefined;
+        }
+        return this.service.extract(names, destination);
+      },
+      (result) => {
+        if (!result) {
+          return;
+        }
+        const { extracted, failed, cancelled } = result;
         const params = { count: extracted, total: names.length, destination };
         if (cancelled) {
           this.toastrService.info(this.translate('MPQ_EDITOR.EXTRACT_CANCELLED', params));

@@ -122,6 +122,7 @@ export class MpqWorker {
     close: ({ handle }) => this.close(handle),
     read: ({ handle, name }) => this.read(handle, name),
     extract: ({ handle, names, destination }, task) => this.extract(handle, names, destination, task),
+    existing: ({ names, destination }) => this.existing(names, destination),
     add: ({ handle, files }, task) => this.add(handle, files, task),
     remove: ({ handle, names }) => this.remove(handle, names),
     rename: ({ handle, from, to }) => this.rename(handle, from, to),
@@ -280,6 +281,13 @@ export class MpqWorker {
       }
     }
     return result;
+  }
+
+  private existing(names: string[], destination: string): string[] {
+    return names.filter((name) => {
+      const target = extractPath(this.path, destination, name);
+      return !!target && this.fs.existsSync(target);
+    });
   }
 
   /**

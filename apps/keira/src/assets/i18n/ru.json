@@ -1158,6 +1158,8 @@
     "ADD_CANCELLED": "Stopped after {{count}} of {{total}} files",
     "REPLACE_TITLE": "Replace files?",
     "REPLACE_CONTENT": "The archive already has {{count}} of these files: {{names}}. Replace them?",
+    "OVERWRITE_TITLE": "Replace files on disk?",
+    "OVERWRITE_CONTENT": "{{destination}} already has {{count}} of these files: {{names}}. Replace them?",
     "RENAME": "Rename",
     "NEW_NAME": "New path in the archive",
     "REMOVE": "Remove ({{count}})",

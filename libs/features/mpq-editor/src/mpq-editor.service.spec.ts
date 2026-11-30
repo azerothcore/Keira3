@@ -142,6 +142,14 @@ describe('MpqEditorService', () => {
       expect(service.archive()).toEqual(updated);
     });
 
+    it('lists the files an extraction would replace', async () => {
+      const { service, call } = await opened();
+      call.mockResolvedValue(['a.txt']);
+
+      expect(await service.existing(['a.txt', 'b.txt'], '/out')).toEqual(['a.txt']);
+      expect(call).toHaveBeenLastCalledWith('existing', { names: ['a.txt', 'b.txt'], destination: '/out' });
+    });
+
     it('lists the files an add wrote before it failed, then reports the failure', async () => {
       const { service, call } = await opened();
       const updated = archive(5, ['a.txt', 'b.txt']);
