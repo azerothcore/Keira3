@@ -17,6 +17,9 @@ export class MpqEditorService {
 
   readonly archive = signal<MpqArchiveInfo | undefined>(undefined);
   readonly busy = signal<MpqBusy | undefined>(undefined);
+  /** Why StormLib cannot load on this system, translated; while set, the editor offers no action. */
+  readonly unavailable = signal<string | undefined>(undefined);
+  private checked = false;
 
   constructor() {
     this.worker.exited$.subscribe(() => {
@@ -27,6 +30,21 @@ export class MpqEditorService {
 
   isElectron(): boolean {
     return !!this.electronService.isElectron();
+  }
+
+  /** Asks the utility process, once, whether StormLib loaded, so the editor can say so before any action fails. */
+  async checkAvailable(): Promise<void> {
+    if (this.checked) {
+      return;
+    }
+    this.checked = true;
+    try {
+      await this.worker.call('ping', {});
+    } catch (error) {
+      if (error instanceof MpqError && error.codeName === 'STORMLIB_UNAVAILABLE') {
+        this.unavailable.set(this.errorMessage(error));
+      }
+    }
   }
 
   /** Read-only unless `writable`: the client's own archives must never be changed by accident. */

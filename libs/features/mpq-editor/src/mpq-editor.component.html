@@ -5,17 +5,20 @@
     @if (!isElectron) {
       <div class="alert alert-info" data-testid="desktop-only">{{ 'MPQ_EDITOR.DESKTOP_ONLY' | translate }}</div>
     } @else {
+      @if (unavailable(); as reason) {
+        <div class="alert alert-danger" data-testid="unavailable">{{ reason }}</div>
+      }
       <div class="toolbar mb-3">
-        <button type="button" class="btn btn-primary" data-testid="open" [disabled]="!!busy()" (click)="openArchive(false)">
+        <button type="button" class="btn btn-primary" data-testid="open" [disabled]="locked()" (click)="openArchive(false)">
           <i class="fa fa-folder-open"></i> {{ 'MPQ_EDITOR.OPEN' | translate }}
         </button>
-        <button type="button" class="btn btn-outline-warning" data-testid="open-writable" [disabled]="!!busy()" (click)="openArchive(true)">
+        <button type="button" class="btn btn-outline-warning" data-testid="open-writable" [disabled]="locked()" (click)="openArchive(true)">
           <i class="fa fa-lock-open"></i> {{ 'MPQ_EDITOR.OPEN_WRITABLE' | translate }}
         </button>
-        <button type="button" class="btn btn-success" data-testid="new-patch" [disabled]="!!busy()" (click)="newPatch()">
+        <button type="button" class="btn btn-success" data-testid="new-patch" [disabled]="locked()" (click)="newPatch()">
           <i class="fa fa-file-circle-plus"></i> {{ 'MPQ_EDITOR.NEW_PATCH' | translate }}
         </button>
-        <button type="button" class="btn btn-secondary" data-testid="merge" [disabled]="!!busy()" (click)="openMerge()">
+        <button type="button" class="btn btn-secondary" data-testid="merge" [disabled]="locked()" (click)="openMerge()">
           <i class="fa fa-code-merge"></i> {{ 'MPQ_EDITOR.MERGE.TITLE' | translate }}
         </button>
       </div>

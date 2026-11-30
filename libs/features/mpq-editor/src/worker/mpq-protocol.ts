@@ -60,6 +60,8 @@ export interface MpqMergeResult {
 }
 
 export interface MpqMethods {
+  /** Answers `null`, or `STORMLIB_UNAVAILABLE` when StormLib could not load on this system. */
+  ping: { params: Record<string, never>; result: null };
   open: { params: { path: string; writable: boolean }; result: MpqArchiveInfo };
   create: { params: { path: string }; result: MpqArchiveInfo };
   close: { params: { handle: number }; result: null };

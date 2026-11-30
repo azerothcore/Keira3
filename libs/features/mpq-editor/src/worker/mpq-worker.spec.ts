@@ -1,9 +1,10 @@
 import { vi } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
+import { createRequire } from 'module';
 import * as path from 'path';
 import * as stormlib from '@jamiephan/stormlib';
-import { extractPath, MIN_FILE_COUNT, MpqWorker, MpqWorkerError, toErrorInfo } from './mpq-worker';
+import { extractPath, loadStormLib, MIN_FILE_COUNT, MpqWorker, MpqWorkerError, toErrorInfo, UnavailableMpqWorker } from './mpq-worker';
 import { MpqErrorInfo, MpqFileEntry, MpqMethod, MpqParams, MpqResponse, MpqResult } from './mpq-protocol';
 
 // Runs the real StormLib binding (a prebuilt N-API module) on archives in a temporary folder.
@@ -201,6 +202,10 @@ describe('MpqWorker', () => {
       const reopened = await call('open', { path: at('p.MPQ'), writable: false });
       expect(reopened.files.map((f) => f.name)).toEqual(['small.txt']);
     });
+  });
+
+  it('answers a ping', async () => {
+    expect(await setup().call('ping', {})).toBeNull();
   });
 
   describe('open', () => {
@@ -554,6 +559,53 @@ describe('MpqWorker', () => {
       expect(source.close).toHaveBeenCalledTimes(1);
       expect((await fail('read', { handle: 1, name: 'a' })).codeName).toBe('ERROR_INVALID_HANDLE');
     });
+  });
+});
+
+describe('loadStormLib', () => {
+  it('returns the binding when it loads', () => {
+    expect(loadStormLib(() => stormlib)).toBe(stormlib);
+  });
+
+  it('returns why a native module that cannot load failed, instead of throwing', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'keira-mpq-'));
+    try {
+      const binding = path.join(dir, 'stormlib.node');
+      fs.writeFileSync(binding, 'not a shared library');
+      const error = loadStormLib(() => createRequire(import.meta.url)(binding)) as MpqErrorInfo;
+
+      expect(error.codeName).toBe('STORMLIB_UNAVAILABLE');
+      expect(error.message).toContain(binding);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('trims the reason', () => {
+    expect(
+      loadStormLib(() => {
+        throw new Error('No native build was found for platform=linux arch=riscv64\n');
+      }),
+    ).toEqual({ codeName: 'STORMLIB_UNAVAILABLE', message: 'No native build was found for platform=linux arch=riscv64' });
+  });
+});
+
+describe('UnavailableMpqWorker', () => {
+  const error = { codeName: 'STORMLIB_UNAVAILABLE', message: 'GLIBC_2.33 not found' };
+
+  it('answers every request with the reason and ignores cancels', async () => {
+    const responses: MpqResponse[] = [];
+    const worker = new UnavailableMpqWorker(error, (response) => responses.push(response));
+
+    worker.handle({ id: 1, method: 'ping', params: {} });
+    worker.handle({ id: 2, method: 'open', params: { path: '/a.MPQ', writable: false } });
+    worker.handle({ id: 2, cancel: true });
+    await worker.dispose();
+
+    expect(responses).toEqual([
+      { id: 1, error },
+      { id: 2, error },
+    ]);
   });
 });
 

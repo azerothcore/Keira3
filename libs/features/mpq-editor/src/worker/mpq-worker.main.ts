@@ -3,12 +3,17 @@
 // MessagePort of one renderer connection (a reload opens a new one), or asks the process to quit.
 import * as fs from 'fs';
 import * as path from 'path';
-import * as stormlib from '@jamiephan/stormlib';
+import type * as StormLib from '@jamiephan/stormlib';
 import type { MessagePortMain } from 'electron';
-import { MpqWorker } from './mpq-worker';
-import { MPQ_QUIT } from './mpq-protocol';
+import { loadStormLib, MpqWorker, UnavailableMpqWorker } from './mpq-worker';
+import { MPQ_QUIT, MpqResponse } from './mpq-protocol';
 
-const workers = new Set<MpqWorker>();
+// Loaded with `require` inside `loadStormLib`, not imported: a native module that cannot load would otherwise kill the
+// process before it could tell the renderer why.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const storm = loadStormLib(() => require('@jamiephan/stormlib') as typeof StormLib);
+
+const workers = new Set<MpqWorker | UnavailableMpqWorker>();
 
 process.parentPort.on('message', async ({ data, ports }: { data: unknown; ports: MessagePortMain[] }) => {
   if (data === MPQ_QUIT) {
@@ -16,7 +21,8 @@ process.parentPort.on('message', async ({ data, ports }: { data: unknown; ports:
     process.exit(0);
   }
   const [port] = ports;
-  const worker = new MpqWorker(stormlib, fs, path, (response) => port.postMessage(response));
+  const send = (response: MpqResponse): void => port.postMessage(response);
+  const worker = 'codeName' in storm ? new UnavailableMpqWorker(storm, send) : new MpqWorker(storm, fs, path, send);
   workers.add(worker);
   port.on('message', ({ data: message }) => worker.handle(message));
   // The renderer went away (reload, window closed): stop its requests and close its archives, so StormLib writes

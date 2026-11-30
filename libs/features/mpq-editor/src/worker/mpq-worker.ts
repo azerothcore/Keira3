@@ -81,6 +81,36 @@ export function extractPath(path: typeof Path, folder: string, name: string): st
   return relative && relative.split(path.sep)[0] !== '..' && !path.isAbsolute(relative) ? target : undefined;
 }
 
+/**
+ * Loads StormLib. Its native module fails to load where no prebuild matches the platform, or on Linux with a glibc
+ * older than 2.33: the reason is then returned so that every request can report it, instead of the process dying.
+ */
+export function loadStormLib(load: () => typeof StormLib): typeof StormLib | MpqErrorInfo {
+  try {
+    return load();
+  } catch (error) {
+    return { codeName: 'STORMLIB_UNAVAILABLE', message: toErrorInfo(error).message.trim() };
+  }
+}
+
+/** Serves a renderer connection when StormLib could not load: every request fails with the reason. */
+export class UnavailableMpqWorker {
+  constructor(
+    private readonly error: MpqErrorInfo,
+    private readonly send: (response: MpqResponse) => void,
+  ) {}
+
+  handle(message: MpqRequest | MpqCancel): void {
+    if (!('cancel' in message)) {
+      this.send({ id: message.id, error: this.error });
+    }
+  }
+
+  dispose(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
 class Task {
   private lastReport = 0;
 
@@ -117,6 +147,7 @@ export class MpqWorker {
   private disposed?: Promise<void>;
 
   private readonly handlers: Handlers = {
+    ping: () => null,
     open: ({ path, writable }) => this.open(path, writable),
     create: ({ path }) => this.create(path),
     close: ({ handle }) => this.close(handle),

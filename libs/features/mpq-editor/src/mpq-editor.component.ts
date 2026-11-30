@@ -53,6 +53,9 @@ export class MpqEditorComponent implements OnDestroy {
   protected readonly isElectron = this.service.isElectron();
   protected readonly archive = this.service.archive;
   protected readonly busy = this.service.busy;
+  protected readonly unavailable = this.service.unavailable;
+  /** The toolbar is off during an operation, and for good when StormLib cannot load. */
+  protected readonly locked = computed(() => !!this.busy() || !!this.unavailable());
   protected readonly fileName = fileName;
 
   // The computed signals below are read only while an archive is open (inside the template's `@if (archive())`).
@@ -91,6 +94,12 @@ export class MpqEditorComponent implements OnDestroy {
 
   /** Bumped by each focus change, so that a preview still loading does not replace a newer one. */
   private previewRequest = 0;
+
+  constructor() {
+    if (this.isElectron) {
+      void this.service.checkAvailable();
+    }
+  }
 
   ngOnDestroy(): void {
     // A preview still loading would otherwise create an object URL that nothing revokes.

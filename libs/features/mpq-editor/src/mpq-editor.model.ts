@@ -65,6 +65,7 @@ export const TRANSLATED_ERRORS = [
   'ERROR_CAN_NOT_COMPLETE',
   'ERROR_FILE_CORRUPT',
   'WORKER_EXITED',
+  'STORMLIB_UNAVAILABLE',
 ];
 
 /** `MPQ_FILE_*` bits shown in the file list, with their translation key under `MPQ_EDITOR.FLAGS`. */

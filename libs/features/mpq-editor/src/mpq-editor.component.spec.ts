@@ -88,9 +88,12 @@ describe('MpqEditorComponent', () => {
   function setup({ isElectron = true }: { isElectron?: boolean } = {}) {
     const archive = signal<MpqArchiveInfo | undefined>(undefined);
     const busy = signal<MpqBusy | undefined>(undefined);
+    const unavailable = signal<string | undefined>(undefined);
     const service = {
       archive,
       busy,
+      unavailable,
+      checkAvailable: vi.fn(() => Promise.resolve()),
       isElectron: () => isElectron,
       open: later((path: string, writable: boolean) => archive.set(archiveOf(writable, FILES, path))),
       create: later((path: string) => archive.set(archiveOf(true, [], path))),
@@ -168,8 +171,24 @@ describe('MpqEditorComponent', () => {
     return context;
   }
 
+  it('when StormLib cannot load, says why and disables every action', async () => {
+    const { page, service } = setup();
+    expect(service.checkAvailable).toHaveBeenCalledTimes(1);
+    expect(page.has('unavailable')).toBe(false);
+    expect(page.el<HTMLButtonElement>('open').disabled).toBe(false);
+
+    service.unavailable.set('The MPQ library cannot be loaded');
+    await page.settle();
+
+    expect(page.text('unavailable')).toBe('The MPQ library cannot be loaded');
+    for (const id of ['open', 'open-writable', 'new-patch', 'merge']) {
+      expect(page.el<HTMLButtonElement>(id).disabled).toBe(true);
+    }
+  });
+
   it('in the web build, only says it needs the desktop app', () => {
-    const { page } = setup({ isElectron: false });
+    const { page, service } = setup({ isElectron: false });
+    expect(service.checkAvailable).not.toHaveBeenCalled();
 
     expect(page.has('desktop-only')).toBe(true);
     expect(page.has('open')).toBe(false);

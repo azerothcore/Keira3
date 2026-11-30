@@ -182,6 +182,42 @@ describe('MpqEditorService', () => {
     expect(call).toHaveBeenCalledWith('merge', { sources, output: '/m.MPQ' }, expect.objectContaining({ signal: expect.anything() }));
   });
 
+  describe('checkAvailable', () => {
+    it('stays available when the utility process answers, and asks only once', async () => {
+      const { service, call } = setup();
+
+      await service.checkAvailable();
+      await service.checkAvailable();
+
+      expect(call).toHaveBeenCalledTimes(1);
+      expect(call).toHaveBeenCalledWith('ping', {});
+      expect(service.unavailable()).toBeUndefined();
+    });
+
+    it('keeps the translated reason when StormLib cannot load', async () => {
+      const { service, call } = setup();
+      const instant = vi.spyOn(TestBed.inject(TranslateService), 'instant').mockImplementation((key) => `t(${key})`);
+      call.mockRejectedValueOnce(new MpqError({ codeName: 'STORMLIB_UNAVAILABLE', message: 'GLIBC_2.33 not found' }));
+
+      await service.checkAvailable();
+
+      expect(service.unavailable()).toBe('t(MPQ_EDITOR.ERRORS.STORMLIB_UNAVAILABLE)');
+      expect(instant).toHaveBeenCalledWith('MPQ_EDITOR.ERRORS.STORMLIB_UNAVAILABLE', { message: 'GLIBC_2.33 not found' });
+    });
+
+    it.each([new MpqError({ codeName: 'WORKER_EXITED', message: 'exited' }), new Error('other')])(
+      'ignores any other failure: %s',
+      async (error) => {
+        const { service, call } = setup();
+        call.mockRejectedValueOnce(error);
+
+        await service.checkAvailable();
+
+        expect(service.unavailable()).toBeUndefined();
+      },
+    );
+  });
+
   it('closing with nothing open does nothing', async () => {
     const { service, call } = setup();
 

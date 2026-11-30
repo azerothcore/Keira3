@@ -1230,6 +1230,7 @@
       "ERROR_CAN_NOT_COMPLETE": "The operation could not be completed. ({{message}})",
       "ERROR_FILE_CORRUPT": "The archive or the file is damaged. ({{message}})",
       "WORKER_EXITED": "The MPQ process stopped unexpectedly and its archives were closed. Open the archive again.",
+      "STORMLIB_UNAVAILABLE": "The MPQ library can't be loaded on this system: {{message}}. On Linux it needs glibc 2.33 or newer.",
       "UNKNOWN": "{{message}}"
     },
     "MERGE": {
