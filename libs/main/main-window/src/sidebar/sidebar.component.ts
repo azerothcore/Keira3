@@ -153,19 +153,9 @@ export class SidebarComponent {
   }
 
   collapseAll(): void {
-    this.menuStates.creature = 'up';
-    this.menuStates.quest = 'up';
-    this.menuStates.gameobject = 'up';
-    this.menuStates.item = 'up';
-    this.menuStates.otherLoot = 'up';
-    this.menuStates.smartAi = 'up';
-    this.menuStates.conditions = 'up';
-    this.menuStates.gossip = 'up';
-    this.menuStates.spell = 'up';
-    this.menuStates.gameTele = 'up';
-    this.menuStates.trainer = 'up';
-    this.menuStates.creatureImmunities = 'up';
-    this.menuStates.gameClientEditor = 'up';
+    for (const key of Object.keys(this.menuStates) as (keyof MenuStats)[]) {
+      this.menuStates[key] = 'up';
+    }
   }
 
   logout(): void {
