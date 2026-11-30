@@ -9,6 +9,7 @@ import { AppModeService } from '@keira/shared/login-config';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { ToastrModule } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
+import { dbcEditorCanDeactivate } from '@keira/features/dbc-editor';
 import { KEIRA_ROUTES } from './routes';
 
 describe('KEIRA_ROUTES in offline mode', () => {
@@ -53,6 +54,12 @@ describe('KEIRA_ROUTES in offline mode', () => {
 
     expect(router.url).toBe('/dbc-editor');
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-dbc-editor');
+  });
+
+  it('asks the DBC editor before leaving it, so unsaved changes are not lost', () => {
+    const route = KEIRA_ROUTES[0].children?.find(({ path }) => path === 'dbc-editor');
+
+    expect(route?.canDeactivate).toEqual([dbcEditorCanDeactivate]);
   });
 
   it.each(['/creature/select', '/sql-editor', '/unused-guid-search'])('redirects %s to the dashboard', async (url) => {

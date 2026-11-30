@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { CanDeactivateFn } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -53,6 +54,7 @@ export class DbcEditorComponent implements OnDestroy {
   });
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private pendingDiscard: Promise<boolean> | undefined;
 
   ngOnDestroy(): void {
     clearTimeout(this.searchTimer);
@@ -111,10 +113,26 @@ export class DbcEditorComponent implements OnDestroy {
     this.rows.set(dbc ? allRows(dbc.table) : []);
   }
 
+  /** Route `canDeactivate` hook: the open table lives only in this component, so leaving the page discards it. */
+  canDeactivate(): Promise<boolean> {
+    return this.confirmDiscard();
+  }
+
   private confirmDiscard(): Promise<boolean> {
     if (!this.dirty()) {
       return Promise.resolve(true);
     }
+    // A navigation that supersedes a pending one (e.g. Back pressed twice) asks the open modal again instead of
+    // stacking a second one over it.
+    if (!this.pendingDiscard) {
+      const answer = this.askDiscard();
+      this.pendingDiscard = answer;
+      void answer.then(() => (this.pendingDiscard = undefined));
+    }
+    return this.pendingDiscard;
+  }
+
+  private askDiscard(): Promise<boolean> {
     const modalRef = this.modalService.show(ModalConfirmComponent, {
       initialState: {
         title: this.translateService.instant('DBC_EDITOR.DISCARD_TITLE'),
@@ -148,7 +166,13 @@ export class DbcEditorComponent implements OnDestroy {
   private applySearch(): void {
     const { table } = this.dbc() as LoadedDbc;
     const column = this.columns().find((candidate) => candidate.key === this.searchColumn());
-    this.rows.set(filterRows(table, this.columns(), this.query(), column, this.locale()));
+    const rows = filterRows(table, this.columns(), this.query(), column, this.locale());
+    this.rows.set(rows);
+    // Copy row and Delete row act on the selection, which must not be a row the search hides.
+    const selected = this.selected();
+    if (selected && !rows.includes(selected.row)) {
+      this.selected.set(undefined);
+    }
   }
 
   protected onEdited(edit: CellEdit): void {
@@ -243,3 +267,5 @@ export class DbcEditorComponent implements OnDestroy {
     }
   }
 }
+
+export const dbcEditorCanDeactivate: CanDeactivateFn<DbcEditorComponent> = (component) => component.canDeactivate();

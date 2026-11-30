@@ -1,14 +1,15 @@
 import { vi } from 'vitest';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { DbcCodecService } from './dbc-codec.service';
-import { DbcEditorComponent, SEARCH_DELAY } from './dbc-editor.component';
+import { dbcEditorCanDeactivate, DbcEditorComponent, SEARCH_DELAY } from './dbc-editor.component';
 import { GridColumn } from './dbc-editor.model';
 import { cellText } from './dbc-editor.utils';
 import { DbcFileService } from './dbc-file.service';
@@ -254,6 +255,24 @@ describe('DbcEditorComponent', () => {
     expect(page.grid.rows()).toEqual([1]);
   });
 
+  it('clears the selection when the search hides its row, so Copy and Delete cannot act on it', async () => {
+    const { page } = setup();
+    await page.pick(family());
+    await page.selectCell(2, 1);
+
+    page.setInputValue(page.byTestId<HTMLInputElement>('search'), 'pet_s');
+    await searchPause();
+    await page.settle();
+    expect(page.grid.selected()).toEqual({ row: 2, col: 1 });
+
+    await page.selectCell(0, 1);
+    await page.select('search-column', 'ID');
+    expect(page.grid.rows()).toEqual([]);
+    expect(page.grid.selected()).toBeUndefined();
+    expect(page.button('copy-row').disabled).toBe(true);
+    expect(page.button('delete-row').disabled).toBe(true);
+  });
+
   it('adds a row at the end, clearing the search, and selects it', async () => {
     const { page } = setup();
     await page.pick(family());
@@ -403,17 +422,52 @@ describe('DbcEditorComponent', () => {
     expect(page.has('drop-zone')).toBe(true);
   });
 
+  it('lets the router leave the page only once unsaved changes are discarded', async () => {
+    const { page, fixture, modalService } = setup({ confirm: false });
+    const leave = () =>
+      dbcEditorCanDeactivate(fixture.componentInstance, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot);
+    await page.pick(family());
+
+    await expect(leave()).resolves.toBe(true);
+    expect(modalService.show).not.toHaveBeenCalled();
+
+    await page.edit(0, 11, 'Changed');
+    await expect(leave()).resolves.toBe(false);
+    expect(modalService.show).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks once when a navigation supersedes one still waiting for the answer', async () => {
+    const { page, fixture, modalService } = setup();
+    const answer = new Subject<boolean>();
+    modalService.show.mockReturnValue({ content: { onClose: answer } });
+    const leave = () =>
+      dbcEditorCanDeactivate(fixture.componentInstance, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot);
+    await page.pick(family());
+    await page.edit(0, 11, 'Changed');
+
+    const first = leave();
+    const second = leave();
+    answer.next(true);
+
+    await expect(first).resolves.toBe(true);
+    await expect(second).resolves.toBe(true);
+    expect(modalService.show).toHaveBeenCalledTimes(1);
+
+    const third = leave();
+    answer.next(false);
+    await expect(third).resolves.toBe(false);
+    expect(modalService.show).toHaveBeenCalledTimes(2);
+  });
+
   it('stops a pending search when destroyed', async () => {
     const { page, fixture } = setup();
     await page.pick(family());
     page.setInputValue(page.byTestId<HTMLInputElement>('search'), 'wolf');
-    const grid = page.grid;
-    const clear = vi.spyOn(globalThis, 'clearTimeout');
+    const component = fixture.componentInstance;
 
     fixture.destroy();
     await searchPause();
 
-    expect(clear).toHaveBeenCalled();
-    expect(grid.rows()).toEqual([0, 1, 2]);
+    expect(component['rows']()).toEqual([0, 1, 2]);
   });
 });
