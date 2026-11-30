@@ -101,6 +101,17 @@ describe('MpqFileListComponent', () => {
     expect(focused).toHaveBeenCalledWith(files[2]);
   });
 
+  it('focuses a file from the keyboard, and names each checkbox after its file', () => {
+    const { page, focused } = setup();
+
+    page.rows()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+    expect(focused).toHaveBeenCalledWith(files[0]);
+    expect(page.rows().map((row) => row.tabIndex)).toEqual([0, 0, 0]);
+    const checks = page.getAllDebugElementsByTestId<HTMLInputElement>('file-check').map((check) => check.nativeElement);
+    expect(checks.map((check) => check.getAttribute('aria-label'))).toEqual(['Dir\\a.txt', 'Dir\\b.txt', 'Dir\\C.txt']);
+  });
+
   it('checks or unchecks every listed file', () => {
     const { fixture, page, toggledAll } = setup();
     const checkAll = page.byTestId<HTMLInputElement>('check-all');

@@ -33,8 +33,12 @@ describe('MpqTreeComponent', () => {
     expect(rows.map((row) => row.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['patch.MPQ 2', 'Interface 1', 'Icons 1']);
     expect(rows.map((row) => row.style.paddingLeft)).toEqual(['0px', '14px', '28px']);
     expect(rows.map((row) => row.classList.contains('active'))).toEqual([false, true, false]);
-    // only folders with subfolders get a caret
-    expect(page.getAllDebugElementsByTestId('tree-toggle')).toHaveLength(2);
+    // only folders with subfolders get a caret, named after the folder and telling whether it is expanded
+    const toggles = page.getAllDebugElementsByTestId('tree-toggle').map((toggle) => toggle.nativeElement as HTMLElement);
+    expect(toggles.map((toggle) => [toggle.getAttribute('aria-label'), toggle.getAttribute('aria-expanded')])).toEqual([
+      ['patch.MPQ', 'true'],
+      ['Interface', 'true'],
+    ]);
   });
 
   it('emits the folder to open and the folder to expand or collapse', () => {

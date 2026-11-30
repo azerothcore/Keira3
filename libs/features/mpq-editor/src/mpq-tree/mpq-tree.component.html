@@ -2,7 +2,14 @@
   @for (row of rows(); track row.folder.path) {
     <div class="tree-row" data-testid="tree-row" [class.active]="row.folder.path === current()" [style.padding-left.px]="row.depth * 14">
       @if (row.folder.folders.length) {
-        <button type="button" class="btn btn-link btn-sm caret" data-testid="tree-toggle" (click)="toggled.emit(row.folder.path)">
+        <button
+          type="button"
+          class="btn btn-link btn-sm caret"
+          data-testid="tree-toggle"
+          [attr.aria-label]="row.folder.name"
+          [attr.aria-expanded]="row.expanded"
+          (click)="toggled.emit(row.folder.path)"
+        >
           <i class="fa" [class.fa-caret-down]="row.expanded" [class.fa-caret-right]="!row.expanded"></i>
         </button>
       } @else {

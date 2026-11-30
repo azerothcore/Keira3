@@ -42,6 +42,8 @@
             type="button"
             class="btn btn-sm btn-light"
             data-testid="merge-up"
+            [title]="'MPQ_EDITOR.MERGE.MOVE_UP' | translate"
+            [attr.aria-label]="('MPQ_EDITOR.MERGE.MOVE_UP' | translate) + ': ' + source.path"
             [disabled]="first || !!service.busy()"
             (click)="move($index, -1)"
           >
@@ -51,6 +53,8 @@
             type="button"
             class="btn btn-sm btn-light"
             data-testid="merge-down"
+            [title]="'MPQ_EDITOR.MERGE.MOVE_DOWN' | translate"
+            [attr.aria-label]="('MPQ_EDITOR.MERGE.MOVE_DOWN' | translate) + ': ' + source.path"
             [disabled]="last || !!service.busy()"
             (click)="move($index, 1)"
           >
@@ -60,6 +64,8 @@
             type="button"
             class="btn btn-sm btn-light"
             data-testid="merge-remove"
+            [title]="'MPQ_EDITOR.MERGE.REMOVE_SOURCE' | translate"
+            [attr.aria-label]="('MPQ_EDITOR.MERGE.REMOVE_SOURCE' | translate) + ': ' + source.path"
             [disabled]="!!service.busy()"
             (click)="removeSource($index)"
           >

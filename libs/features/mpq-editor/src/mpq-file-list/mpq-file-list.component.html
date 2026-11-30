@@ -33,12 +33,15 @@
             [class.focused]="file.name === focused()"
             [style.height.px]="ROW_HEIGHT"
             [title]="file.name"
+            tabindex="0"
             (click)="focusedChange.emit(file)"
+            (keydown.enter)="focusedChange.emit(file)"
           >
             <input
               type="checkbox"
               class="form-check-input"
               data-testid="file-check"
+              [attr.aria-label]="file.name"
               [checked]="selected().has(file.name)"
               (click)="$event.stopPropagation()"
               (change)="toggled.emit(file.name)"
