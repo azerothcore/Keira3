@@ -127,7 +127,7 @@ describe('MpqFileListComponent', () => {
     const many = Array.from({ length: 10_000 }, (_, i) => entry(`f${String(i).padStart(5, '0')}`, i, i));
     const { fixture, page } = setup({ files: many });
 
-    expect(page.rows().length).toBeLessThan(100);
+    expect(page.rows().length).toBeLessThan(150);
     expect(page.names()[0]).toBe('f00000');
 
     page.scroll(5_000 * ROW_HEIGHT);

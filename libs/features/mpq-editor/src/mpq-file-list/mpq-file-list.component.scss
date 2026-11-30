@@ -1,4 +1,11 @@
+:host {
+  display: block;
+}
+
 .file-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   border: 1px solid #dee2e6;
   border-radius: 4px;
   font-size: 0.875rem;
@@ -57,6 +64,14 @@
 
 .viewport {
   overflow-y: auto;
-  height: calc(100vh - 330px);
-  min-height: 240px;
+  height: 60vh;
+  min-height: 160px;
+}
+
+// The parent gives the list the window height left (see mpq-editor.component.scss).
+@media (min-width: 992px) {
+  .viewport {
+    flex: 1 1 auto;
+    height: auto;
+  }
 }

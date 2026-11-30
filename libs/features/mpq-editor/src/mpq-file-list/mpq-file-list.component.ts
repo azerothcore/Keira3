@@ -8,8 +8,8 @@ import { MpqFileEntry } from '../worker/mpq-protocol';
 export const ROW_HEIGHT = 28;
 /** Rows rendered above and below the visible ones. */
 const OVERSCAN = 10;
-/** At least the height of the scroll area (set in CSS to fill the window): rows rendered below it cost little. */
-export const VIEWPORT_HEIGHT = 1600;
+/** At least the height of the scroll area, which CSS sizes to fill the window: rows rendered below it cost little. */
+export const VIEWPORT_HEIGHT = 3000;
 
 /**
  * The files of a folder or of a search, sortable, with a checkbox each. Only the rows in view are rendered, so a

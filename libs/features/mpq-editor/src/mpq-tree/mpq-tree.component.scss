@@ -1,4 +1,9 @@
+:host {
+  display: block;
+}
+
 .mpq-tree {
+  height: 100%;
   max-height: 40vh;
   overflow: auto;
   border: 1px solid #dee2e6;
@@ -34,5 +39,11 @@
 
   small {
     margin-left: 4px;
+  }
+}
+
+@media (min-width: 992px) {
+  .mpq-tree {
+    max-height: none;
   }
 }

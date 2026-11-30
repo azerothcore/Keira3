@@ -60,3 +60,48 @@
     8px -8px,
     -8px 0;
 }
+
+// On wide windows the card fills the window and the folder tree and the file list take the height left, each scrolling
+// on its own, so the page gets no second scrollbar. Narrower windows stack the columns and keep fixed heights.
+@media (min-width: 992px) {
+  .mpq-editor {
+    display: flex;
+    flex-direction: column;
+    // .content-block has 15px of margin above and below
+    height: calc(100vh - 30px);
+    min-height: 480px;
+  }
+
+  .browser {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .side-column,
+  .list-column {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .side-column {
+    margin-bottom: 0 !important;
+
+    keira-mpq-tree {
+      flex: 1 1 auto;
+      min-height: 120px;
+    }
+
+    .card {
+      flex: 0 1 auto;
+      max-height: 55%;
+      overflow: auto;
+    }
+  }
+
+  .list-column keira-mpq-file-list {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}

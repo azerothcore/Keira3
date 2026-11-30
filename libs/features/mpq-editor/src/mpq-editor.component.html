@@ -1,5 +1,5 @@
 <div class="container-fluid">
-  <div class="content-block">
+  <div class="content-block mpq-editor">
     <p class="text-muted">{{ 'MPQ_EDITOR.INTRO' | translate }}</p>
 
     @if (!isElectron) {
@@ -82,8 +82,8 @@
           <p class="small text-muted" data-testid="read-only-hint">{{ 'MPQ_EDITOR.READ_ONLY_HINT' | translate }}</p>
         }
 
-        <div class="row">
-          <div class="col-lg-3 mb-3">
+        <div class="row browser">
+          <div class="col-lg-3 mb-3 side-column">
             <keira-mpq-tree
               [rows]="treeRows()"
               [current]="searching() ? undefined : currentFolder().path"
@@ -121,7 +121,7 @@
             }
           </div>
 
-          <div class="col-lg-9">
+          <div class="col-lg-9 list-column">
             <div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
               <input
                 type="search"
