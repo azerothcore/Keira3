@@ -391,17 +391,59 @@ describe('MpqEditorComponent', () => {
       expect(page.text('preview')).toContain('4×2');
     });
 
-    it('does not read files it cannot preview or that are too big', async () => {
+    it('shows no panel for a file it cannot preview, and only a note for a file too big', async () => {
       const { page, service } = await opened();
-      service.archive.set(archiveOf(false, [entry('big.txt', MAX_PREVIEW_BYTES + 1), entry('a.wav')]));
+      service.archive.set(archiveOf(false, [entry('big.txt', MAX_PREVIEW_BYTES + 1), entry('Spell.dbc')]));
       await page.settle();
 
       await page.focusFile('big.txt');
-      expect(page.text('preview-none')).toBe('MPQ_EDITOR.PREVIEW_TOO_BIG');
+      expect(page.text('preview-too-big')).toBe('MPQ_EDITOR.PREVIEW_TOO_BIG');
+      expect(page.has('preview')).toBe(false);
 
-      await page.focusFile('a.wav');
-      expect(page.text('preview-none')).toBe('MPQ_EDITOR.PREVIEW_UNSUPPORTED');
+      await page.focusFile('Spell.dbc');
+      expect(page.has('preview-too-big')).toBe(false);
+      expect(page.has('preview')).toBe(false);
+      expect(page.has('preview-splitter')).toBe(false);
       expect(service.read).not.toHaveBeenCalled();
+    });
+
+    it('plays audio files', async () => {
+      const { page, service, createObjectURL } = await opened();
+      service.archive.set(archiveOf(false, [entry('Sound\\a.WAV'), entry('Sound\\b.mp3')]));
+      await page.settle();
+      await page.search('sound');
+
+      await page.focusFile('Sound\\a.WAV');
+      expect(page.el<HTMLAudioElement>('preview-audio').src).toBe('blob:1');
+      expect((createObjectURL.mock.calls[0] as unknown as [Blob])[0].type).toBe('audio/wav');
+
+      await page.focusFile('Sound\\b.mp3');
+      expect((createObjectURL.mock.calls[1] as unknown as [Blob])[0].type).toBe('audio/mpeg');
+    });
+
+    it('splits the side column with the preview, where the splitter is dragged to', async () => {
+      const { page } = await opened();
+      await page.focusFile('readme.txt');
+      const column = page.query<HTMLElement>('.side-column');
+      vi.spyOn(column, 'getBoundingClientRect').mockReturnValue({ bottom: 1000, height: 800 } as DOMRect);
+      const panel = () => page.el('preview').style.flexBasis;
+      const drag = async (clientY: number) => {
+        document.dispatchEvent(new MouseEvent('mousemove', { clientY }));
+        await page.settle();
+      };
+      expect(panel()).toBe('50%');
+
+      page.el('preview-splitter').dispatchEvent(new MouseEvent('mousedown', { cancelable: true }));
+      await drag(800);
+      expect(panel()).toBe('25%');
+      await drag(0);
+      expect(panel()).toBe('85%');
+      await drag(990);
+      expect(panel()).toBe('15%');
+
+      document.dispatchEvent(new MouseEvent('mouseup'));
+      await drag(600);
+      expect(panel()).toBe('15%');
     });
 
     it('shows a read error', async () => {

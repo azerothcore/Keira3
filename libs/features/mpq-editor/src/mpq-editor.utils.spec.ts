@@ -129,6 +129,8 @@ describe('mpq-editor utils', () => {
     ['Interface\\Icons\\a.BLP', 'blp'],
     ['Interface\\AddOns\\x\\x.toc', 'text'],
     ['readme.TXT', 'text'],
+    ['Sound\\Music\\a.WAV', 'audio'],
+    ['b.ogg', 'audio'],
     ['DBFilesClient\\Spell.dbc', undefined],
   ])('previews %s as %s', (name, kind) => {
     expect(previewKind(name)).toBe(kind);

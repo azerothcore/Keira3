@@ -1173,7 +1173,7 @@
     "WRITE_WARNING_CLIENT": "{{name}} looks like one of the game client's own archives. Changing it can break the client, and the next client repair undoes it. A new patch (e.g. patch-4.MPQ) is the safe way to change client files. Continue anyway?",
     "PREVIEW_TRUNCATED": "Only the start of the file is shown.",
     "PREVIEW_TOO_BIG": "This file is too big to preview. Extract it instead.",
-    "PREVIEW_UNSUPPORTED": "No preview for this file type. Text files and BLP textures can be previewed.",
+    "RESIZE_PREVIEW": "Drag to resize the preview",
     "COLUMNS": {
       "name": "Name",
       "size": "Size",

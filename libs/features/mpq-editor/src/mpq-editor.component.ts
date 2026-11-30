@@ -1,14 +1,33 @@
-import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { blpToPng, readBlpInfo } from '@helias32/blp-ts';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
-import { MAX_PREVIEW_BYTES, MAX_PREVIEW_CHARS, MPQ_FILTERS, MpqPreview } from './mpq-editor.model';
+import {
+  AUDIO_TYPES,
+  DEFAULT_PREVIEW_RATIO,
+  MAX_PREVIEW_BYTES,
+  MAX_PREVIEW_CHARS,
+  MAX_PREVIEW_RATIO,
+  MIN_PREVIEW_RATIO,
+  MPQ_FILTERS,
+  MpqPreview,
+} from './mpq-editor.model';
 import { MpqDialogService } from './mpq-dialog.service';
 import { MpqEditorService } from './mpq-editor.service';
-import { buildTree, fileName, filterFiles, findFolder, folderFiles, isClientArchive, previewKind, treeRows } from './mpq-editor.utils';
+import {
+  buildTree,
+  extension,
+  fileName,
+  filterFiles,
+  findFolder,
+  folderFiles,
+  isClientArchive,
+  previewKind,
+  treeRows,
+} from './mpq-editor.utils';
 import { MpqFileListComponent } from './mpq-file-list/mpq-file-list.component';
 import { MpqMergeModalComponent } from './mpq-merge-modal/mpq-merge-modal.component';
 import { MpqPromptModalComponent } from './mpq-prompt-modal/mpq-prompt-modal.component';
@@ -60,7 +79,11 @@ export class MpqEditorComponent implements OnDestroy {
     const focused = this.focused();
     return selected.length ? selected : focused ? [focused] : [];
   });
+  /** Undefined also when the focused file has no preview: the folder tree then keeps the whole side column. */
   protected readonly preview = signal<MpqPreview | undefined>(undefined);
+  /** Share of the side column the preview panel takes; the splitter above it changes it. */
+  protected readonly previewRatio = signal(DEFAULT_PREVIEW_RATIO);
+  private readonly sideColumn = viewChild<ElementRef<HTMLElement>>('sideColumn');
   protected readonly percent = computed(() => {
     const progress = this.busy()?.progress;
     return progress?.total ? Math.round((progress.done / progress.total) * 100) : 0;
@@ -187,21 +210,40 @@ export class MpqEditorComponent implements OnDestroy {
     const request = ++this.previewRequest;
     const kind = previewKind(file.name);
     if (!kind || file.size > MAX_PREVIEW_BYTES) {
-      this.setPreview({ kind: 'none', name: file.name, reason: kind ? 'size' : 'type' });
+      this.setPreview(kind && { kind: 'too-big', name: file.name });
       return;
     }
     let preview: MpqPreview;
     try {
       const bytes = await this.service.read(file.name);
-      preview = kind === 'blp' ? this.blpPreview(file.name, bytes) : this.textPreview(file.name, bytes);
+      preview =
+        kind === 'blp'
+          ? this.blpPreview(file.name, bytes)
+          : kind === 'audio'
+            ? this.audioPreview(file.name, bytes)
+            : this.textPreview(file.name, bytes);
     } catch (error) {
       preview = { kind: 'error', name: file.name, message: this.errorText(error) };
     }
     if (request === this.previewRequest) {
       this.setPreview(preview);
-    } else if (preview.kind === 'image') {
-      URL.revokeObjectURL(preview.url);
+    } else {
+      this.revoke(preview);
     }
+  }
+
+  /** Drags the splitter between the folder tree and the preview panel. */
+  protected startResize(event: MouseEvent): void {
+    event.preventDefault();
+    const column = (this.sideColumn() as ElementRef<HTMLElement>).nativeElement.getBoundingClientRect();
+    const move = ({ clientY }: MouseEvent): void =>
+      this.previewRatio.set(Math.min(MAX_PREVIEW_RATIO, Math.max(MIN_PREVIEW_RATIO, (column.bottom - clientY) / column.height)));
+    const stop = (): void => {
+      document.removeEventListener('mousemove', move);
+      document.removeEventListener('mouseup', stop);
+    };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', stop);
   }
 
   private textPreview(name: string, bytes: Uint8Array): MpqPreview {
@@ -215,12 +257,20 @@ export class MpqEditorComponent implements OnDestroy {
     return { kind: 'image', name, url, width, height };
   }
 
+  private audioPreview(name: string, bytes: Uint8Array): MpqPreview {
+    const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: AUDIO_TYPES[extension(name)] }));
+    return { kind: 'audio', name, url };
+  }
+
   private setPreview(preview: MpqPreview | undefined): void {
-    const previous = this.preview();
-    if (previous?.kind === 'image') {
-      URL.revokeObjectURL(previous.url);
-    }
+    this.revoke(this.preview());
     this.preview.set(preview);
+  }
+
+  private revoke(preview: MpqPreview | undefined): void {
+    if (preview && 'url' in preview) {
+      URL.revokeObjectURL(preview.url);
+    }
   }
 
   protected async extract(names: string[]): Promise<void> {

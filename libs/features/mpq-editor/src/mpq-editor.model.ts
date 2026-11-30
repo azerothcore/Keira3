@@ -36,7 +36,8 @@ export interface MpqBusy {
 export type MpqPreview =
   | { kind: 'text'; name: string; text: string; truncated: boolean }
   | { kind: 'image'; name: string; url: string; width: number; height: number }
-  | { kind: 'none'; name: string; reason: 'type' | 'size' }
+  | { kind: 'audio'; name: string; url: string }
+  | { kind: 'too-big'; name: string }
   | { kind: 'error'; name: string; message: string };
 
 /** A failed worker request; `codeName` picks the translated message (`MPQ_EDITOR.ERRORS.*`). */
@@ -84,6 +85,14 @@ export const MPQ_FILTERS = [{ name: 'MPQ', extensions: ['mpq', 'MPQ'] }];
 export const MAX_PREVIEW_BYTES = 16 * 1024 * 1024;
 /** Text previews show at most this many characters. */
 export const MAX_PREVIEW_CHARS = 64 * 1024;
+
+/** Audio the renderer can play, by extension. */
+export const AUDIO_TYPES: Record<string, string> = { '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
+
+/** Share of the side column the preview panel starts with, and the limits the splitter allows. */
+export const DEFAULT_PREVIEW_RATIO = 0.5;
+export const MIN_PREVIEW_RATIO = 0.15;
+export const MAX_PREVIEW_RATIO = 0.85;
 
 export const TEXT_EXTENSIONS = ['.txt', '.xml', '.lua', '.toc', '.wtf', '.ini', '.htm', '.html', '.json', '.csv', '.sql', '.log', '.xsd'];
 

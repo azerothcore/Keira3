@@ -1,4 +1,4 @@
-import { FILE_FLAGS, MpqFolder, MpqSort, MpqTreeRow, TEXT_EXTENSIONS } from './mpq-editor.model';
+import { AUDIO_TYPES, FILE_FLAGS, MpqFolder, MpqSort, MpqTreeRow, TEXT_EXTENSIONS } from './mpq-editor.model';
 import { MpqFileEntry } from './worker/mpq-protocol';
 
 const compareKeys = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
@@ -117,10 +117,13 @@ export function extension(name: string): string {
   return dot > 0 ? base.slice(dot).toLowerCase() : '';
 }
 
-export function previewKind(name: string): 'text' | 'blp' | undefined {
+export function previewKind(name: string): 'text' | 'blp' | 'audio' | undefined {
   const ext = extension(name);
   if (ext === '.blp') {
     return 'blp';
+  }
+  if (AUDIO_TYPES[ext]) {
+    return 'audio';
   }
   return TEXT_EXTENSIONS.includes(ext) ? 'text' : undefined;
 }

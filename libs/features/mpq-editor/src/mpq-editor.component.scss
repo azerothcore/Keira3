@@ -26,8 +26,17 @@
   border-left: 1px solid #dee2e6;
 }
 
+.splitter {
+  display: none;
+}
+
+.preview-panel {
+  margin-top: 1rem;
+  max-height: 50vh;
+  overflow: auto;
+}
+
 .preview-text {
-  max-height: 35vh;
   font-size: 0.75rem;
   overflow: auto;
   white-space: pre-wrap;
@@ -85,18 +94,37 @@
     min-height: 0;
   }
 
+  // With a preview the tree and the panel share the column, split where the user dragged the splitter.
   .side-column {
     margin-bottom: 0 !important;
 
     keira-mpq-tree {
-      flex: 1 1 auto;
-      min-height: 120px;
+      flex: 1 1 0;
+      min-height: 80px;
     }
 
-    .card {
-      flex: 0 1 auto;
-      max-height: 55%;
-      overflow: auto;
+    .splitter {
+      display: block;
+      flex: 0 0 10px;
+      cursor: row-resize;
+      background: linear-gradient(#dee2e6, #dee2e6) center / 40px 3px no-repeat;
+    }
+
+    .preview-panel {
+      flex-grow: 0;
+      flex-shrink: 0;
+      min-height: 80px;
+      max-height: none;
+      margin-top: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+
+      .card-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+      }
     }
   }
 
