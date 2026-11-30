@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import FS from 'fs';
+import OS from 'os';
 import PATH from 'path';
 import { BrowserContext, ElectronApplication, Page, _electron as electron } from 'playwright';
 
@@ -60,6 +62,40 @@ test.describe('Check Home Page', () => {
     await firstWindow.locator('#connect-db-btn').click();
     await expect(firstWindow.locator('#host')).toBeVisible();
     expect(await firstWindow.evaluate(() => localStorage.getItem('offlineMode'))).toBeNull();
+  });
+
+  test('MPQ editor creates a patch, adds a file and reads it back', async () => {
+    const dir = FS.mkdtempSync(PATH.join(OS.tmpdir(), 'keira-e2e-mpq-'));
+    const patch = PATH.join(dir, 'patch-4.MPQ');
+    const source = PATH.join(dir, 'Spell.txt');
+    FS.writeFileSync(source, 'Keira Fireball');
+    // Native dialogs cannot be driven: answer them from the main process.
+    await app.evaluate(
+      ({ dialog }, paths) => {
+        dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath: paths.patch });
+        dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [paths.source] });
+      },
+      { patch, source },
+    );
+
+    await firstWindow.locator('#offline-mode-btn').click();
+    await firstWindow.locator('#mpq-editor').click();
+    await firstWindow.getByTestId('new-patch').click();
+    await expect(firstWindow.getByTestId('mode-writable')).toBeVisible();
+
+    await firstWindow.getByTestId('add-files').click();
+    await firstWindow.getByTestId('prompt-input').fill('DBFilesClient');
+    await firstWindow.getByTestId('prompt-ok').click();
+    await expect(firstWindow.getByTestId('file-count')).toContainText('1');
+
+    await firstWindow.getByTestId('search').fill('spell');
+    await firstWindow.getByTestId('file-row').click();
+    await expect(firstWindow.getByTestId('preview-text')).toHaveText('Keira Fireball');
+    expect(FS.readFileSync(patch).subarray(0, 4).toString('latin1')).toBe('MPQ\x1a');
+
+    await firstWindow.getByTestId('close').click();
+    await firstWindow.locator('#connect-db-btn').click();
+    FS.rmSync(dir, { recursive: true, force: true });
   });
 
   test.afterAll(async () => {
