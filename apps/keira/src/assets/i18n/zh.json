@@ -70,6 +70,8 @@
     "LOAD_RECENT": "加载最近的",
     "CLEAR_ALL": "全部清除",
     "CONNECT": "连接",
+    "OFFLINE_MODE": "不连接数据库继续",
+    "OFFLINE_MODE_TOOLTIP": "仅使用游戏客户端编辑器，例如 BLP 转换器",
     "CREATED_BY": "创建者"
   },
   "SIDEBAR": {
@@ -81,6 +83,8 @@
     "MODAL_DISCONNECT": "是否确实要断开连接？",
     "SSH_TUNNEL_ACTIVE": "SSH 隧道",
     "SSH_TUNNEL_VIA": "通过 SSH 隧道连接 ({{ host }})",
+    "OFFLINE": "离线",
+    "CONNECT_DATABASE": "连接数据库",
     "CREATURE": {
       "TITLE": "生物",
       "SELECT_CREATURE": "选择生物",
@@ -226,7 +230,8 @@
     "AC_COMMIT": "AC版本哈希值:",
     "AC_DB_RELEASE": "AC数据库发行版:",
     "AC_DB_VERSION": "AC世界数据库版本:",
-    "DEBUG_MODE": "以调试模式启动Keira3(性能较低，仅用于开发者)"
+    "DEBUG_MODE": "以调试模式启动Keira3(性能较低，仅用于开发者)",
+    "OFFLINE_INFO": "离线模式：数据库编辑器已隐藏。游戏客户端编辑器可在侧边栏中使用。"
   },
   "SQL_EDITOR": {
     "TITLE": "SQL编辑",

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, effect, inject, untracked } from '@angular/core';
 
 import { AC_DISCORD_URL, KEIRA3_REPO_URL, PAYPAL_DONATE_URL, VersionRow } from '@keira/shared/constants';
 // eslint-disable-next-line @nx/enforce-module-boundaries
@@ -10,6 +10,7 @@ import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { SubscriptionHandler } from '@keira/shared/utils';
 import { MysqlQueryService, MysqlService } from '@keira/shared/db-layer';
 import { ConfigService } from '@keira/shared/common-services';
+import { AppModeService } from '@keira/shared/login-config';
 
 @Component({
   selector: 'keira-home',
@@ -17,7 +18,7 @@ import { ConfigService } from '@keira/shared/common-services';
   styleUrls: ['./dashboard.component.scss'],
   imports: [TranslateDirective, TranslatePipe, ClipboardModule, FormsModule],
 })
-export class DashboardComponent extends SubscriptionHandler implements OnInit {
+export class DashboardComponent extends SubscriptionHandler {
   protected coreVersions!: VersionRow;
   protected commitUrl!: string;
   protected dbWorldVersion!: string;
@@ -31,14 +32,21 @@ export class DashboardComponent extends SubscriptionHandler implements OnInit {
   private readonly queryService = inject(MysqlQueryService);
   protected readonly configService = inject(ConfigService);
   private readonly mysqlService = inject(MysqlService);
+  protected readonly appModeService = inject(AppModeService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   get databaseName(): string {
-    return this.mysqlService.config.database as string;
+    return this.mysqlService.config?.database ?? '';
   }
 
-  ngOnInit(): void {
-    this.reload();
+  constructor() {
+    super();
+    // also loads the versions when a connection opens after offline mode was chosen, with the dashboard already shown
+    effect(() => {
+      if (!this.appModeService.offline()) {
+        untracked(() => this.reload());
+      }
+    });
   }
 
   protected reload(): void {

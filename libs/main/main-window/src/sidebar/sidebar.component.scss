@@ -134,6 +134,10 @@ $img-border-color: rgba(255, 255, 255, 0.1);
               &.authenticated {
                 color: #5cb85c;
               }
+
+              &.offline {
+                color: #9e9e9e;
+              }
             }
           }
         }

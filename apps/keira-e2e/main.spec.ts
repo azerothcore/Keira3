@@ -47,7 +47,24 @@ test.describe('Check Home Page', () => {
     await expect(element).toHaveAttribute('e2e', expectedText);
   });
 
+  test('offline mode shows only the game client editors and goes back to the login form', async () => {
+    await firstWindow.locator('#offline-mode-btn').click();
+
+    await expect(firstWindow.locator('#offline-status')).toBeVisible();
+    await expect(firstWindow.locator('#sql-editor-toggle')).toHaveCount(0);
+    await expect(firstWindow.locator('#offline-info')).toBeVisible();
+
+    await firstWindow.locator('#blp-converter').click();
+    await expect(firstWindow.locator('keira-blp-converter')).toBeVisible();
+
+    await firstWindow.locator('#connect-db-btn').click();
+    await expect(firstWindow.locator('#host')).toBeVisible();
+    expect(await firstWindow.evaluate(() => localStorage.getItem('offlineMode'))).toBeNull();
+  });
+
   test.afterAll(async () => {
+    // a failed run must not leave the next one starting offline
+    await firstWindow.evaluate(() => localStorage.removeItem('offlineMode'));
     await context.tracing.stop({ path: 'e2e/tracing/trace.zip' });
   });
 });

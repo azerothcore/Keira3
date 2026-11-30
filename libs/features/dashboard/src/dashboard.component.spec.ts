@@ -1,13 +1,14 @@
 import { vi } from 'vitest';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { VersionDbRow, VersionRow } from '@keira/shared/constants';
 import { MysqlQueryService, MysqlService } from '@keira/shared/db-layer';
 import { ConfigService } from '@keira/shared/common-services';
+import { AppModeService } from '@keira/shared/login-config';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { of, Subject, throwError } from 'rxjs';
-import { anyString, instance, mock, reset, when } from 'ts-mockito';
+import { anyString, instance, mock, reset, verify, when } from 'ts-mockito';
 import { ClipboardService } from 'ngx-clipboard';
 import { DashboardComponent } from './dashboard.component';
 // eslint-disable-next-line @nx/enforce-module-boundaries
@@ -46,6 +47,9 @@ class DashboardComponentPage extends PageObject<DashboardComponent> {
   }
   get reloadBtn(): HTMLButtonElement {
     return this.query<HTMLButtonElement>('#reload-btn');
+  }
+  offlineInfo(assert = true): HTMLDivElement {
+    return this.query<HTMLDivElement>('#offline-info', assert);
   }
 }
 
@@ -240,5 +244,56 @@ describe('DashboardComponent', () => {
     expect(page.coreVersion(false)).toBeFalsy();
     expect(page.coreRevision(false)).toBeFalsy();
     expect(page.dbVersion(false)).toBeFalsy();
+  });
+
+  it('online, does not show the offline info', () => {
+    const { page } = setup();
+    page.detectChanges();
+
+    expect(page.offlineInfo(false)).toBeFalsy();
+    expect(page.reloadBtn).toBeTruthy();
+  });
+
+  describe('offline', () => {
+    const setupOffline = () => {
+      TestBed.overrideProvider(AppModeService, { useValue: { offline: signal(true) } });
+      const result = setup();
+      TestBed.inject(MysqlService)['_config'] = undefined as any;
+      result.page.detectChanges();
+      return result;
+    };
+
+    it('shows the offline info and the Keira details without querying the database', () => {
+      const { page } = setupOffline();
+
+      verify(MockedMysqlQueryService.query(anyString())).never();
+      expect(page.offlineInfo().textContent).toContain('DASHBOARD.OFFLINE_INFO');
+      expect(page.keiraVersion.innerHTML).toContain(packageInfo.version);
+      expect(page.debugModeCheckbox).toBeTruthy();
+      expect(page.coreVersion(false)).toBeFalsy();
+      expect(page.query('#reload-btn', false)).toBeFalsy();
+      expect(page.dbWarning(false)).toBeFalsy();
+    });
+
+    it('has no database name to show', () => {
+      const { component } = setupOffline();
+
+      expect(component.databaseName).toBe('');
+    });
+
+    it('loads the versions when a connection opens while the dashboard is shown', async () => {
+      const offline = signal(true);
+      TestBed.overrideProvider(AppModeService, { useValue: { offline } });
+      const { page } = setup();
+      page.detectChanges();
+      verify(MockedMysqlQueryService.query(anyString())).never();
+
+      offline.set(false);
+      await page.whenStable();
+
+      verify(MockedMysqlQueryService.query('SELECT * FROM version')).once();
+      expect(page.coreVersion().innerHTML).toContain(versionRow.core_version);
+      expect(page.offlineInfo(false)).toBeFalsy();
+    });
   });
 });

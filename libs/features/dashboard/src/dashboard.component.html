@@ -10,10 +10,15 @@
   <div class="content-block">
     <p class="lead mb-3">
       {{ 'DASHBOARD.SYSTEM_DETAILS' | translate }}
-      <button type="button" class="btn btn-primary btn-sm float-end" id="reload-btn" (click)="reload()">
-        <i class="fa fa-sync fa-sm"></i> {{ 'RELOAD' | translate }}
-      </button>
+      @if (!appModeService.offline()) {
+        <button type="button" class="btn btn-primary btn-sm float-end" id="reload-btn" (click)="reload()">
+          <i class="fa fa-sync fa-sm"></i> {{ 'RELOAD' | translate }}
+        </button>
+      }
     </p>
+    @if (appModeService.offline()) {
+      <div class="alert alert-info" id="offline-info"><i class="fas fa-circle-info"></i> {{ 'DASHBOARD.OFFLINE_INFO' | translate }}</div>
+    }
     @if (wrongEmuWarning) {
       <div class="alert alert-danger error-box mt-2" id="database-warning">
         <p [innerHTML]="'DASHBOARD.SYSTEM_WARNING' | translate: { DATABASE_NAME: databaseName }"></p>

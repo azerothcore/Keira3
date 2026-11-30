@@ -10,7 +10,7 @@ import { instance, mock } from 'ts-mockito';
 
 import { ElectronService } from '@keira/shared/common-services';
 import { KeiraConnectionOptions, MysqlService } from '@keira/shared/db-layer';
-import { LoginConfigService } from '@keira/shared/login-config';
+import { AppModeService, LoginConfigService } from '@keira/shared/login-config';
 import { ConnectionWindowComponent } from './connection-window.component';
 
 class ConnectionWindowComponentPage extends PageObject<ConnectionWindowComponent> {
@@ -40,6 +40,9 @@ class ConnectionWindowComponentPage extends PageObject<ConnectionWindowComponent
   }
   get connectBtn(): HTMLButtonElement {
     return this.query<HTMLButtonElement>('.connect-button');
+  }
+  get offlineModeBtn(): HTMLButtonElement {
+    return this.query<HTMLButtonElement>('#offline-mode-btn');
   }
   get errorElement(): HTMLButtonElement {
     return this.query<HTMLButtonElement>('keira-query-error');
@@ -148,6 +151,7 @@ describe('ConnectionWindowComponent', () => {
             saveRememberPreference: vi.fn(),
           },
         },
+        { provide: AppModeService, useValue: { enterOffline: vi.fn(), onConnected: vi.fn(), skipAutoConnect: false } },
       ],
     }).compileComponents();
   });
@@ -155,6 +159,7 @@ describe('ConnectionWindowComponent', () => {
   const setup = (detectChanges = true) => {
     const connectSpy = vi.spyOn(TestBed.inject(MysqlService), 'connect').mockReturnValue(of({}));
     const loginConfigService = TestBed.inject(LoginConfigService) as unknown as Spied<LoginConfigService>;
+    const appModeService = TestBed.inject(AppModeService);
 
     const fixture = TestBed.createComponent(ConnectionWindowComponent);
     const page = new ConnectionWindowComponentPage(fixture);
@@ -165,7 +170,7 @@ describe('ConnectionWindowComponent', () => {
       fixture.autoDetectChanges(true);
     }
 
-    return { fixture, page, component, connectSpy, loginConfigService };
+    return { fixture, page, component, connectSpy, loginConfigService, appModeService };
   };
 
   it('clicking on the connect button without altering the default values should correctly work', () => {
@@ -193,6 +198,59 @@ describe('ConnectionWindowComponent', () => {
     });
     expect(component.error).toBeUndefined();
     expect(page.errorElement.innerHTML).not.toContain('error-box');
+  });
+
+  it('a successful connection should leave offline mode', () => {
+    const { page, appModeService } = setup();
+
+    page.clickElement(page.connectBtn);
+
+    expect(appModeService.onConnected).toHaveBeenCalledTimes(1);
+  });
+
+  it('a successful connection should leave offline mode before saving the config, which can throw', () => {
+    const { page, appModeService, loginConfigService } = setup();
+
+    page.clickElement(page.connectBtn);
+
+    const onConnectedOrder = vi.mocked(appModeService.onConnected).mock.invocationCallOrder[0];
+    expect(onConnectedOrder).toBeLessThan(loginConfigService.saveRememberPreference.mock.invocationCallOrder[0]);
+    expect(onConnectedOrder).toBeLessThan(loginConfigService.saveNewConfig.mock.invocationCallOrder[0]);
+  });
+
+  it('a failed connection should not leave offline mode', () => {
+    const { page, appModeService, connectSpy } = setup();
+    connectSpy.mockReturnValue(throwError(() => ({ code: 'ER_ACCESS_DENIED_ERROR' })));
+
+    page.clickElement(page.connectBtn);
+
+    expect(appModeService.onConnected).not.toHaveBeenCalled();
+  });
+
+  it('a connection that opens after offline mode unmounted the login window should still win', () => {
+    const { page, fixture, appModeService, connectSpy, loginConfigService } = setup();
+    const pending = new Subject<void>();
+    connectSpy.mockReturnValue(pending.asObservable());
+
+    page.clickElement(page.connectBtn);
+    fixture.destroy();
+    pending.next();
+
+    expect(appModeService.onConnected).toHaveBeenCalledTimes(1);
+    expect(loginConfigService.saveNewConfig).toHaveBeenCalledTimes(1);
+    expect(pending.observed).toBe(false);
+  });
+
+  describe('the offline mode button', () => {
+    it('should enter offline mode without connecting', () => {
+      const { page, appModeService, connectSpy } = setup();
+
+      expect(page.offlineModeBtn.type).toBe('button');
+      page.clickElement(page.offlineModeBtn);
+
+      expect(appModeService.enterOffline).toHaveBeenCalledTimes(1);
+      expect(connectSpy).not.toHaveBeenCalled();
+    });
   });
 
   it('the latest config should be loaded by default (if any)', () => {
@@ -564,6 +622,20 @@ describe('ConnectionWindowComponent', () => {
       await page.whenStable();
 
       expect(component.onConnect).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not auto-connect right after leaving offline mode', async () => {
+      const { page, connectSpy, loginConfigService, appModeService } = setup(false);
+      loginConfigService.getConfigs.mockReturnValue(mockConfigsWithPass);
+      loginConfigService.isRememberMeEnabled.mockReturnValue(true);
+      appModeService.skipAutoConnect = true;
+
+      page.detectChanges();
+      await page.whenStable();
+
+      expect(connectSpy).not.toHaveBeenCalled();
+      expect(page.hostInput.value).toBe('127.0.0.1');
+      expect(page.userInput.value).toBe('Helias');
     });
   });
 

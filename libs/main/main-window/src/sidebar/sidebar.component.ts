@@ -29,6 +29,7 @@ import { TrainerHandlerService } from '@keira/features/trainer';
 import { CreatureImmunitiesHandlerService } from '@keira/features/creature-immunities';
 import { LocationService } from '@keira/shared/common-services';
 import { MysqlService } from '@keira/shared/db-layer';
+import { AppModeService } from '@keira/shared/login-config';
 import { SaiHandlerService } from '@keira/shared/sai-editor';
 import { SwitchLanguageComponent } from '@keira/shared/switch-language';
 import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
@@ -84,6 +85,7 @@ export class SidebarComponent {
 
   protected readonly sidebarService = inject(SidebarService);
   protected readonly mysqlService = inject(MysqlService);
+  protected readonly appModeService = inject(AppModeService);
   protected readonly creatureHandlerService = inject(CreatureHandlerService);
   protected readonly questHandlerService = inject(QuestHandlerService);
   protected readonly gameobjectHandlerService = inject(GameobjectHandlerService);
@@ -108,6 +110,10 @@ export class SidebarComponent {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   constructor() {
+    // offline, the game client editors are the only menu left, so show them right away
+    if (this.appModeService.offline()) {
+      this.menuStates.gameClientEditor = 'down';
+    }
     this.expandMenuOf(this.router.url);
 
     this.router.events

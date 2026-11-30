@@ -190,6 +190,26 @@ $secondary-color-green: #b7e2ad;
         display: block;
       }
 
+      // secondary action: outlined, so it never competes with Connect whatever the background theme
+      .btn.offline-button {
+        width: 70%;
+        margin: 10px auto 0;
+        display: block;
+        color: #fff;
+        background-color: transparent;
+        border-color: rgba(255, 255, 255, 0.5);
+
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        // the .btn rule below drops Bootstrap's focus ring
+        &:focus-visible {
+          outline: 2px solid #fff;
+          outline-offset: 2px;
+        }
+      }
+
       .btn {
         font-weight: bold;
 

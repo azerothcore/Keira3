@@ -1,0 +1,57 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config';
+import { ElectronService } from '@keira/shared/common-services';
+import { AppModeService } from '@keira/shared/login-config';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
+import { ToastrModule } from 'ngx-toastr';
+import { instance, mock } from 'ts-mockito';
+import { KEIRA_ROUTES } from './routes';
+
+describe('KEIRA_ROUTES in offline mode', () => {
+  const setup = async () => {
+    TestBed.configureTestingModule({
+      imports: [TranslateTestingModule, ToastrModule.forRoot()],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        provideRouter(KEIRA_ROUTES),
+        { provide: ElectronService, useValue: instance(mock(ElectronService)) },
+        { provide: KEIRA_APP_CONFIG_TOKEN, useValue: KEIRA_MOCK_CONFIG },
+      ],
+    });
+    TestBed.inject(AppModeService).enterOffline();
+    const harness = await RouterTestingHarness.create();
+
+    return { harness, router: TestBed.inject(Router) };
+  };
+
+  afterEach(() => localStorage.removeItem('offlineMode'));
+
+  it('opens only the dashboard and the BLP converter without a database', () => {
+    const offlineRoutes = KEIRA_ROUTES[0].children?.filter((route) => route.data?.['offline'] === true).map((route) => route.path);
+
+    expect(offlineRoutes).toEqual(['', 'blp-converter']);
+  });
+
+  it('opens the BLP converter', async () => {
+    const { harness, router } = await setup();
+
+    await harness.navigateByUrl('/blp-converter');
+
+    expect(router.url).toBe('/blp-converter');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-blp-converter');
+  });
+
+  it.each(['/creature/select', '/sql-editor', '/unused-guid-search'])('redirects %s to the dashboard', async (url) => {
+    const { harness, router } = await setup();
+
+    await harness.navigateByUrl(url);
+
+    expect(router.url).toBe('/');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-home');
+  });
+});

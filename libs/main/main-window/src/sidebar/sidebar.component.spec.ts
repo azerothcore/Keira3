@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideLocationMocks } from '@angular/common/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -26,6 +26,7 @@ import { MenuStats } from './sidebar.model';
 import { SidebarService } from './sidebar.service';
 import { MysqlService } from '@keira/shared/db-layer';
 import { ElectronService, LocationService } from '@keira/shared/common-services';
+import { AppModeService } from '@keira/shared/login-config';
 
 class SidebarComponentPage extends PageObject<SidebarComponent> {
   get toggleSidebarBtn(): HTMLButtonElement {
@@ -42,6 +43,12 @@ class SidebarComponentPage extends PageObject<SidebarComponent> {
   }
   get blpConverterLink(): HTMLAnchorElement {
     return this.query<HTMLAnchorElement>('#blp-converter');
+  }
+  get connectDbBtn(): HTMLButtonElement {
+    return this.query<HTMLButtonElement>('#connect-db-btn');
+  }
+  has(selector: string): boolean {
+    return !!this.query(selector, false);
   }
 }
 
@@ -225,5 +232,71 @@ describe('SidebarComponent', () => {
     expect(reloadSpy).toHaveBeenCalledTimes(1);
 
     page.removeNativeElement();
+  });
+
+  describe('profile and menu by mode', () => {
+    const dbMenuSelectors = ['#sql-editor-toggle', '#collapse-all', '#creature-editor-toggle', '#unused-guid-search'];
+
+    it('online, should show the connection, the disconnect button and the database editors', () => {
+      TestBed.overrideProvider(MysqlService, {
+        useValue: {
+          config: { user: 'root', host: '127.0.0.1', port: 3306, database: 'acore_world' },
+          getConnectionState: () => 'CONNECTED',
+          sshTunnelActive: false,
+        },
+      });
+      const { page } = setup();
+
+      expect(page.query('.db-user').textContent).toContain('root');
+      expect(page.has('keira-logout-btn')).toBe(true);
+      expect(page.has('keira-switch-language')).toBe(true);
+      expect(page.has('#offline-status')).toBe(false);
+      expect(page.has('#connect-db-btn')).toBe(false);
+      for (const selector of dbMenuSelectors) {
+        expect(page.has(selector)).toBe(true);
+      }
+
+      page.removeNativeElement();
+    });
+
+    it('offline, should hide the database editors and offer to connect, keeping the client editors open', () => {
+      const appModeService = { offline: signal(true), leaveOffline: vi.fn() };
+      TestBed.overrideProvider(AppModeService, { useValue: appModeService });
+      const { page, component } = setup();
+
+      expect(page.query('#offline-status').textContent).toContain('SIDEBAR.OFFLINE');
+      expect(page.has('keira-switch-language')).toBe(true);
+      expect(page.has('keira-logout-btn')).toBe(false);
+      for (const selector of dbMenuSelectors) {
+        expect(page.has(selector)).toBe(false);
+      }
+      expect(page.has('#dashboard-toggle')).toBe(true);
+      expect(component.menuStates['gameClientEditor']).toBe('down');
+      expect(page.blpConverterLink.getAttribute('href')).toBe('/blp-converter');
+
+      page.clickElement(page.connectDbBtn);
+      expect(appModeService.leaveOffline).toHaveBeenCalledTimes(1);
+
+      page.removeNativeElement();
+    });
+
+    it('offline after a failed connection attempt, should ignore the config the attempt left behind', () => {
+      TestBed.overrideProvider(MysqlService, {
+        useValue: {
+          config: { user: 'root', host: '127.0.0.1', port: 3306, database: 'acore_world' },
+          getConnectionState: () => 'CONNECTED',
+          sshTunnelActive: false,
+        },
+      });
+      TestBed.overrideProvider(AppModeService, { useValue: { offline: signal(true), leaveOffline: vi.fn() } });
+      const { page } = setup();
+
+      expect(page.has('#offline-status')).toBe(true);
+      expect(page.has('#connect-db-btn')).toBe(true);
+      expect(page.has('.db-user')).toBe(false);
+      expect(page.has('keira-logout-btn')).toBe(false);
+
+      page.removeNativeElement();
+    });
   });
 });
