@@ -1,0 +1,55 @@
+.drop-zone {
+  border: 2px dashed #adb5bd;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  transition: background-color 0.15s;
+
+  &.drag-over {
+    border-color: #0d6efd;
+    background-color: rgba(13, 110, 253, 0.08);
+  }
+}
+
+.file-header,
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-name,
+.file-path {
+  word-break: break-all;
+}
+
+.separator {
+  align-self: stretch;
+  border-left: 1px solid #dee2e6;
+}
+
+.search {
+  max-width: 260px;
+}
+
+.search-column {
+  max-width: 220px;
+}
+
+.locale {
+  max-width: 100px;
+}
+
+// With a table open the card fills the window and the grid takes the height left, scrolling on its own, so the page
+// gets no second scrollbar.
+.dbc-editor.has-table {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 30px);
+  min-height: 420px;
+
+  .grid {
+    flex: 1 1 auto;
+  }
+}

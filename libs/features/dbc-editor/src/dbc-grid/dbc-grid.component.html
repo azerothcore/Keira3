@@ -1,0 +1,55 @@
+<div #viewport class="grid-viewport" tabindex="0" data-testid="grid" (scroll)="onScroll()" (keydown)="onKeydown($event)">
+  <div class="grid-canvas" [style.width.px]="width()" [style.height.px]="height()">
+    <div class="grid-header" [style.width.px]="width()" [style.height.px]="HEADER_HEIGHT">
+      @for (cell of headerCells(); track cell.col) {
+        <div
+          class="grid-cell header-cell"
+          data-testid="header-cell"
+          [class.pinned]="cell.pinned"
+          [class.unverified]="cell.unverified"
+          [style.left.px]="cell.left"
+          [style.width.px]="cell.width"
+          [title]="cell.tooltip"
+        >
+          {{ cell.label }}
+        </div>
+      }
+    </div>
+    @for (line of lines(); track line.row) {
+      <div class="grid-row" data-testid="grid-row" [class.selected]="selected()?.row === line.row" [style.top.px]="line.top">
+        @for (cell of line.cells; track cell.col) {
+          <div
+            class="grid-cell"
+            data-testid="cell"
+            [attr.data-row]="line.row"
+            [attr.data-col]="cell.col"
+            [class.pinned]="cell.pinned"
+            [class.numeric]="cell.numeric"
+            [class.active]="selected()?.row === line.row && selected()?.col === cell.col"
+            [style.left.px]="cell.left"
+            [style.width.px]="cell.width"
+            [style.height.px]="ROW_HEIGHT"
+            (click)="select(line.row, cell.col)"
+            (dblclick)="startEdit(line.row, cell.col)"
+          >
+            {{ cell.text }}
+          </div>
+        }
+      </div>
+    }
+    @if (editing(); as editing) {
+      <input
+        #editor
+        class="cell-editor"
+        data-testid="cell-editor"
+        [value]="editing.text"
+        [style.top.px]="editing.top"
+        [style.left.px]="editing.left"
+        [style.width.px]="editing.width"
+        [style.height.px]="ROW_HEIGHT"
+        (keydown)="onEditorKeydown($event)"
+        (blur)="commitEdit(editor)"
+      />
+    }
+  </div>
+</div>

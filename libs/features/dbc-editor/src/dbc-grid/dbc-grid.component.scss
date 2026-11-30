@@ -1,0 +1,98 @@
+:host {
+  display: block;
+  min-height: 0;
+}
+
+.grid-viewport {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  font-size: 0.85rem;
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.35);
+  }
+}
+
+.grid-canvas {
+  position: relative;
+}
+
+.grid-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bs-tertiary-bg, #f1f3f5);
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.grid-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+
+  &:hover .grid-cell {
+    background: var(--bs-secondary-bg, #e9ecef);
+  }
+
+  &.selected .grid-cell {
+    background: rgba(13, 110, 253, 0.12);
+  }
+}
+
+.grid-cell {
+  position: absolute;
+  top: 0;
+  padding: 0 6px;
+  line-height: 28px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-right: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.08));
+  border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.08));
+  background: var(--bs-body-bg, #fff);
+  cursor: default;
+  user-select: none;
+
+  &.numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.pinned {
+    z-index: 1;
+    font-weight: 600;
+    border-right: 2px solid var(--bs-border-color, #dee2e6);
+  }
+
+  &.active {
+    outline: 2px solid #0d6efd;
+    outline-offset: -2px;
+  }
+}
+
+.header-cell {
+  height: 100%;
+  line-height: 30px;
+  font-weight: 600;
+  background: var(--bs-tertiary-bg, #f1f3f5);
+
+  &.pinned {
+    z-index: 4;
+  }
+
+  &.unverified {
+    font-style: italic;
+    color: var(--bs-secondary-color, #6c757d);
+  }
+}
+
+.cell-editor {
+  position: absolute;
+  z-index: 5;
+  padding: 0 5px;
+  border: 2px solid #0d6efd;
+  font-size: inherit;
+}

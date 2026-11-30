@@ -1,0 +1,118 @@
+<div class="container-fluid">
+  <div class="content-block dbc-editor" [class.has-table]="!!dbc()">
+    @if (dbc(); as dbc) {
+      <div class="file-header mb-2" data-testid="file-header">
+        <h5 class="file-name mb-0" data-testid="file-name">{{ dbc.name }}</h5>
+        @if (dbc.definition) {
+          <span class="badge text-bg-info" data-testid="definition">{{
+            'DBC_EDITOR.DEFINITION' | translate: { name: dbc.definition, build: DBC_BUILD }
+          }}</span>
+        } @else {
+          <span class="badge text-bg-warning" data-testid="fallback" [title]="'DBC_EDITOR.FALLBACK_HINT' | translate">
+            {{ 'DBC_EDITOR.FALLBACK.' + dbc.fallback | translate }}
+          </span>
+        }
+        <span class="text-muted small" data-testid="counts">
+          {{
+            'DBC_EDITOR.COUNTS'
+              | translate: { shown: rows().length, rows: rowCount(), columns: dbc.table.columns.length, fields: dbc.table.fieldCount }
+          }}
+        </span>
+        @if (dirty()) {
+          <span class="badge text-bg-secondary" data-testid="modified">{{ 'DBC_EDITOR.MODIFIED' | translate }}</span>
+        }
+        @if (dbc.sourcePath) {
+          <span class="text-muted small file-path" data-testid="file-path">{{ dbc.sourcePath }}</span>
+        }
+      </div>
+
+      <div class="toolbar mb-2">
+        <button type="button" class="btn btn-sm btn-outline-primary" data-testid="open" (click)="fileInput.click()">
+          <i class="fa fa-folder-open"></i> {{ 'DBC_EDITOR.OPEN' | translate }}
+        </button>
+        <button type="button" class="btn btn-sm btn-primary" data-testid="save" [disabled]="saving() || !dirty()" (click)="save()">
+          <i class="fa fa-floppy-disk"></i> {{ (dbc.sourcePath ? 'DBC_EDITOR.SAVE' : 'DBC_EDITOR.DOWNLOAD') | translate }}
+        </button>
+        @if (dbc.sourcePath) {
+          <button type="button" class="btn btn-sm btn-outline-primary" data-testid="save-as" [disabled]="saving()" (click)="saveAs()">
+            <i class="fa fa-download"></i> {{ 'DBC_EDITOR.SAVE_AS' | translate }}
+          </button>
+        }
+        <span class="separator"></span>
+        <button type="button" class="btn btn-sm btn-success" data-testid="add-row" (click)="addRow()">
+          <i class="fa fa-plus"></i> {{ 'DBC_EDITOR.ADD_ROW' | translate }}
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" data-testid="copy-row" [disabled]="!selected()" (click)="copyRow()">
+          <i class="fa fa-copy"></i> {{ 'DBC_EDITOR.COPY_ROW' | translate }}
+        </button>
+        <button type="button" class="btn btn-sm btn-danger" data-testid="delete-row" [disabled]="!selected()" (click)="deleteRow()">
+          <i class="fa fa-trash"></i> {{ 'DBC_EDITOR.DELETE_ROW' | translate }}
+        </button>
+        <span class="separator"></span>
+        <input
+          type="search"
+          class="form-control form-control-sm search"
+          data-testid="search"
+          [placeholder]="'DBC_EDITOR.SEARCH' | translate"
+          [value]="query()"
+          (input)="onQueryInput($event)"
+        />
+        <select class="form-select form-select-sm search-column" data-testid="search-column" (change)="onSearchColumnChange($event)">
+          <option value="" [selected]="searchColumn() === ''">{{ 'DBC_EDITOR.ALL_COLUMNS' | translate }}</option>
+          @for (column of columns(); track column.key) {
+            <option [value]="column.key" [selected]="searchColumn() === column.key">{{ column.label }}</option>
+          }
+        </select>
+        <label class="small text-muted ms-auto" for="dbc-locale">{{ 'DBC_EDITOR.LOCALE' | translate }}</label>
+        <select id="dbc-locale" class="form-select form-select-sm locale" data-testid="locale" (change)="onLocaleChange($event)">
+          @for (name of locales; track name; let i = $index) {
+            <option [value]="i" [selected]="locale() === i">{{ name }}</option>
+          }
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-testid="close" (click)="close()">
+          <i class="fa fa-xmark"></i> {{ 'DBC_EDITOR.CLOSE' | translate }}
+        </button>
+      </div>
+
+      <keira-dbc-grid
+        class="grid"
+        [table]="dbc.table"
+        [columns]="columns()"
+        [rows]="rows()"
+        [locale]="locale()"
+        [revision]="revision()"
+        [(selected)]="selected"
+        (edited)="onEdited($event)"
+      />
+      <p class="small text-muted mt-2 mb-0">
+        {{ 'DBC_EDITOR.HINT' | translate }}
+        {{ 'DBC_EDITOR.CREDITS' | translate }}
+        <a href="https://github.com/wowdev/WoWDBDefs" target="_blank" rel="noopener">WoWDBDefs</a> (CC BY-SA 4.0).
+      </p>
+    } @else {
+      <p class="text-muted">{{ 'DBC_EDITOR.INTRO' | translate }}</p>
+      <div
+        class="drop-zone"
+        data-testid="drop-zone"
+        [class.drag-over]="dragOver()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="dragOver.set(false)"
+        (drop)="onDrop($event)"
+      >
+        <i class="fa fa-table fa-2x mb-2"></i>
+        <p>{{ 'DBC_EDITOR.DROP_HERE' | translate }}</p>
+        <button type="button" class="btn btn-primary" data-testid="choose-file" (click)="fileInput.click()">
+          {{ 'DBC_EDITOR.CHOOSE_FILE' | translate }}
+        </button>
+        @if (!isElectron) {
+          <p class="small text-muted mt-2 mb-0">{{ 'DBC_EDITOR.WEB_SAVE' | translate }}</p>
+        }
+      </div>
+    }
+    <input #fileInput type="file" hidden accept=".dbc" data-testid="file-input" (change)="onFilePicked($event)" />
+
+    @if (error()) {
+      <div class="alert alert-danger mt-3" role="alert" data-testid="error">{{ error() }}</div>
+    }
+  </div>
+</div>
