@@ -70,6 +70,15 @@ Add the selector component to the host's standalone `imports: [...]`. Common inp
 4. Service: extend the base, set `_entity*` fields, inject `*HandlerService`, call `this.init()`.
 5. Component: extend matching base; template uses `keira-top-bar`, `keira-query-output`, field inputs, selectors.
 6. Handler: add `*_TABLE` to `_statusMap`; expose `is*Unsaved` Signal.
-7. Route: append to `apps/keira/src/app/routes.ts` with `canActivate: [TheHandlerService]`; re-export component from feature lib `src/index.ts`.
+7. Route: append to the root route's `children` in `apps/keira/src/app/routes.ts` (DB editors stay without `OFFLINE_CAPABLE`) with `canActivate: [TheHandlerService]`; re-export component from feature lib `src/index.ts`.
 8. Sidebar entry: `libs/main/main-window/src/sidebar/`.
 9. Tests: `.service.spec.ts` (unit) + `.integration.spec.ts` (PageObject from `@keira/shared/test-utils`).
+
+## Game client editors (offline mode)
+
+Game client editors (BLP converter; planned: DBC, MPQ) must also work in offline mode, where the user skipped the MySQL login (`AppModeService.offline()`, `@keira/shared/login-config`). A new one needs:
+
+1. Route in `apps/keira/src/app/routes.ts` with `data: OFFLINE_CAPABLE`; `offlineModeGuard` sends every other route to `/` while offline.
+2. Sidebar link inside the "Game Client Editor" dropdown + `ROUTE_MENUS` entry → `gameClientEditor`.
+3. No `MysqlService`/`MysqlQueryService` on the main path. Optional DB extras (e.g. item names from `item_template`) check `appModeService.offline()` and degrade. `SqliteQueryService` is fine.
+4. A spec covering the offline case.

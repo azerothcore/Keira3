@@ -9,6 +9,7 @@
 - `base-abstract-classes` — editor / handler / select base classes (see [editor pattern](editor-pattern.md)).
 - `base-editor-components` — `TopBarComponent`, `EditorButtonsComponent`, `QueryOutputComponent`, `CreateComponent`, `IconComponent`, `ModalConfirmComponent`, `HighlightjsWrapperComponent`.
 - `db-layer` — `MysqlService`, `SqliteService` (Electron-only), `MysqlQueryService` (Squel SQL builder), `SqliteQueryService`.
+- `login-config` — `LoginConfigService` (saved logins); offline mode: `AppModeService`, `offlineModeGuard`, `OFFLINE_CAPABLE` (see [editor pattern](editor-pattern.md#game-client-editors-offline-mode)).
 - `selectors` — `SingleValueSelectorBtnComponent`, `FlagsSelectorBtnComponent`; concrete pickers in `src/selectors/`.
 - `sai-editor` — reusable Smart-AI editor, embedded in `smart-scripts`, `creature`, `gameobject` (creature additionally uses `SaiCreatureHandlerService`).
 - `loot-editor` — `*_loot_template` building blocks.
