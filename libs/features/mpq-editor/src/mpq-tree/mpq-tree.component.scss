@@ -1,0 +1,38 @@
+.mpq-tree {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 4px 0;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+
+  &.active {
+    background-color: rgba(13, 110, 253, 0.12);
+  }
+
+  .btn {
+    padding: 0 2px;
+    text-decoration: none;
+  }
+
+  .caret {
+    display: inline-block;
+    width: 18px;
+    text-align: center;
+  }
+
+  .folder {
+    color: inherit;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  small {
+    margin-left: 4px;
+  }
+}

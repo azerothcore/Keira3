@@ -1,0 +1,59 @@
+<div class="file-list" data-testid="file-list">
+  <div class="file-row header">
+    <input
+      type="checkbox"
+      class="form-check-input"
+      data-testid="check-all"
+      [title]="'MPQ_EDITOR.CHECK_ALL' | translate"
+      [checked]="allChecked()"
+      [disabled]="!files().length"
+      (change)="toggledAll.emit(!allChecked())"
+    />
+    @for (column of ['name', 'size', 'compressedSize']; track column) {
+      <button type="button" class="btn btn-link btn-sm sort" [attr.data-testid]="'sort-' + column" (click)="sortBy($any(column))">
+        {{ 'MPQ_EDITOR.COLUMNS.' + column | translate }}
+        @if (sort().column === column) {
+          <i class="fa" [class.fa-sort-down]="sort().descending" [class.fa-sort-up]="!sort().descending"></i>
+        }
+      </button>
+    }
+    <span>{{ 'MPQ_EDITOR.COLUMNS.flags' | translate }}</span>
+  </div>
+
+  <div class="viewport" data-testid="viewport" [scrollTop]="scrollTop()" (scroll)="onScroll($event)">
+    @if (!files().length) {
+      <p class="text-muted p-2" data-testid="no-files">{{ 'MPQ_EDITOR.NO_FILES' | translate }}</p>
+    }
+    <div [style.height.px]="view().height">
+      <div [style.transform]="'translateY(' + view().offset + 'px)'">
+        @for (file of view().rows; track $index) {
+          <div
+            class="file-row"
+            data-testid="file-row"
+            [class.focused]="file.name === focused()"
+            [style.height.px]="ROW_HEIGHT"
+            [title]="file.name"
+            (click)="focusedChange.emit(file)"
+          >
+            <input
+              type="checkbox"
+              class="form-check-input"
+              data-testid="file-check"
+              [checked]="selected().has(file.name)"
+              (click)="$event.stopPropagation()"
+              (change)="toggled.emit(file.name)"
+            />
+            <span class="name" data-testid="file-name">{{ displayName(file) }}</span>
+            <span class="number">{{ file.size | mpqBytes }}</span>
+            <span class="number">{{ file.compressedSize | mpqBytes }}</span>
+            <span class="flags">
+              @for (key of flagKeys(file.flags); track key) {
+                <span class="badge text-bg-light">{{ 'MPQ_EDITOR.FLAGS.' + key | translate }}</span>
+              }
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

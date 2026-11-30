@@ -1,0 +1,23 @@
+<div class="mpq-tree" data-testid="mpq-tree">
+  @for (row of rows(); track row.folder.path) {
+    <div class="tree-row" data-testid="tree-row" [class.active]="row.folder.path === current()" [style.padding-left.px]="row.depth * 14">
+      @if (row.folder.folders.length) {
+        <button type="button" class="btn btn-link btn-sm caret" data-testid="tree-toggle" (click)="toggled.emit(row.folder.path)">
+          <i class="fa" [class.fa-caret-down]="row.expanded" [class.fa-caret-right]="!row.expanded"></i>
+        </button>
+      } @else {
+        <span class="caret"></span>
+      }
+      <button
+        type="button"
+        class="btn btn-link btn-sm folder"
+        data-testid="tree-folder"
+        [title]="row.folder.path"
+        (click)="opened.emit(row.folder.path)"
+      >
+        <i class="fa fa-folder"></i> {{ row.folder.name }}
+      </button>
+      <small class="text-muted">{{ row.folder.fileCount }}</small>
+    </div>
+  }
+</div>
