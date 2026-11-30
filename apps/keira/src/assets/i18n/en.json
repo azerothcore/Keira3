@@ -70,6 +70,8 @@
     "LOAD_RECENT": "Load recent",
     "CLEAR_ALL": "Clear all",
     "CONNECT": "Connect",
+    "OFFLINE_MODE": "Continue without database",
+    "OFFLINE_MODE_TOOLTIP": "Use only the game client editors, e.g. the BLP converter",
     "CREATED_BY": "Created by"
   },
   "SIDEBAR": {
@@ -81,6 +83,8 @@
     "MODAL_DISCONNECT": "Are you sure you want to disconnect?",
     "SSH_TUNNEL_ACTIVE": "SSH Tunnel",
     "SSH_TUNNEL_VIA": "Connected via SSH tunnel through {{ host }}",
+    "OFFLINE": "Offline",
+    "CONNECT_DATABASE": "Connect to database",
     "CREATURE": {
       "TITLE": "Creature",
       "SELECT_CREATURE": "Select Creature",
@@ -226,7 +230,8 @@
     "AC_COMMIT": "AC commit hash:",
     "AC_DB_RELEASE": "AC DB release:",
     "AC_DB_VERSION": "AC World DB version:",
-    "DEBUG_MODE": "Enable Keira3 Debug mode (slower performance, to be used only for development)"
+    "DEBUG_MODE": "Enable Keira3 Debug mode (slower performance, to be used only for development)",
+    "OFFLINE_INFO": "Offline mode: the database editors are hidden. The game client editors are available in the sidebar."
   },
   "SQL_EDITOR": {
     "TITLE": "SQL Editor",

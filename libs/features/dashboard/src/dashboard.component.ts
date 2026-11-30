@@ -10,6 +10,7 @@ import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { SubscriptionHandler } from '@keira/shared/utils';
 import { MysqlQueryService, MysqlService } from '@keira/shared/db-layer';
 import { ConfigService } from '@keira/shared/common-services';
+import { AppModeService } from '@keira/shared/login-config';
 
 @Component({
   selector: 'keira-home',
@@ -31,10 +32,11 @@ export class DashboardComponent extends SubscriptionHandler implements OnInit {
   private readonly queryService = inject(MysqlQueryService);
   protected readonly configService = inject(ConfigService);
   private readonly mysqlService = inject(MysqlService);
+  protected readonly appModeService = inject(AppModeService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   get databaseName(): string {
-    return this.mysqlService.config.database as string;
+    return this.mysqlService.config?.database ?? '';
   }
 
   ngOnInit(): void {
@@ -42,6 +44,9 @@ export class DashboardComponent extends SubscriptionHandler implements OnInit {
   }
 
   protected reload(): void {
+    if (this.appModeService.offline()) {
+      return;
+    }
     this.wrongEmuWarning = false;
     this.getCoreVersion();
     // this.getWorldDbVersion();

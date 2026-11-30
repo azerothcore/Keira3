@@ -22,6 +22,7 @@ import { ConnectionWindowComponent } from '@keira/main/connection-window';
 import { ModalConfirmComponent, QueryErrorComponent } from '@keira/shared/base-editor-components';
 import { ElectronService } from '@keira/shared/common-services';
 import { MysqlService } from '@keira/shared/db-layer';
+import { AppModeService } from '@keira/shared/login-config';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('AppComponent', () => {
@@ -140,6 +141,37 @@ describe('AppComponent', () => {
 
       // the alert should be hidden now
       expect(component.showNewerVersionAlert).toBe(false);
+    });
+  });
+
+  describe('offline mode', () => {
+    afterEach(() => localStorage.removeItem('offlineMode'));
+
+    it('should show the login window when offline mode is not remembered', () => {
+      const { fixture } = setup();
+      const appModeService = TestBed.inject(AppModeService);
+      vi.spyOn(appModeService, 'isOfflineRemembered').mockReturnValue(false);
+      const enterOfflineSpy = vi.spyOn(appModeService, 'enterOffline');
+
+      fixture.detectChanges();
+
+      expect(enterOfflineSpy).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('keira-connection-window')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('keira-main-window')).toBeFalsy();
+    });
+
+    it('should start in offline mode, without the login window, when it is remembered', () => {
+      const { fixture } = setup();
+      const appModeService = TestBed.inject(AppModeService);
+      vi.spyOn(appModeService, 'isOfflineRemembered').mockReturnValue(true);
+      const connectSpy = vi.spyOn(TestBed.inject(MysqlService), 'connect');
+
+      fixture.detectChanges();
+
+      expect(appModeService.offline()).toBe(true);
+      expect(connectSpy).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('keira-main-window')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('keira-connection-window')).toBeFalsy();
     });
   });
 });

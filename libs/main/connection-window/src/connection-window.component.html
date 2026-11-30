@@ -171,6 +171,16 @@
             </div>
           </div>
           <button class="btn btn-primary connect-button" (click)="onConnect()" [translate]="'CONNECTION_WINDOW.CONNECT'"></button>
+          <button
+            type="button"
+            class="btn btn-sm offline-button"
+            id="offline-mode-btn"
+            placement="bottom"
+            [tooltip]="'CONNECTION_WINDOW.OFFLINE_MODE_TOOLTIP' | translate"
+            (click)="appModeService.enterOffline()"
+          >
+            <i class="fas fa-plug-circle-xmark"></i> {{ 'CONNECTION_WINDOW.OFFLINE_MODE' | translate }}
+          </button>
         </form>
         <div class="login-error-box">
           <keira-query-error [error]="error" />

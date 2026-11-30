@@ -1,4 +1,4 @@
-@if (mysqlService.connectionEstablished) {
+@if (mysqlService.connectionEstablished || appModeService.offline()) {
   <keira-main-window />
 } @else {
   <keira-connection-window />

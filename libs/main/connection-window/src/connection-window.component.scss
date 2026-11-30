@@ -190,6 +190,20 @@ $secondary-color-green: #b7e2ad;
         display: block;
       }
 
+      // secondary action: outlined, so it never competes with Connect whatever the background theme
+      .btn.offline-button {
+        width: 70%;
+        margin: 10px auto 0;
+        display: block;
+        color: #fff;
+        background-color: transparent;
+        border-color: rgba(255, 255, 255, 0.5);
+
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.15);
+        }
+      }
+
       .btn {
         font-weight: bold;
 

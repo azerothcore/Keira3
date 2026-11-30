@@ -13,6 +13,7 @@ import { ConnectionWindowComponent } from '@keira/main/connection-window';
 import { MainWindowComponent } from '@keira/main/main-window';
 import { MysqlService, SqliteQueryService } from '@keira/shared/db-layer';
 import { ElectronService } from '@keira/shared/common-services';
+import { AppModeService } from '@keira/shared/login-config';
 import { SubscriptionHandler } from '@keira/shared/utils';
 
 @Component({
@@ -27,6 +28,7 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
   sqliteResult: { id: number; name: string } | undefined;
 
   readonly mysqlService = inject(MysqlService);
+  readonly appModeService = inject(AppModeService);
   readonly toastrService = inject(ToastrService);
   private readonly sqliteQueryService = inject(SqliteQueryService);
   private readonly electronService = inject(ElectronService);
@@ -34,6 +36,10 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
 
   ngOnInit(): void {
+    // before the connection window renders, so a remembered offline mode never attempts the auto-connect
+    if (this.appModeService.isOfflineRemembered()) {
+      this.appModeService.enterOffline();
+    }
     this.handleConnectionLostAlerts();
     this.handleSqliteTest();
     this.handleNewerVersionAlert();

@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, inject, OnInit, signal } from '@angular/c
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 import { QueryError } from 'mysql2';
+import { take } from 'rxjs';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import packageInfo from '../../../../package.json';
 
@@ -12,9 +13,9 @@ import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { QueryErrorComponent } from '@keira/shared/base-editor-components';
 import { ElectronService } from '@keira/shared/common-services';
 import { KeiraConnectionOptions, MysqlService } from '@keira/shared/db-layer';
-import { LoginConfigService } from '@keira/shared/login-config';
+import { AppModeService, LoginConfigService } from '@keira/shared/login-config';
 import { SwitchLanguageComponent } from '@keira/shared/switch-language';
-import { ModelForm, SubscriptionHandler } from '@keira/shared/utils';
+import { ModelForm } from '@keira/shared/utils';
 
 // mysql2's own default. An empty field would reach mysql2 as null, which turns the timeout off.
 const DEFAULT_CONNECT_TIMEOUT_MS = 10000;
@@ -36,9 +37,10 @@ const DEFAULT_CONNECT_TIMEOUT_MS = 10000;
     SwitchLanguageComponent,
   ],
 })
-export class ConnectionWindowComponent extends SubscriptionHandler implements OnInit {
+export class ConnectionWindowComponent implements OnInit {
   private readonly mysqlService = inject(MysqlService);
   private readonly loginConfigService = inject(LoginConfigService);
+  protected readonly appModeService = inject(AppModeService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly electronService = inject(ElectronService);
 
@@ -85,7 +87,7 @@ export class ConnectionWindowComponent extends SubscriptionHandler implements On
         this.savePassword = false;
       }
 
-      if (this.loginConfigService.isRememberMeEnabled()) {
+      if (this.loginConfigService.isRememberMeEnabled() && !this.appModeService.skipAutoConnect) {
         this.onConnect();
       }
     }
@@ -139,8 +141,13 @@ export class ConnectionWindowComponent extends SubscriptionHandler implements On
       };
     }
 
-    this.subscriptions.push(
-      this.mysqlService.connect(connectionConfig).subscribe({
+    // Deliberately not in `subscriptions`: choosing offline mode while this connection is pending unmounts the
+    // component, but the connection still opens, and its result must land (a connection wins over offline mode).
+    // take(1) ends the subscription, since connect() never completes.
+    this.mysqlService
+      .connect(connectionConfig)
+      .pipe(take(1))
+      .subscribe({
         next: () => {
           const newConfig = this.form.getRawValue();
           if (!this.savePassword) {
@@ -149,6 +156,7 @@ export class ConnectionWindowComponent extends SubscriptionHandler implements On
 
           this.loginConfigService.saveRememberPreference(this.rememberMe);
           this.loginConfigService.saveNewConfig(newConfig);
+          this.appModeService.onConnected();
           this.error = undefined;
           this.changeDetectorRef.markForCheck();
         },
@@ -156,7 +164,6 @@ export class ConnectionWindowComponent extends SubscriptionHandler implements On
           this.error = error;
           this.changeDetectorRef.markForCheck();
         },
-      }),
-    );
+      });
   }
 }
