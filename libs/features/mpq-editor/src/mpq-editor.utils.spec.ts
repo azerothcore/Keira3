@@ -8,6 +8,7 @@ import {
   flagKeys,
   folderFiles,
   isClientArchive,
+  matchWildcard,
   previewKind,
   sortByName,
   sortFiles,
@@ -90,6 +91,33 @@ describe('mpq-editor utils', () => {
         'INTERFACE\\icons\\A.blp',
       ]);
       expect(filterFiles(files, '*.(dbc)')).toEqual([]);
+    });
+  });
+
+  describe('matchWildcard', () => {
+    it.each([
+      ['abc', 'abc', true],
+      ['abc', 'a?c', true],
+      ['abc', 'a*', true],
+      ['abc', '*c', true],
+      ['abc', '**', true],
+      ['', '*', true],
+      ['abcbc', 'a*bc', true],
+      ['abc', 'ab', false],
+      ['ab', 'abc', false],
+      ['abc', 'a*d', false],
+      ['abc', 'b*', false],
+      ['a*c', 'a*', true],
+    ])('%j against %j: %s', (text, pattern, expected) => {
+      expect(matchWildcard(text, pattern)).toBe(expected);
+    });
+
+    it('fails fast on many stars before a suffix that never matches', () => {
+      const text = 'a'.repeat(5_000);
+      const start = performance.now();
+
+      expect(matchWildcard(text, '*a'.repeat(20) + 'b')).toBe(false);
+      expect(performance.now() - start).toBeLessThan(1_000);
     });
   });
 

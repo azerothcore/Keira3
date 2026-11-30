@@ -481,6 +481,20 @@ describe('MpqEditorComponent', () => {
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:3');
     });
 
+    it('frees the image URL of a preview that finishes loading after the editor is closed', async () => {
+      const { page, service, revokeObjectURL } = await opened();
+      await page.search('.');
+      let resolveRead!: (bytes: Uint8Array) => void;
+      service.read.mockImplementationOnce(() => new Promise((resolve) => (resolveRead = resolve)));
+
+      page.all('file-row')[2].click(); // Interface\Icons\a.blp
+      page.fixture.destroy();
+      resolveRead(encodeBlp({ width: 2, height: 2, data: new Uint8Array(16) }, { version: 2 }));
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:1');
+    });
+
     it('drops a late text preview of a file no longer focused', async () => {
       const { page, service } = await opened();
       await page.search('.');
@@ -607,6 +621,41 @@ describe('MpqEditorComponent', () => {
       answers.confirm = true;
       await page.click('add-files');
       expect(service.add).toHaveBeenCalled();
+    });
+
+    it('prefills the root when the open folder has disappeared', async () => {
+      const { page, service, dialog, show } = await opened(true);
+      await page.openTreeFolder('DBFilesClient');
+      service.archive.set(archiveOf(true, [entry('readme.txt')]));
+      await page.settle();
+      dialog.open.mockResolvedValue(['/mods/new.txt']);
+
+      await page.click('add-files');
+
+      expect(show).toHaveBeenCalledWith(
+        MpqPromptModalComponent,
+        expect.objectContaining({ initialState: expect.objectContaining({ value: '' }) }),
+      );
+    });
+
+    it('reloads the preview of the focused file when it is replaced, and only then', async () => {
+      const { page, service, dialog, answers } = await opened(true);
+      service.add.mockImplementation((files: MpqAddEntry[]) =>
+        Promise.resolve({ archive: service.archive() as MpqArchiveInfo, added: files.length, cancelled: false }),
+      );
+      answers.prompt = '';
+      await page.focusFile('readme.txt');
+      expect(page.text('preview-text')).toBe('hello');
+
+      dialog.open.mockResolvedValue(['/mods/other.txt']);
+      await page.click('add-files');
+      expect(service.read).toHaveBeenCalledTimes(1);
+
+      service.read.mockResolvedValueOnce(new TextEncoder().encode('new'));
+      dialog.open.mockResolvedValue(['/mods/README.TXT']);
+      await page.click('add-files');
+      expect(service.read).toHaveBeenCalledTimes(2);
+      expect(page.text('preview-text')).toBe('new');
     });
 
     it('reports a stopped or failed add', async () => {

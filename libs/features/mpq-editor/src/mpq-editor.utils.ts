@@ -82,15 +82,37 @@ export function filterFiles(files: readonly MpqFileEntry[], query: string): MpqF
   if (!/[*?]/.test(needle)) {
     return files.filter((file) => file.name.toLowerCase().includes(needle));
   }
-  const pattern = new RegExp(
-    '^' +
-      needle
-        .split('')
-        .map((char) => (char === '*' ? '.*' : char === '?' ? '.' : char.replace(/[.+^${}()|[\]\\]/g, '\\$&')))
-        .join('') +
-      '$',
-  );
-  return files.filter((file) => pattern.test(file.name.toLowerCase()));
+  return files.filter((file) => matchWildcard(file.name.toLowerCase(), needle));
+}
+
+/**
+ * Whether `pattern` (`*` any run of characters, `?` one character) matches the whole of `text`. On a mismatch it only
+ * retries from the last `*`, so it takes at most text × pattern steps: a regex with several `.*` can backtrack for
+ * minutes on a long path, freezing the UI while the user types.
+ */
+export function matchWildcard(text: string, pattern: string): boolean {
+  let t = 0;
+  let p = 0;
+  let star = -1;
+  let starText = 0;
+  while (t < text.length) {
+    if (pattern[p] === '*') {
+      star = p++;
+      starText = t;
+    } else if (pattern[p] === '?' || pattern[p] === text[t]) {
+      t++;
+      p++;
+    } else if (star >= 0) {
+      p = star + 1;
+      t = ++starText;
+    } else {
+      return false;
+    }
+  }
+  while (pattern[p] === '*') {
+    p++;
+  }
+  return p === pattern.length;
 }
 
 /** Sizes tie-break by name, ascending. */

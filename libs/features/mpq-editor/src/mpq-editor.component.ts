@@ -93,6 +93,8 @@ export class MpqEditorComponent implements OnDestroy {
   private previewRequest = 0;
 
   ngOnDestroy(): void {
+    // A preview still loading would otherwise create an object URL that nothing revokes.
+    this.previewRequest++;
     this.setPreview(undefined);
   }
 
@@ -308,7 +310,7 @@ export class MpqEditorComponent implements OnDestroy {
     if (!paths.length) {
       return;
     }
-    const folder = await this.askFolder('MPQ_EDITOR.ADD_FILES', this.currentPath(), fileName(paths[0]));
+    const folder = await this.askFolder('MPQ_EDITOR.ADD_FILES', this.currentFolder().path, fileName(paths[0]));
     if (folder !== undefined) {
       await this.addEntries(
         paths.map((source) => ({ source, name: this.join(folder, fileName(source)) })),
@@ -322,7 +324,7 @@ export class MpqEditorComponent implements OnDestroy {
     if (!path) {
       return;
     }
-    const folder = await this.askFolder('MPQ_EDITOR.ADD_FOLDER', this.currentPath() + fileName(path), 'Spell.dbc');
+    const folder = await this.askFolder('MPQ_EDITOR.ADD_FOLDER', this.currentFolder().path + fileName(path), 'Spell.dbc');
     if (folder === undefined) {
       return;
     }
@@ -372,6 +374,7 @@ export class MpqEditorComponent implements OnDestroy {
       () => this.service.add(entries),
       ({ added, cancelled }) => {
         this.pruneSelection();
+        this.reloadPreview(replaced);
         const path = normalizeArchiveName(folder);
         this.openFolder(path && `${path}\\`);
         const key = cancelled ? 'MPQ_EDITOR.ADD_CANCELLED' : 'MPQ_EDITOR.ADDED';
@@ -452,6 +455,15 @@ export class MpqEditorComponent implements OnDestroy {
     if (focused && !names.has(focused)) {
       this.focused.set(undefined);
       this.setPreview(undefined);
+    }
+  }
+
+  /** Shows the new content of the focused file when it is one of `names`. */
+  private reloadPreview(names: string[]): void {
+    const focused = this.focused()?.toLowerCase();
+    const file = this.files().find((candidate) => candidate.name.toLowerCase() === focused);
+    if (file && names.some((name) => name.toLowerCase() === focused)) {
+      this.focus(file);
     }
   }
 
