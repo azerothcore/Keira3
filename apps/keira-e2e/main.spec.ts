@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import FS from 'fs';
+import OS from 'os';
 import PATH from 'path';
 import { BrowserContext, ElectronApplication, Page, _electron as electron } from 'playwright';
 
@@ -60,6 +62,39 @@ test.describe('Check Home Page', () => {
     await firstWindow.locator('#connect-db-btn').click();
     await expect(firstWindow.locator('#host')).toBeVisible();
     expect(await firstWindow.evaluate(() => localStorage.getItem('offlineMode'))).toBeNull();
+  });
+
+  test('DBC editor opens a DBC file, edits a cell and saves it', async () => {
+    const dir = FS.mkdtempSync(PATH.join(OS.tmpdir(), 'keira-e2e-dbc-'));
+    const file = PATH.join(dir, 'KeiraTest.dbc');
+    // WDBC header (magic, 3 records, 3 fields, 12-byte records, 1-byte string block), the records, then the string block
+    const fields = [1, 10, 100, 2, 20, 200, 3, 30, 300];
+    const bytes = Buffer.alloc(20 + fields.length * 4 + 1);
+    bytes.write('WDBC', 0, 'latin1');
+    [3, 3, 12, 1].forEach((value, i) => bytes.writeUInt32LE(value, 4 + i * 4));
+    fields.forEach((value, i) => bytes.writeUInt32LE(value, 20 + i * 4));
+    FS.writeFileSync(file, bytes);
+
+    await firstWindow.locator('#offline-mode-btn').click();
+    await firstWindow.locator('#dbc-editor').click();
+    await firstWindow.getByTestId('file-input').setInputFiles(file);
+    await expect(firstWindow.getByTestId('file-name')).toHaveText('KeiraTest.dbc');
+    await expect(firstWindow.getByTestId('fallback')).toBeVisible();
+
+    await firstWindow.locator('[data-testid="cell"][data-row="1"][data-col="1"]').dblclick();
+    await firstWindow.getByTestId('cell-editor').fill('42');
+    await firstWindow.getByTestId('cell-editor').press('Enter');
+    await expect(firstWindow.getByTestId('modified')).toBeVisible();
+    await firstWindow.getByTestId('save').click();
+    await expect(firstWindow.getByTestId('modified')).toHaveCount(0);
+    expect(FS.readFileSync(file).readUInt32LE(20 + 12 + 4)).toBe(42);
+
+    await firstWindow.getByTestId('search').fill('42');
+    await expect(firstWindow.getByTestId('grid-row')).toHaveCount(1);
+
+    await firstWindow.getByTestId('close').click();
+    await firstWindow.locator('#connect-db-btn').click();
+    FS.rmSync(dir, { recursive: true, force: true });
   });
 
   test.afterAll(async () => {
