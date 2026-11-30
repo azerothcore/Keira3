@@ -202,6 +202,12 @@ $secondary-color-green: #b7e2ad;
         &:hover {
           background-color: rgba(255, 255, 255, 0.15);
         }
+
+        // the .btn rule below drops Bootstrap's focus ring
+        &:focus-visible {
+          outline: 2px solid #fff;
+          outline-offset: 2px;
+        }
       }
 
       .btn {

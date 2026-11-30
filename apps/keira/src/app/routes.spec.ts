@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config';
 import { ElectronService } from '@keira/shared/common-services';
-import { AppModeService, OFFLINE_CAPABLE } from '@keira/shared/login-config';
+import { AppModeService } from '@keira/shared/login-config';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { ToastrModule } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
@@ -32,7 +32,7 @@ describe('KEIRA_ROUTES in offline mode', () => {
   afterEach(() => localStorage.removeItem('offlineMode'));
 
   it('opens only the dashboard and the BLP converter without a database', () => {
-    const offlineRoutes = KEIRA_ROUTES[0].children?.filter((route) => route.data === OFFLINE_CAPABLE).map((route) => route.path);
+    const offlineRoutes = KEIRA_ROUTES[0].children?.filter((route) => route.data?.['offline'] === true).map((route) => route.path);
 
     expect(offlineRoutes).toEqual(['', 'blp-converter']);
   });

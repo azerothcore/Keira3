@@ -143,7 +143,7 @@ export class ConnectionWindowComponent implements OnInit {
 
     // Deliberately not in `subscriptions`: choosing offline mode while this connection is pending unmounts the
     // component, but the connection still opens, and its result must land (a connection wins over offline mode).
-    // take(1) ends the subscription, since connect() never completes.
+    // take(1): nothing unsubscribes this, so it stays bounded to one result whatever connect() does
     this.mysqlService
       .connect(connectionConfig)
       .pipe(take(1))
@@ -154,9 +154,10 @@ export class ConnectionWindowComponent implements OnInit {
             newConfig.password = '';
           }
 
+          // first: saving can throw (btoa on a non-Latin-1 password), which must not leave a live connection in offline mode
+          this.appModeService.onConnected();
           this.loginConfigService.saveRememberPreference(this.rememberMe);
           this.loginConfigService.saveNewConfig(newConfig);
-          this.appModeService.onConnected();
           this.error = undefined;
           this.changeDetectorRef.markForCheck();
         },

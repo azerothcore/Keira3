@@ -78,7 +78,7 @@ Add the selector component to the host's standalone `imports: [...]`. Common inp
 
 Game client editors (BLP converter; planned: DBC, MPQ) must also work in offline mode, where the user skipped the MySQL login (`AppModeService.offline()`, `@keira/shared/login-config`). A new one needs:
 
-1. Route in `apps/keira/src/app/routes.ts` with `data: OFFLINE_CAPABLE`; `offlineModeGuard` sends every other route to `/` while offline.
+1. Route in `apps/keira/src/app/routes.ts` with `data: OFFLINE_CAPABLE`; `offlineModeGuard` sends every other route to `/` while offline. It checks each activated route, componentless parents included, so a nested editor marks its parent (which opens every child under it).
 2. Sidebar link inside the "Game Client Editor" dropdown + `ROUTE_MENUS` entry → `gameClientEditor`.
 3. No `MysqlService`/`MysqlQueryService` on the main path. Optional DB extras (e.g. item names from `item_template`) check `appModeService.offline()` and degrade. `SqliteQueryService` is fine.
 4. A spec covering the offline case.

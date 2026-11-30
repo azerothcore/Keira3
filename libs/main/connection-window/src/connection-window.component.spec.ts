@@ -208,6 +208,16 @@ describe('ConnectionWindowComponent', () => {
     expect(appModeService.onConnected).toHaveBeenCalledTimes(1);
   });
 
+  it('a successful connection should leave offline mode before saving the config, which can throw', () => {
+    const { page, appModeService, loginConfigService } = setup();
+
+    page.clickElement(page.connectBtn);
+
+    const onConnectedOrder = vi.mocked(appModeService.onConnected).mock.invocationCallOrder[0];
+    expect(onConnectedOrder).toBeLessThan(loginConfigService.saveRememberPreference.mock.invocationCallOrder[0]);
+    expect(onConnectedOrder).toBeLessThan(loginConfigService.saveNewConfig.mock.invocationCallOrder[0]);
+  });
+
   it('a failed connection should not leave offline mode', () => {
     const { page, appModeService, connectSpy } = setup();
     connectSpy.mockReturnValue(throwError(() => ({ code: 'ER_ACCESS_DENIED_ERROR' })));
@@ -615,8 +625,7 @@ describe('ConnectionWindowComponent', () => {
     });
 
     it('should not auto-connect right after leaving offline mode', async () => {
-      const { page, component, loginConfigService, appModeService } = setup(false);
-      vi.spyOn(component, 'onConnect').mockImplementation(() => undefined);
+      const { page, connectSpy, loginConfigService, appModeService } = setup(false);
       loginConfigService.getConfigs.mockReturnValue(mockConfigsWithPass);
       loginConfigService.isRememberMeEnabled.mockReturnValue(true);
       appModeService.skipAutoConnect = true;
@@ -624,7 +633,7 @@ describe('ConnectionWindowComponent', () => {
       page.detectChanges();
       await page.whenStable();
 
-      expect(component.onConnect).not.toHaveBeenCalled();
+      expect(connectSpy).not.toHaveBeenCalled();
       expect(page.hostInput.value).toBe('127.0.0.1');
       expect(page.userInput.value).toBe('Helias');
     });

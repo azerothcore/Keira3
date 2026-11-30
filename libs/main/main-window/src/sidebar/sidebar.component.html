@@ -10,7 +10,12 @@
           <img class="img-responsive img-rounded" src="assets/img/ac.png" alt="User picture" />
         </div>
         <div class="user-info">
-          @if (mysqlService.config) {
+          @if (appModeService.offline()) {
+            <span class="user-status" id="offline-status">
+              <i class="fa fa-circle connection-status offline"></i>
+              <span>{{ 'SIDEBAR.OFFLINE' | translate }}</span>
+            </span>
+          } @else if (mysqlService.config) {
             <span class="db-user">
               <strong>{{ mysqlService.config.user }}</strong>
             </span>
@@ -33,25 +38,20 @@
                 <i class="fas fa-shield-alt"></i> {{ 'SIDEBAR.SSH_TUNNEL_ACTIVE' | translate }}
               </span>
             }
-          } @else if (appModeService.offline()) {
-            <span class="user-status" id="offline-status">
-              <i class="fa fa-circle connection-status offline"></i>
-              <span>{{ 'SIDEBAR.OFFLINE' | translate }}</span>
-            </span>
           }
           <span>
             <keira-switch-language />
           </span>
-          @if (mysqlService.config) {
-            <span>
-              <keira-logout-btn />
-            </span>
-          } @else if (appModeService.offline()) {
+          @if (appModeService.offline()) {
             <span>
               <button type="button" class="btn btn-sm btn-secondary" id="connect-db-btn" (click)="appModeService.leaveOffline()">
                 {{ 'SIDEBAR.CONNECT_DATABASE' | translate }}
                 <i class="fas fa-database"></i>
               </button>
+            </span>
+          } @else if (mysqlService.config) {
+            <span>
+              <keira-logout-btn />
             </span>
           }
         </div>

@@ -280,5 +280,20 @@ describe('DashboardComponent', () => {
 
       expect(component.databaseName).toBe('');
     });
+
+    it('loads the versions when a connection opens while the dashboard is shown', async () => {
+      const offline = signal(true);
+      TestBed.overrideProvider(AppModeService, { useValue: { offline } });
+      const { page } = setup();
+      page.detectChanges();
+      verify(MockedMysqlQueryService.query(anyString())).never();
+
+      offline.set(false);
+      await page.whenStable();
+
+      verify(MockedMysqlQueryService.query('SELECT * FROM version')).once();
+      expect(page.coreVersion().innerHTML).toContain(versionRow.core_version);
+      expect(page.offlineInfo(false)).toBeFalsy();
+    });
   });
 });

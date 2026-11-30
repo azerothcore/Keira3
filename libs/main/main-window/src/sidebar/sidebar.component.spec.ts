@@ -279,5 +279,24 @@ describe('SidebarComponent', () => {
 
       page.removeNativeElement();
     });
+
+    it('offline after a failed connection attempt, should ignore the config the attempt left behind', () => {
+      TestBed.overrideProvider(MysqlService, {
+        useValue: {
+          config: { user: 'root', host: '127.0.0.1', port: 3306, database: 'acore_world' },
+          getConnectionState: () => 'CONNECTED',
+          sshTunnelActive: false,
+        },
+      });
+      TestBed.overrideProvider(AppModeService, { useValue: { offline: signal(true), leaveOffline: vi.fn() } });
+      const { page } = setup();
+
+      expect(page.has('#offline-status')).toBe(true);
+      expect(page.has('#connect-db-btn')).toBe(true);
+      expect(page.has('.db-user')).toBe(false);
+      expect(page.has('keira-logout-btn')).toBe(false);
+
+      page.removeNativeElement();
+    });
   });
 });

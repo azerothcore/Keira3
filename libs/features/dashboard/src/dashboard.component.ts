@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, effect, inject, untracked } from '@angular/core';
 
 import { AC_DISCORD_URL, KEIRA3_REPO_URL, PAYPAL_DONATE_URL, VersionRow } from '@keira/shared/constants';
 // eslint-disable-next-line @nx/enforce-module-boundaries
@@ -18,7 +18,7 @@ import { AppModeService } from '@keira/shared/login-config';
   styleUrls: ['./dashboard.component.scss'],
   imports: [TranslateDirective, TranslatePipe, ClipboardModule, FormsModule],
 })
-export class DashboardComponent extends SubscriptionHandler implements OnInit {
+export class DashboardComponent extends SubscriptionHandler {
   protected coreVersions!: VersionRow;
   protected commitUrl!: string;
   protected dbWorldVersion!: string;
@@ -39,14 +39,17 @@ export class DashboardComponent extends SubscriptionHandler implements OnInit {
     return this.mysqlService.config?.database ?? '';
   }
 
-  ngOnInit(): void {
-    this.reload();
+  constructor() {
+    super();
+    // also loads the versions when a connection opens after offline mode was chosen, with the dashboard already shown
+    effect(() => {
+      if (!this.appModeService.offline()) {
+        untracked(() => this.reload());
+      }
+    });
   }
 
   protected reload(): void {
-    if (this.appModeService.offline()) {
-      return;
-    }
     this.wrongEmuWarning = false;
     this.getCoreVersion();
     // this.getWorldDbVersion();
