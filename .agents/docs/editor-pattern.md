@@ -82,3 +82,4 @@ Game client editors (BLP converter, DBC editor; planned: MPQ) must also work in 
 2. Sidebar link inside the "Game Client Editor" dropdown + `ROUTE_MENUS` entry → `gameClientEditor`.
 3. No `MysqlService`/`MysqlQueryService` on the main path. Optional DB extras (e.g. item names from `item_template`) check `appModeService.offline()` and degrade. `SqliteQueryService` is fine.
 4. A spec covering the offline case.
+5. Unsaved state held in the routed component → a `canDeactivate` guard on its route reusing the editor's discard-changes prompt (e.g. `dbcEditorCanDeactivate`); without it, any other sidebar link silently drops the edits. Not needed when the state lives in an always-flushed root service. App-wide exits (leaving offline mode, logout, closing the window) aren't guarded yet: [#4014](https://github.com/azerothcore/Keira3/issues/4014).
