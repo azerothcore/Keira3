@@ -58,10 +58,11 @@ runs:
         restore-keys: |
           electron-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
           electron-${{ runner.os }}-
-    # When sqlite3 can't download its prebuilt binary it builds from source with the node-gyp 8 it bundles, which
-    # imports distutils, gone since Python 3.12. 3.11 is the newest Python that still has it.
+    # When sqlite3 can't download its prebuilt binary it builds from source with its own node-gyp 8, which imports
+    # distutils, gone since Python 3.12. 3.11 is the newest Python that still has it. Skipped on Windows, where
+    # node-gyp 8 fails on the runners' Visual Studio anyway.
     - name: Use Python 3.11 for node-gyp
-      if: steps.node-modules.outputs.cache-hit != 'true'
+      if: steps.node-modules.outputs.cache-hit != 'true' && runner.os != 'Windows'
       uses: actions/setup-python@v7
       with:
         python-version: '3.11'
