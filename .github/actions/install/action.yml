@@ -16,6 +16,14 @@ runs:
       id: image
       shell: bash
       run: echo "name=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+    # GCC < 13 (12 is the newest on ubuntu-22.04) can't parse `class [[deprecated]] __attribute__((visibility))`,
+    # which the V8 headers of Electron 45+ emit when node-gyp defines V8_DEPRECATION_WARNINGS, so cpu-features
+    # fails to compile. The define only turns on deprecation warnings. Exported to the job env because
+    # electron-builder runs @electron/rebuild again in the build step.
+    - name: Work around the V8 headers on GCC < 13
+      if: steps.image.outputs.name == 'ubuntu22'
+      shell: bash
+      run: echo "CXXFLAGS=-UV8_DEPRECATION_WARNINGS" >> "$GITHUB_ENV"
     - name: Restore node_modules
       id: node-modules
       uses: actions/cache/restore@v6
