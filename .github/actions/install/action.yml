@@ -58,11 +58,25 @@ runs:
         restore-keys: |
           electron-${{ runner.os }}-${{ github.workflow }}-${{ github.job }}-
           electron-${{ runner.os }}-
-    # Only an exact hit skips npm ci: a node_modules from an older lockfile would keep stale packages
+    # When sqlite3 can't download its prebuilt binary it builds from source with the node-gyp 8 it bundles, which
+    # imports distutils, gone since Python 3.12. 3.11 is the newest Python that still has it.
+    - name: Use Python 3.11 for node-gyp
+      if: steps.node-modules.outputs.cache-hit != 'true'
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.11'
+    # Only an exact hit skips npm ci: a node_modules from an older lockfile would keep stale packages.
+    # Retried since the prebuilt binary downloads from GitHub fail now and then.
     - name: npm ci
       if: steps.node-modules.outputs.cache-hit != 'true'
       shell: bash
-      run: npm ci --include=optional
+      run: |
+        for attempt in 1 2 3; do
+          npm ci --include=optional && exit 0
+          echo "::warning::npm ci failed on attempt $attempt"
+          sleep 10
+        done
+        exit 1
     # Saved right after npm ci and not at the end of the job, so the cache never picks up what the job itself
     # writes into node_modules (the Electron binary downloaded on first run, tool caches)
     - name: Save node_modules
