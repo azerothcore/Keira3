@@ -16,29 +16,7 @@ import type { DbcTable } from '@helias32/dbc-ts';
 import { TranslateService } from '@ngx-translate/core';
 import { CellEdit, CellPosition, GridColumn } from '../dbc-editor.model';
 import { cellText, columnTooltip, HEADER_HEIGHT, ROW_HEIGHT, totalWidth, visibleColumns, visibleRows } from '../dbc-editor.utils';
-
-interface GridCell {
-  col: number;
-  left: number;
-  width: number;
-  text: string;
-  numeric: boolean;
-  pinned: boolean;
-}
-
-interface GridLine {
-  /** Row of the table. */
-  row: number;
-  top: number;
-  cells: GridCell[];
-}
-
-interface Editing extends CellPosition {
-  top: number;
-  left: number;
-  width: number;
-  text: string;
-}
+import { Editing, GridCell, GridLine } from './dbc-grid.model';
 
 /**
  * Spreadsheet-like view of a table that only keeps the visible rows and columns in the DOM, so a table of 50k rows and
