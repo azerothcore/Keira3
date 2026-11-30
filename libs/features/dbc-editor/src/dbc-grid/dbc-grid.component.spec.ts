@@ -3,8 +3,8 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { DbcCodecService } from '../dbc-codec.service';
-import { CellEdit } from '../dbc-editor.model';
-import { gridColumns, HEADER_HEIGHT, ROW_HEIGHT } from '../dbc-editor.utils';
+import { CellEdit, HEADER_HEIGHT, ROW_HEIGHT } from '../dbc-editor.model';
+import { gridColumns } from '../dbc-editor.utils';
 import { buildWdbc, creatureFamily } from '../dbc-test-files';
 import { DbcGridComponent } from './dbc-grid.component';
 

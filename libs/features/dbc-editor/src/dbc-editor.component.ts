@@ -6,14 +6,10 @@ import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
 import { DbcCodecService } from './dbc-codec.service';
-import { DBC_BUILD, CellEdit, CellPosition, LoadedDbc } from './dbc-editor.model';
+import { CellEdit, CellPosition, DBC_BUILD, LoadedDbc, LOCALE_COUNT, SEARCH_DELAY } from './dbc-editor.model';
 import { allRows, filterRows, gridColumns, parseCell, rowsAfterDelete } from './dbc-editor.utils';
 import { DbcFileService } from './dbc-file.service';
 import { DbcGridComponent } from './dbc-grid/dbc-grid.component';
-
-/** The 3.3.5a client has 12 locales; the last 4 `locstring` slots are unused. */
-const LOCALE_COUNT = 12;
-export const SEARCH_DELAY = 250;
 
 @Component({
   selector: 'keira-dbc-editor',

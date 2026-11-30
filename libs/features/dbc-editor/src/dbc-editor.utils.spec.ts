@@ -1,6 +1,6 @@
 import { type Column, openDbc } from '@helias32/dbc-ts';
 import { DbcCodecService } from './dbc-codec.service';
-import { GridColumn } from './dbc-editor.model';
+import { GridColumn, ROW_HEIGHT } from './dbc-editor.model';
 import {
   allRows,
   CellParseError,
@@ -10,7 +10,6 @@ import {
   formatCell,
   gridColumns,
   parseCell,
-  ROW_HEIGHT,
   rowsAfterDelete,
   totalWidth,
   visibleColumns,

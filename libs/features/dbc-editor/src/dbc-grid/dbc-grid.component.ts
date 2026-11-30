@@ -14,8 +14,8 @@ import {
 } from '@angular/core';
 import type { DbcTable } from '@helias32/dbc-ts';
 import { TranslateService } from '@ngx-translate/core';
-import { CellEdit, CellPosition, GridColumn } from '../dbc-editor.model';
-import { cellText, columnTooltip, HEADER_HEIGHT, ROW_HEIGHT, totalWidth, visibleColumns, visibleRows } from '../dbc-editor.utils';
+import { CellEdit, CellPosition, GridColumn, HEADER_HEIGHT, ROW_HEIGHT } from '../dbc-editor.model';
+import { cellText, columnTooltip, totalWidth, visibleColumns, visibleRows } from '../dbc-editor.utils';
 import { Editing, GridCell, GridLine } from './dbc-grid.model';
 
 /**

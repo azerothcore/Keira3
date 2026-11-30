@@ -1,22 +1,5 @@
 import type { CellValue, Column, DbcTable, LocString, ScalarValue } from '@helias32/dbc-ts';
-import { GridColumn } from './dbc-editor.model';
-
-export const ROW_HEIGHT = 28;
-export const HEADER_HEIGHT = 30;
-
-const WIDTH_BY_TYPE: Record<Column['type'], number> = {
-  int8: 90,
-  uint8: 90,
-  int16: 90,
-  uint16: 90,
-  int32: 110,
-  uint32: 110,
-  int64: 170,
-  uint64: 170,
-  float: 110,
-  string: 220,
-  locstring: 260,
-};
+import { GridColumn, ROW_HEIGHT, WIDTH_BY_TYPE } from './dbc-editor.model';
 
 /** Array columns are split into one grid column per element, laid out left to right. */
 export function gridColumns(columns: readonly Column[]): GridColumn[] {
