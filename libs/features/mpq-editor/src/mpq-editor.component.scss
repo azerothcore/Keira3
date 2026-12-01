@@ -1,0 +1,135 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.archive-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.archive-name,
+.archive-path,
+.preview-name,
+.busy-name {
+  word-break: break-all;
+}
+
+.search {
+  max-width: 360px;
+}
+
+.separator {
+  border-left: 1px solid #dee2e6;
+}
+
+.splitter {
+  display: none;
+}
+
+.preview-panel {
+  margin-top: 1rem;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.preview-text {
+  font-size: 0.75rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  margin-bottom: 0;
+}
+
+.preview-image {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid #dee2e6;
+
+  img {
+    display: block;
+    max-width: 100%;
+    image-rendering: pixelated;
+  }
+}
+
+.checkerboard {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+
+// On wide windows the card fills the window and the folder tree and the file list take the height left, each scrolling
+// on its own, so the page gets no second scrollbar. Narrower windows stack the columns and keep fixed heights.
+@media (min-width: 992px) {
+  .mpq-editor {
+    display: flex;
+    flex-direction: column;
+    // .content-block has 15px of margin above and below
+    height: calc(100vh - 30px);
+    min-height: 480px;
+  }
+
+  .browser {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .side-column,
+  .list-column {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  // With a preview the tree and the panel share the column, split where the user dragged the splitter.
+  .side-column {
+    margin-bottom: 0 !important;
+
+    keira-mpq-tree {
+      flex: 1 1 0;
+      min-height: 80px;
+    }
+
+    .splitter {
+      display: block;
+      flex: 0 0 10px;
+      cursor: row-resize;
+      background: linear-gradient(#dee2e6, #dee2e6) center / 40px 3px no-repeat;
+    }
+
+    .preview-panel {
+      flex-grow: 0;
+      flex-shrink: 0;
+      min-height: 80px;
+      max-height: none;
+      margin-top: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+
+      .card-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+      }
+    }
+  }
+
+  .list-column keira-mpq-file-list {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}

@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
+.file-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 72px 72px 150px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 8px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+
+  &.focused {
+    background-color: rgba(13, 110, 253, 0.15);
+  }
+
+  &.header {
+    font-weight: bold;
+    border-bottom: 1px solid #dee2e6;
+    height: 32px;
+    cursor: default;
+
+    .sort {
+      padding: 0;
+      text-align: left;
+      font-weight: bold;
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .number {
+    text-align: right;
+  }
+
+  .flags {
+    overflow: hidden;
+
+    .badge {
+      margin-right: 2px;
+      font-weight: normal;
+    }
+  }
+}
+
+.viewport {
+  overflow-y: auto;
+  height: 60vh;
+  min-height: 160px;
+}
+
+// The parent gives the list the window height left (see mpq-editor.component.scss).
+@media (min-width: 992px) {
+  .viewport {
+    flex: 1 1 auto;
+    height: auto;
+  }
+}

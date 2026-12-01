@@ -1,0 +1,240 @@
+<div class="container-fluid">
+  <div class="content-block mpq-editor">
+    <p class="text-muted">{{ 'MPQ_EDITOR.INTRO' | translate }}</p>
+
+    @if (!isElectron) {
+      <div class="alert alert-info" data-testid="desktop-only">{{ 'MPQ_EDITOR.DESKTOP_ONLY' | translate }}</div>
+    } @else {
+      @if (unavailable(); as reason) {
+        <div class="alert alert-danger" data-testid="unavailable">{{ reason }}</div>
+      }
+      <div class="toolbar mb-3">
+        <button type="button" class="btn btn-primary" data-testid="open" [disabled]="locked()" (click)="openArchive(false)">
+          <i class="fa fa-folder-open"></i> {{ 'MPQ_EDITOR.OPEN' | translate }}
+        </button>
+        <button type="button" class="btn btn-outline-warning" data-testid="open-writable" [disabled]="locked()" (click)="openArchive(true)">
+          <i class="fa fa-lock-open"></i> {{ 'MPQ_EDITOR.OPEN_WRITABLE' | translate }}
+        </button>
+        <button type="button" class="btn btn-success" data-testid="new-patch" [disabled]="locked()" (click)="newPatch()">
+          <i class="fa fa-file-circle-plus"></i> {{ 'MPQ_EDITOR.NEW_PATCH' | translate }}
+        </button>
+        <button type="button" class="btn btn-secondary" data-testid="merge" [disabled]="locked()" (click)="openMerge()">
+          <i class="fa fa-code-merge"></i> {{ 'MPQ_EDITOR.MERGE.TITLE' | translate }}
+        </button>
+      </div>
+
+      @if (busy(); as busy) {
+        <div class="alert alert-info busy" data-testid="busy">
+          <div class="d-flex justify-content-between">
+            <span>{{ busy.label | translate }}</span>
+            @if (busy.progress; as progress) {
+              <span data-testid="busy-count">{{ progress.done }} / {{ progress.total }}</span>
+            }
+          </div>
+          <div class="progress my-1">
+            <div
+              class="progress-bar progress-bar-striped progress-bar-animated"
+              role="progressbar"
+              [style.width.%]="busy.progress ? percent() : 100"
+            ></div>
+          </div>
+          @if (busy.progress; as progress) {
+            <small class="busy-name">{{ progress.name }}</small>
+          }
+          @if (busy.abort) {
+            <button type="button" class="btn btn-sm btn-outline-danger ms-2" data-testid="cancel" (click)="service.cancel()">
+              {{ 'MPQ_EDITOR.CANCEL' | translate }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (archive(); as archive) {
+        <div class="archive-header mb-2" data-testid="archive-header">
+          <h5 class="archive-name mb-0" [title]="archive.path">{{ fileName(archive.path) }}</h5>
+          @if (archive.writable) {
+            <span class="badge text-bg-warning" data-testid="mode-writable"
+              ><i class="fa fa-lock-open"></i> {{ 'MPQ_EDITOR.WRITABLE' | translate }}</span
+            >
+          } @else {
+            <span class="badge text-bg-secondary" data-testid="mode-read-only"
+              ><i class="fa fa-lock"></i> {{ 'MPQ_EDITOR.READ_ONLY' | translate }}</span
+            >
+          }
+          <span class="text-muted" data-testid="file-count">{{
+            'MPQ_EDITOR.FILE_COUNT' | translate: { count: archive.files.length }
+          }}</span>
+          <span class="archive-path text-muted small">{{ archive.path }}</span>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            data-testid="load-listfile"
+            [disabled]="!!busy()"
+            (click)="loadListFile()"
+          >
+            <i class="fa fa-list"></i> {{ 'MPQ_EDITOR.LOAD_LISTFILE' | translate }}
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-testid="close" [disabled]="!!busy()" (click)="closeArchive()">
+            <i class="fa fa-xmark"></i> {{ 'MPQ_EDITOR.CLOSE' | translate }}
+          </button>
+        </div>
+
+        @if (archive.writable) {
+          <p class="small text-muted" data-testid="writable-hint">{{ 'MPQ_EDITOR.WRITABLE_HINT' | translate }}</p>
+        } @else {
+          <p class="small text-muted" data-testid="read-only-hint">{{ 'MPQ_EDITOR.READ_ONLY_HINT' | translate }}</p>
+        }
+
+        <div class="row browser">
+          <div #sideColumn class="col-lg-3 mb-3 side-column">
+            <keira-mpq-tree
+              [rows]="treeRows()"
+              [current]="searching() ? undefined : currentFolder().path"
+              (opened)="openFolder($event)"
+              (toggled)="toggleFolder($event)"
+            />
+            @if (preview(); as preview) {
+              @switch (preview.kind) {
+                @case ('too-big') {
+                  <p class="small text-muted mt-2 mb-0" data-testid="preview-too-big">{{ 'MPQ_EDITOR.PREVIEW_TOO_BIG' | translate }}</p>
+                }
+                @case ('error') {
+                  <p class="small text-danger mt-2 mb-0" data-testid="preview-error">{{ preview.message }}</p>
+                }
+                @default {
+                  <div
+                    class="splitter"
+                    role="separator"
+                    aria-orientation="horizontal"
+                    data-testid="preview-splitter"
+                    [title]="'MPQ_EDITOR.RESIZE_PREVIEW' | translate"
+                    (mousedown)="startResize($event)"
+                  ></div>
+                  <div class="card preview-panel" data-testid="preview" [style.flex-basis.%]="previewRatio() * 100">
+                    <div class="card-header preview-name">{{ preview.name }}</div>
+                    <div class="card-body">
+                      @switch (preview.kind) {
+                        @case ('text') {
+                          <pre class="preview-text" data-testid="preview-text">{{ preview.text }}</pre>
+                          @if (preview.truncated) {
+                            <small class="text-muted" data-testid="preview-truncated">{{
+                              'MPQ_EDITOR.PREVIEW_TRUNCATED' | translate
+                            }}</small>
+                          }
+                        }
+                        @case ('image') {
+                          <div class="checkerboard preview-image">
+                            <img data-testid="preview-image" [src]="preview.url" [alt]="preview.name" />
+                          </div>
+                          <small class="text-muted">{{ preview.width }}×{{ preview.height }}</small>
+                        }
+                        @case ('audio') {
+                          <audio controls class="w-100" data-testid="preview-audio" [src]="preview.url"></audio>
+                        }
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            }
+          </div>
+
+          <div class="col-lg-9 list-column">
+            <div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
+              <input
+                type="search"
+                class="form-control form-control-sm search"
+                data-testid="search"
+                spellcheck="false"
+                [placeholder]="'MPQ_EDITOR.SEARCH' | translate"
+                [value]="query()"
+                (input)="onSearch($event)"
+              />
+              <span class="small text-muted" data-testid="listed-count">
+                @if (searching()) {
+                  {{ 'MPQ_EDITOR.MATCHES' | translate: { count: listedFiles().length } }}
+                } @else {
+                  {{ currentFolder().path || '\\' }}
+                }
+              </span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-2 actions">
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                data-testid="extract"
+                [disabled]="!targets().length || !!busy()"
+                (click)="extract(targets())"
+              >
+                <i class="fa fa-download"></i> {{ 'MPQ_EDITOR.EXTRACT' | translate: { count: targets().length } }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                data-testid="extract-listed"
+                [disabled]="!!busy()"
+                (click)="extract(listedForExtraction())"
+              >
+                <i class="fa fa-download"></i> {{ (searching() ? 'MPQ_EDITOR.EXTRACT_MATCHES' : 'MPQ_EDITOR.EXTRACT_FOLDER') | translate }}
+              </button>
+              @if (selected().size) {
+                <button type="button" class="btn btn-sm btn-link" data-testid="clear-selection" (click)="clearSelection()">
+                  {{ 'MPQ_EDITOR.CLEAR_SELECTION' | translate: { count: selected().size } }}
+                </button>
+              }
+              @if (archive.writable) {
+                <span class="separator"></span>
+                <button type="button" class="btn btn-sm btn-success" data-testid="add-files" [disabled]="!!busy()" (click)="addFiles()">
+                  <i class="fa fa-plus"></i> {{ 'MPQ_EDITOR.ADD_FILES' | translate }}
+                </button>
+                <button type="button" class="btn btn-sm btn-success" data-testid="add-folder" [disabled]="!!busy()" (click)="addFolder()">
+                  <i class="fa fa-folder-plus"></i> {{ 'MPQ_EDITOR.ADD_FOLDER' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  data-testid="rename"
+                  [disabled]="!focused() || !!busy()"
+                  (click)="rename()"
+                >
+                  <i class="fa fa-pen"></i> {{ 'MPQ_EDITOR.RENAME' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  data-testid="remove"
+                  [disabled]="!targets().length || !!busy()"
+                  (click)="remove()"
+                >
+                  <i class="fa fa-trash"></i> {{ 'MPQ_EDITOR.REMOVE' | translate: { count: targets().length } }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  data-testid="compact"
+                  [disabled]="!!busy()"
+                  (click)="compact()"
+                >
+                  <i class="fa fa-compress"></i> {{ 'MPQ_EDITOR.COMPACT' | translate }}
+                </button>
+              }
+            </div>
+
+            <keira-mpq-file-list
+              [files]="listedFiles()"
+              [fullPath]="searching()"
+              [selected]="selected()"
+              [focused]="focused()"
+              (toggled)="toggle($event)"
+              (toggledAll)="toggleAll($event)"
+              (focusedChange)="focus($event)"
+            />
+          </div>
+        </div>
+      } @else if (!busy()) {
+        <p class="fst-italic" data-testid="no-archive">{{ 'MPQ_EDITOR.NO_ARCHIVE' | translate }}</p>
+      }
+    }
+  </div>
+</div>

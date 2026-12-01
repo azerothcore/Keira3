@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "node16",
+    "moduleResolution": "node16",
+    "strict": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "types": ["node", "electron"],
+    "rootDir": "libs/features/mpq-editor/src/worker",
+    "outDir": "mpq-worker"
+  },
+  "include": ["libs/features/mpq-editor/src/worker/*.ts"],
+  "exclude": ["**/*.spec.ts"]
+}
