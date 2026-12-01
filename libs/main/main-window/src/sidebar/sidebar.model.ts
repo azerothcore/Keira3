@@ -36,5 +36,6 @@ export const ROUTE_MENUS: Record<string, keyof MenuStats> = {
   trainer: 'trainer',
   'creature-immunities': 'creatureImmunities',
   'blp-converter': 'gameClientEditor',
+  'dbc-editor': 'gameClientEditor',
   'mpq-editor': 'gameClientEditor',
 };

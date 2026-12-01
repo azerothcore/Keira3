@@ -9,6 +9,7 @@ import { AppModeService } from '@keira/shared/login-config';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { ToastrModule } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
+import { dbcEditorCanDeactivate } from '@keira/features/dbc-editor';
 import { KEIRA_ROUTES } from './routes';
 
 describe('KEIRA_ROUTES in offline mode', () => {
@@ -34,7 +35,7 @@ describe('KEIRA_ROUTES in offline mode', () => {
   it('opens only the dashboard and the game client editors without a database', () => {
     const offlineRoutes = KEIRA_ROUTES[0].children?.filter((route) => route.data?.['offline'] === true).map((route) => route.path);
 
-    expect(offlineRoutes).toEqual(['', 'blp-converter', 'mpq-editor']);
+    expect(offlineRoutes).toEqual(['', 'blp-converter', 'dbc-editor', 'mpq-editor']);
   });
 
   it('opens the BLP converter', async () => {
@@ -44,6 +45,21 @@ describe('KEIRA_ROUTES in offline mode', () => {
 
     expect(router.url).toBe('/blp-converter');
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-blp-converter');
+  });
+
+  it('opens the DBC editor', async () => {
+    const { harness, router } = await setup();
+
+    await harness.navigateByUrl('/dbc-editor');
+
+    expect(router.url).toBe('/dbc-editor');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-dbc-editor');
+  });
+
+  it('asks the DBC editor before leaving it, so unsaved changes are not lost', () => {
+    const route = KEIRA_ROUTES[0].children?.find(({ path }) => path === 'dbc-editor');
+
+    expect(route?.canDeactivate).toEqual([dbcEditorCanDeactivate]);
   });
 
   it('opens the MPQ editor', async () => {

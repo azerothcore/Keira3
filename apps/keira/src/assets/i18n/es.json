@@ -211,6 +211,7 @@
     "GAME_CLIENT_EDITOR": {
       "TITLE": "Game Client Editor",
       "BLP_CONVERTER": "BLP Converter",
+      "DBC_EDITOR": "Editor DBC",
       "MPQ_EDITOR": "MPQ Editor"
     }
   },
@@ -1120,6 +1121,40 @@
       "WARNINGS": "Converted, but not power-of-two sized",
       "MISSING_MIPS_LIST": "BLP0 files with missing mip files"
     }
+  },
+  "DBC_EDITOR": {
+    "INTRO": "Ver y editar los archivos DBC del cliente 3.3.5a de World of Warcraft (carpeta DBFilesClient). Las columnas vienen de las definiciones de tablas de WoWDBDefs; las tablas sin definición se abren con una columna numérica por campo.",
+    "DROP_HERE": "Suelta aquí un archivo .dbc",
+    "CHOOSE_FILE": "Elegir archivo",
+    "WEB_SAVE": "En el navegador, al guardar se descarga el archivo editado.",
+    "LOAD_ERROR": "No se puede leer {{name}}: {{error}}",
+    "DEFINITION": "Definición {{name}} ({{build}})",
+    "FALLBACK": {
+      "no-definition": "Sin definición: columnas sin procesar",
+      "definition-mismatch": "La definición no coincide: columnas sin procesar"
+    },
+    "FALLBACK_HINT": "Cada campo de 4 bytes se muestra como una columna numérica sin signo. Al guardar se conservan todos los bytes que no cambiaste.",
+    "COUNTS": "{{shown}} de {{rows}} filas · {{columns}} columnas · {{fields}} campos",
+    "MODIFIED": "Cambios sin guardar",
+    "OPEN": "Abrir",
+    "SAVE": "Guardar",
+    "DOWNLOAD": "Descargar",
+    "SAVE_AS": "Guardar como…",
+    "ADD_ROW": "Añadir fila",
+    "COPY_ROW": "Copiar fila",
+    "DELETE_ROW": "Eliminar fila",
+    "SEARCH": "Buscar…",
+    "ALL_COLUMNS": "Todas las columnas",
+    "LOCALE": "Idioma",
+    "CLOSE": "Cerrar",
+    "HINT": "Haz doble clic en una celda, o selecciónala y pulsa Enter, para editarla. Las filas nuevas se añaden al final del archivo.",
+    "CREDITS": "Definiciones de tablas:",
+    "UNVERIFIED_NAME": "nombre no verificado",
+    "INVALID_VALUE": "{{value}} no es un valor válido para {{column}}: {{error}}",
+    "SAVED": "Guardado {{path}}",
+    "SAVE_ERROR": "No se puede guardar {{path}}: {{error}}",
+    "DISCARD_TITLE": "¿Descartar los cambios?",
+    "DISCARD_CONTENT": "{{name}} tiene cambios sin guardar. ¿Descartarlos?"
   },
   "MPQ_EDITOR": {
     "INTRO": "Browse, extract, create and merge the MPQ archives of the World of Warcraft 3.3.5a client. Archives open read-only unless you choose otherwise.",

@@ -105,6 +105,7 @@ import {
 import { SelectTrainerComponent, TrainerComponent, TrainerHandlerService, TrainerSpellComponent } from '@keira/features/trainer';
 import { UnusedGuidSearchComponent } from '@keira/features/unused-guid-search';
 import { BlpConverterComponent } from '@keira/features/blp-converter';
+import { DbcEditorComponent, dbcEditorCanDeactivate } from '@keira/features/dbc-editor';
 import { MpqEditorComponent } from '@keira/features/mpq-editor';
 import { OFFLINE_CAPABLE, offlineModeGuard } from '@keira/shared/login-config';
 
@@ -581,6 +582,12 @@ export const KEIRA_ROUTES: Routes = [
         path: 'blp-converter',
         component: BlpConverterComponent,
         data: OFFLINE_CAPABLE,
+      },
+      {
+        path: 'dbc-editor',
+        component: DbcEditorComponent,
+        data: OFFLINE_CAPABLE,
+        canDeactivate: [dbcEditorCanDeactivate],
       },
       {
         path: 'mpq-editor',

@@ -44,6 +44,9 @@ class SidebarComponentPage extends PageObject<SidebarComponent> {
   get blpConverterLink(): HTMLAnchorElement {
     return this.query<HTMLAnchorElement>('#blp-converter');
   }
+  get dbcEditorLink(): HTMLAnchorElement {
+    return this.query<HTMLAnchorElement>('#dbc-editor');
+  }
   get mpqEditorLink(): HTMLAnchorElement {
     return this.query<HTMLAnchorElement>('#mpq-editor');
   }
@@ -67,6 +70,7 @@ describe('SidebarComponent', () => {
           { path: 'creature/select', children: [] },
           { path: 'sql-editor', children: [] },
           { path: 'blp-converter', children: [] },
+          { path: 'dbc-editor', children: [] },
           { path: 'mpq-editor', children: [] },
         ]),
         provideLocationMocks(),
@@ -200,11 +204,13 @@ describe('SidebarComponent', () => {
     page.removeNativeElement();
   });
 
-  it('game client editor section should list the BLP converter and the MPQ editor, and toggle open and closed', () => {
+  it('game client editor section should list the BLP converter, the DBC editor and the MPQ editor, and toggle open and closed', () => {
     const { page, component } = setup();
     expect(component.menuStates['gameClientEditor']).toBe('up');
     expect(page.blpConverterLink.getAttribute('href')).toBe('/blp-converter');
     expect(page.blpConverterLink.innerText).toContain('SIDEBAR.GAME_CLIENT_EDITOR.BLP_CONVERTER');
+    expect(page.dbcEditorLink.getAttribute('href')).toBe('/dbc-editor');
+    expect(page.dbcEditorLink.innerText).toContain('SIDEBAR.GAME_CLIENT_EDITOR.DBC_EDITOR');
     expect(page.mpqEditorLink.getAttribute('href')).toBe('/mpq-editor');
     expect(page.mpqEditorLink.innerText).toContain('SIDEBAR.GAME_CLIENT_EDITOR.MPQ_EDITOR');
 
@@ -225,6 +231,18 @@ describe('SidebarComponent', () => {
 
     expect(component.menuStates['gameClientEditor']).toBe('down');
     expect(page.blpConverterLink.classList).toContain('active');
+
+    page.removeNativeElement();
+  });
+
+  it('opening the DBC editor should expand the game client editor section and highlight its link', async () => {
+    const { page, component, fixture } = setup();
+
+    await TestBed.inject(Router).navigateByUrl('/dbc-editor');
+    await fixture.whenStable();
+
+    expect(component.menuStates['gameClientEditor']).toBe('down');
+    expect(page.dbcEditorLink.classList).toContain('active');
 
     page.removeNativeElement();
   });
@@ -291,6 +309,7 @@ describe('SidebarComponent', () => {
       expect(page.has('#dashboard-toggle')).toBe(true);
       expect(component.menuStates['gameClientEditor']).toBe('down');
       expect(page.blpConverterLink.getAttribute('href')).toBe('/blp-converter');
+      expect(page.dbcEditorLink.getAttribute('href')).toBe('/dbc-editor');
       expect(page.mpqEditorLink.getAttribute('href')).toBe('/mpq-editor');
 
       page.clickElement(page.connectDbBtn);
