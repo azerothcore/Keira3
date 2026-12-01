@@ -4,7 +4,7 @@
   "directories": {
     "output": "release/"
   },
-  "files": ["dist/browser/**/*", "main.js", "main.js.map"],
+  "files": ["dist/browser/**/*", "main.js", "main.js.map", "mpq-worker/**/*.js"],
   "win": {
     "icon": "dist/browser",
     "target": ["portable"]

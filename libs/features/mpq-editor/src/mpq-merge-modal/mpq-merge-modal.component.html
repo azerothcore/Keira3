@@ -1,0 +1,168 @@
+<div class="modal-header">
+  <h4 class="modal-title">{{ 'MPQ_EDITOR.MERGE.TITLE' | translate }}</h4>
+  <button type="button" class="btn close" aria-label="Close" data-testid="merge-close" [disabled]="!!service.busy()" (click)="close()">
+    <span aria-hidden="true">&times;</span>
+  </button>
+</div>
+
+<div class="modal-body">
+  <p class="text-muted">{{ 'MPQ_EDITOR.MERGE.INTRO' | translate }}</p>
+
+  <div class="mb-2">
+    <button
+      type="button"
+      class="btn btn-outline-primary btn-sm me-2"
+      data-testid="merge-add-mpq"
+      [disabled]="!!service.busy()"
+      (click)="addMpqs()"
+    >
+      <i class="fa fa-file-zipper"></i> {{ 'MPQ_EDITOR.MERGE.ADD_MPQ' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-outline-primary btn-sm"
+      data-testid="merge-add-folder"
+      [disabled]="!!service.busy()"
+      (click)="addFolder()"
+    >
+      <i class="fa fa-folder-open"></i> {{ 'MPQ_EDITOR.MERGE.ADD_FOLDER' | translate }}
+    </button>
+  </div>
+
+  @if (sources().length) {
+    <ol class="list-group list-group-numbered mb-3" data-testid="merge-sources">
+      @for (source of sources(); track $index; let first = $first; let last = $last) {
+        <li class="list-group-item d-flex align-items-center" data-testid="merge-source">
+          <span class="badge text-bg-secondary ms-2 me-2">{{ 'MPQ_EDITOR.MERGE.KIND_' + source.kind | translate }}</span>
+          <span class="source-path flex-grow-1" [title]="source.path">{{ source.path }}</span>
+          @if (last && sources().length > 1) {
+            <span class="badge text-bg-success me-2">{{ 'MPQ_EDITOR.MERGE.WINS' | translate }}</span>
+          }
+          <button
+            type="button"
+            class="btn btn-sm btn-light"
+            data-testid="merge-up"
+            [title]="'MPQ_EDITOR.MERGE.MOVE_UP' | translate"
+            [attr.aria-label]="('MPQ_EDITOR.MERGE.MOVE_UP' | translate) + ': ' + source.path"
+            [disabled]="first || !!service.busy()"
+            (click)="move($index, -1)"
+          >
+            <i class="fa fa-arrow-up"></i>
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-light"
+            data-testid="merge-down"
+            [title]="'MPQ_EDITOR.MERGE.MOVE_DOWN' | translate"
+            [attr.aria-label]="('MPQ_EDITOR.MERGE.MOVE_DOWN' | translate) + ': ' + source.path"
+            [disabled]="last || !!service.busy()"
+            (click)="move($index, 1)"
+          >
+            <i class="fa fa-arrow-down"></i>
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-light"
+            data-testid="merge-remove"
+            [title]="'MPQ_EDITOR.MERGE.REMOVE_SOURCE' | translate"
+            [attr.aria-label]="('MPQ_EDITOR.MERGE.REMOVE_SOURCE' | translate) + ': ' + source.path"
+            [disabled]="!!service.busy()"
+            (click)="removeSource($index)"
+          >
+            <i class="fa fa-times"></i>
+          </button>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="fst-italic" data-testid="merge-empty">{{ 'MPQ_EDITOR.MERGE.NO_SOURCES' | translate }}</p>
+  }
+
+  @if (plan(); as plan) {
+    <div data-testid="merge-plan">
+      <p class="fw-bold" data-testid="merge-summary">
+        {{ 'MPQ_EDITOR.MERGE.SUMMARY' | translate: { files: plan.files.length, conflicts: plan.conflicts.length } }}
+      </p>
+      @if (plan.conflicts.length) {
+        <div class="conflicts">
+          <table class="table table-sm" data-testid="merge-conflicts">
+            <thead>
+              <tr>
+                <th>{{ 'MPQ_EDITOR.MERGE.FILE' | translate }}</th>
+                <th>{{ 'MPQ_EDITOR.MERGE.FOUND_IN' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (conflict of conflictRows(); track conflict.name) {
+                <tr data-testid="merge-conflict">
+                  <td class="conflict-name">{{ conflict.name }}</td>
+                  <td>
+                    @for (source of conflict.sources; track source; let lastSource = $last) {
+                      <span
+                        class="me-2"
+                        [class.fw-bold]="lastSource"
+                        [class.text-decoration-line-through]="!lastSource"
+                        [class.text-muted]="!lastSource"
+                      >
+                        {{ source + 1 }}. {{ fileName(sources()[source].path) }}
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (plan.conflicts.length > MAX_CONFLICT_ROWS) {
+          <p class="text-muted small" data-testid="merge-more">
+            {{ 'MPQ_EDITOR.MERGE.MORE_CONFLICTS' | translate: { count: plan.conflicts.length - MAX_CONFLICT_ROWS } }}
+          </p>
+        }
+      }
+    </div>
+  }
+
+  @if (service.busy(); as busy) {
+    <div class="mt-2" data-testid="merge-busy">
+      <div class="d-flex justify-content-between">
+        <span>{{ busy.label | translate }}</span>
+        @if (busy.progress; as progress) {
+          <span>{{ progress.done }} / {{ progress.total }}</span>
+        }
+      </div>
+      <div class="progress">
+        <div
+          class="progress-bar progress-bar-striped progress-bar-animated"
+          role="progressbar"
+          [style.width.%]="busy.progress ? percent() : 100"
+        ></div>
+      </div>
+      @if (busy.abort) {
+        <button type="button" class="btn btn-sm btn-outline-danger mt-2" data-testid="merge-cancel" (click)="service.cancel()">
+          {{ 'MPQ_EDITOR.CANCEL' | translate }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<div class="modal-footer">
+  <button
+    type="button"
+    class="btn btn-secondary"
+    data-testid="merge-check"
+    [disabled]="!sources().length || !!service.busy()"
+    (click)="checkConflicts()"
+  >
+    {{ 'MPQ_EDITOR.MERGE.CHECK' | translate }}
+  </button>
+  <button
+    type="button"
+    class="btn btn-primary"
+    data-testid="merge-run"
+    [disabled]="!sources().length || !!service.busy()"
+    (click)="merge()"
+  >
+    {{ 'MPQ_EDITOR.MERGE.RUN' | translate }}
+  </button>
+</div>

@@ -1,0 +1,30 @@
+<div class="modal-header">
+  <h4 class="modal-title">{{ title }}</h4>
+  <button type="button" class="btn close" aria-label="Close" data-testid="prompt-close" (click)="cancel()">
+    <span aria-hidden="true">&times;</span>
+  </button>
+</div>
+<form class="modal-body" (submit)="$event.preventDefault(); confirm()">
+  <label class="form-label" for="mpq-prompt-input">{{ label }}</label>
+  <input
+    id="mpq-prompt-input"
+    type="text"
+    class="form-control"
+    autocomplete="off"
+    spellcheck="false"
+    data-testid="prompt-input"
+    [value]="text()"
+    (input)="onInput($event)"
+  />
+  @if (hint) {
+    <div class="form-text" data-testid="prompt-hint">{{ hint }}</div>
+  }
+</form>
+<div class="modal-footer">
+  <button type="button" class="btn btn-primary" data-testid="prompt-ok" [disabled]="!canConfirm()" (click)="confirm()">
+    {{ 'MPQ_EDITOR.OK' | translate }}
+  </button>
+  <button type="button" class="btn btn-secondary" data-testid="prompt-cancel" (click)="cancel()">
+    {{ 'MPQ_EDITOR.CANCEL' | translate }}
+  </button>
+</div>

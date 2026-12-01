@@ -35,7 +35,7 @@ describe('KEIRA_ROUTES in offline mode', () => {
   it('opens only the dashboard and the game client editors without a database', () => {
     const offlineRoutes = KEIRA_ROUTES[0].children?.filter((route) => route.data?.['offline'] === true).map((route) => route.path);
 
-    expect(offlineRoutes).toEqual(['', 'blp-converter', 'dbc-editor']);
+    expect(offlineRoutes).toEqual(['', 'blp-converter', 'dbc-editor', 'mpq-editor']);
   });
 
   it('opens the BLP converter', async () => {
@@ -60,6 +60,15 @@ describe('KEIRA_ROUTES in offline mode', () => {
     const route = KEIRA_ROUTES[0].children?.find(({ path }) => path === 'dbc-editor');
 
     expect(route?.canDeactivate).toEqual([dbcEditorCanDeactivate]);
+  });
+
+  it('opens the MPQ editor', async () => {
+    const { harness, router } = await setup();
+
+    await harness.navigateByUrl('/mpq-editor');
+
+    expect(router.url).toBe('/mpq-editor');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-mpq-editor');
   });
 
   it.each(['/creature/select', '/sql-editor', '/unused-guid-search'])('redirects %s to the dashboard', async (url) => {

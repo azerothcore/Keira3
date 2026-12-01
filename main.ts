@@ -1,4 +1,18 @@
-import { BrowserWindow, Menu, MenuItem, app, nativeImage, shell } from 'electron';
+import {
+  BrowserWindow,
+  Menu,
+  MenuItem,
+  MessageChannelMain,
+  OpenDialogOptions,
+  SaveDialogOptions,
+  UtilityProcess,
+  app,
+  dialog,
+  ipcMain,
+  nativeImage,
+  shell,
+  utilityProcess,
+} from 'electron';
 import * as settings from 'electron-settings';
 import * as path from 'path';
 import * as url from 'url';
@@ -6,6 +20,37 @@ import * as url from 'url';
 let win;
 const args = process.argv.slice(1);
 const serve = args.some((val) => val === '--serve');
+
+// MPQ editor: every StormLib call runs in a utility process, so a multi-GB archive or a synchronous write never
+// blocks the UI. Each renderer connection gets its own MessagePort to it. Channel names: `MPQ_CHANNELS` in
+// libs/features/mpq-editor/src/worker/mpq-protocol.ts.
+let mpqWorker: UtilityProcess | null = null;
+/** Only a hung worker waits this long: a synchronous StormLib call, such as compacting a big archive, must finish. */
+const MPQ_QUIT_TIMEOUT_MS = 60_000;
+
+function connectMpqWorker(event: Electron.IpcMainEvent): void {
+  if (!mpqWorker) {
+    const worker = utilityProcess.fork(path.join(__dirname, 'mpq-worker', 'mpq-worker.main.js'), [], { serviceName: 'Keira3 MPQ' });
+    worker.on('exit', (code) => {
+      mpqWorker = null;
+      BrowserWindow.getAllWindows().forEach((window) => window.webContents.send('mpq:exit', code));
+    });
+    mpqWorker = worker;
+  }
+  const { port1, port2 } = new MessageChannelMain();
+  mpqWorker.postMessage(null, [port1]);
+  event.sender.postMessage('mpq:port', null, [port2]);
+}
+
+function registerIpcHandlers(): void {
+  ipcMain.on('mpq:connect', connectMpqWorker);
+  ipcMain.handle('dialog:open', (event, options: OpenDialogOptions) =>
+    dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) as BrowserWindow, options),
+  );
+  ipcMain.handle('dialog:save', (event, options: SaveDialogOptions) =>
+    dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender) as BrowserWindow, options),
+  );
+}
 
 function createWindow() {
   const hasPreviousSettings = settings.hasSync('user_settings.width');
@@ -79,6 +124,7 @@ try {
   // initialization and is ready to create browser windows.
   // Some APIs can only be used after this event occurs.
   app.on('ready', function () {
+    registerIpcHandlers();
     createWindow();
 
     // Navigation Top Bar
@@ -196,6 +242,21 @@ try {
       shell.openExternal(url);
       return { action: 'deny' };
     });
+  });
+
+  // Killing the worker in the middle of an add would leave the archive without its tables: let it stop its requests
+  // and close its archives first ('quit' is MPQ_QUIT in libs/features/mpq-editor/src/worker/mpq-protocol.ts).
+  app.on('will-quit', (event) => {
+    const worker = mpqWorker;
+    if (worker) {
+      event.preventDefault();
+      const timeout = setTimeout(() => worker.kill(), MPQ_QUIT_TIMEOUT_MS);
+      worker.once('exit', () => {
+        clearTimeout(timeout);
+        app.quit();
+      });
+      worker.postMessage('quit');
+    }
   });
 
   // Quit when all windows are closed.

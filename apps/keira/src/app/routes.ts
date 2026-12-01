@@ -106,6 +106,7 @@ import { SelectTrainerComponent, TrainerComponent, TrainerHandlerService, Traine
 import { UnusedGuidSearchComponent } from '@keira/features/unused-guid-search';
 import { BlpConverterComponent } from '@keira/features/blp-converter';
 import { DbcEditorComponent, dbcEditorCanDeactivate } from '@keira/features/dbc-editor';
+import { MpqEditorComponent } from '@keira/features/mpq-editor';
 import { OFFLINE_CAPABLE, offlineModeGuard } from '@keira/shared/login-config';
 
 // Offline mode is default-deny: a route needs `data: OFFLINE_CAPABLE` to open without a database connection.
@@ -587,6 +588,11 @@ export const KEIRA_ROUTES: Routes = [
         component: DbcEditorComponent,
         data: OFFLINE_CAPABLE,
         canDeactivate: [dbcEditorCanDeactivate],
+      },
+      {
+        path: 'mpq-editor',
+        component: MpqEditorComponent,
+        data: OFFLINE_CAPABLE,
       },
     ],
   },
