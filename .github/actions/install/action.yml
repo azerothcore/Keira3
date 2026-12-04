@@ -65,7 +65,7 @@ runs:
       if: steps.node-modules.outputs.cache-hit != 'true' && runner.os != 'Windows'
       uses: actions/setup-python@v7
       with:
-        python-version: '3.11'
+        python-version: '3.15'
     # Only an exact hit skips npm ci: a node_modules from an older lockfile would keep stale packages.
     # Retried since the prebuilt binary downloads from GitHub fail now and then.
     - name: npm ci
