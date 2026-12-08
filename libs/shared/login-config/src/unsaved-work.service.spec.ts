@@ -70,4 +70,19 @@ describe(UnsavedWorkService.name, () => {
     await expect(service.confirmDiscard()).resolves.toBe(false);
     expect(modalService.show).toHaveBeenCalledTimes(1);
   });
+
+  it('confirmDiscard() asks once when a second exit is attempted before the first is answered', async () => {
+    const { service, modalService } = setup();
+    service.register(() => true);
+
+    const first = service.confirmDiscard();
+    const second = service.confirmDiscard();
+
+    await expect(first).resolves.toBe(true);
+    await expect(second).resolves.toBe(true);
+    expect(modalService.show).toHaveBeenCalledTimes(1);
+
+    await service.confirmDiscard();
+    expect(modalService.show).toHaveBeenCalledTimes(2);
+  });
 });

@@ -1,8 +1,7 @@
 import { inject, Service } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { firstValueFrom } from 'rxjs';
-import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
+import { askConfirm } from '@keira/shared/base-editor-components';
 
 /**
  * Registry of unsaved state kept outside the Angular Router's reach (e.g. a game client editor's in-memory
@@ -15,6 +14,7 @@ export class UnsavedWorkService {
   private readonly translateService = inject(TranslateService);
 
   private readonly checks = new Set<() => boolean>();
+  private pendingDiscard: Promise<boolean> | undefined;
 
   /** Registers a check for unsaved state; call the returned function once it no longer applies (e.g. `ngOnDestroy`). */
   register(isDirty: () => boolean): () => void {
@@ -31,15 +31,13 @@ export class UnsavedWorkService {
     if (!this.hasUnsavedWork()) {
       return Promise.resolve(true);
     }
-    const modalRef = this.modalService.show(ModalConfirmComponent, {
-      initialState: {
-        title: this.translateService.instant('UNSAVED_WORK.DISCARD_TITLE'),
-        content: this.translateService.instant('UNSAVED_WORK.DISCARD_CONTENT'),
-      },
-      // Only Yes, No and × settle the answer: a backdrop click or Esc would close the modal without one.
-      ignoreBackdropClick: true,
-      keyboard: false,
-    });
-    return firstValueFrom((modalRef.content as ModalConfirmComponent).onClose);
+    // A second exit attempted before the first is answered (e.g. the Connect-to-database button double-clicked)
+    // asks the open modal again instead of stacking a second one over it.
+    if (!this.pendingDiscard) {
+      const answer = askConfirm(this.modalService, this.translateService, 'UNSAVED_WORK.DISCARD_TITLE', 'UNSAVED_WORK.DISCARD_CONTENT');
+      this.pendingDiscard = answer;
+      void answer.then(() => (this.pendingDiscard = undefined));
+    }
+    return this.pendingDiscard;
   }
 }

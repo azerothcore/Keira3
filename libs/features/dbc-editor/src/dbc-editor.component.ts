@@ -3,8 +3,7 @@ import { CanDeactivateFn } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { firstValueFrom } from 'rxjs';
-import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
+import { askConfirm } from '@keira/shared/base-editor-components';
 import { UnsavedWorkService } from '@keira/shared/login-config';
 import { DbcCodecService } from './dbc-codec.service';
 import { CellEdit, CellPosition, DBC_BUILD, LoadedDbc, LOCALE_COUNT, SEARCH_DELAY } from './dbc-editor.model';
@@ -134,16 +133,9 @@ export class DbcEditorComponent implements OnDestroy {
   }
 
   private askDiscard(): Promise<boolean> {
-    const modalRef = this.modalService.show(ModalConfirmComponent, {
-      initialState: {
-        title: this.translateService.instant('DBC_EDITOR.DISCARD_TITLE'),
-        content: this.translateService.instant('DBC_EDITOR.DISCARD_CONTENT', { name: (this.dbc() as LoadedDbc).name }),
-      },
-      // Only Yes, No and × settle the answer: a backdrop click or Esc would close the modal without one.
-      ignoreBackdropClick: true,
-      keyboard: false,
+    return askConfirm(this.modalService, this.translateService, 'DBC_EDITOR.DISCARD_TITLE', 'DBC_EDITOR.DISCARD_CONTENT', {
+      name: (this.dbc() as LoadedDbc).name,
     });
-    return firstValueFrom((modalRef.content as ModalConfirmComponent).onClose);
   }
 
   protected onLocaleChange(event: Event): void {

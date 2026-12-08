@@ -117,6 +117,23 @@ function createWindow() {
     event.preventDefault();
     shell.openExternal(link);
   });
+
+  // The renderer's `beforeunload` (apps/keira/src/app/app.component.ts) cancels the close when a game client
+  // editor has unsaved work, but Electron does that silently with no dialog of its own: ask here, and let the
+  // close proceed if the user chooses to leave anyway.
+  win.webContents.on('will-prevent-unload', (event) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      buttons: ['Leave', 'Stay'],
+      defaultId: 1,
+      cancelId: 1,
+      title: 'Unsaved changes',
+      message: 'A game client editor has unsaved changes. Leave anyway?',
+    });
+    if (choice === 0) {
+      event.preventDefault();
+    }
+  });
 }
 
 try {
