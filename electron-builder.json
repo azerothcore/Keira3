@@ -4,7 +4,14 @@
   "directories": {
     "output": "release/"
   },
-  "files": ["dist/browser/**/*", "main.js", "main.js.map", "mpq-worker/**/*.js"],
+  "files": [
+    "dist/browser/**/*",
+    "main.js",
+    "main.js.map",
+    "unsaved-work-dialog-texts.model.js",
+    "unsaved-work-dialog-texts.model.js.map",
+    "mpq-worker/**/*.js"
+  ],
   "win": {
     "icon": "dist/browser",
     "target": ["portable"]
