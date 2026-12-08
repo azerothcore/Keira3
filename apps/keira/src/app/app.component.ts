@@ -37,7 +37,6 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
   private readonly unsavedWorkService = inject(UnsavedWorkService);
   private readonly translateService = inject(TranslateService);
 
-  /** Closing the window (or the browser tab) would otherwise silently discard a game client editor's unsaved work. */
   private readonly onBeforeUnload = (event: BeforeUnloadEvent): void => {
     if (this.unsavedWorkService.hasUnsavedWork()) {
       event.preventDefault();

@@ -52,7 +52,6 @@ export class DbcEditorComponent implements OnDestroy {
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private pendingDiscard: Promise<boolean> | undefined;
-  /** So that leaving offline mode, logging out or closing the window asks before discarding this table too. */
   private readonly unregister = this.unsavedWorkService.register(() => this.dirty());
 
   ngOnDestroy(): void {

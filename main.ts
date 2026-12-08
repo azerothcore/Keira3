@@ -28,8 +28,6 @@ interface UnsavedWorkDialogTexts {
   no: string;
 }
 
-// Sent by the renderer (apps/keira/src/app/app.component.ts), reusing UNSAVED_WORK.* and MODAL.YES/NO from the
-// i18n files; this process has no access to them. These English defaults only show before that first message.
 let unsavedWorkDialogTexts: UnsavedWorkDialogTexts = {
   title: 'Discard changes?',
   content: 'A game client editor has unsaved changes. Discard them?',
@@ -137,7 +135,6 @@ function createWindow() {
     shell.openExternal(link);
   });
 
-  // Electron's `beforeunload` cancels the close silently, with no dialog of its own: ask here instead.
   win.webContents.on('will-prevent-unload', (event) => {
     const choice = dialog.showMessageBoxSync(win, {
       type: 'question',

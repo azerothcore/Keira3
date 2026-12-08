@@ -29,7 +29,6 @@ export class AppModeService {
     void this.router.navigateByUrl('/');
   }
 
-  /** Asks first when a game client editor holds unsaved work: the connection window replaces the current route outright. */
   async leaveOffline(): Promise<void> {
     if (!(await this.unsavedWorkService.confirmDiscard())) {
       return;
