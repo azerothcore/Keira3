@@ -210,6 +210,7 @@ export class MysqlService {
     return new Observable<MysqlResult<T>>((subscriber) => {
       if (this.reconnecting) {
         console.error(`Reconnection in progress while trying to run query: ${queryString}`);
+        subscriber.error(new Error('Database connection is being restored, please try again shortly.'));
         return;
       }
 

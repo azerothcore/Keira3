@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Service, inject } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
+import { ToastrService } from 'ngx-toastr';
 import { BroadcastText } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { SubscriptionHandler } from '@keira/shared/utils';
@@ -8,6 +9,7 @@ import { ADJACENT_ID_RANGE, BroadcastTextRow, getBroadcastTextRow } from './broa
 @Service()
 export class BroadcastTextBrowserService extends SubscriptionHandler {
   private readonly queryService = inject(MysqlQueryService);
+  private readonly toastrService = inject(ToastrService);
 
   readonly searchForm = new FormGroup({
     text: new FormControl<string>('', { nonNullable: true }),
@@ -32,17 +34,20 @@ export class BroadcastTextBrowserService extends SubscriptionHandler {
 
   onSearch(changeDetectorRef: ChangeDetectorRef): void {
     this.subscriptions.push(
-      this.queryService.query<BroadcastText>(this.query).subscribe((data) => {
-        const rows = data.map(getBroadcastTextRow);
+      this.queryService.query<BroadcastText>(this.query).subscribe({
+        next: (data) => {
+          const rows = data.map(getBroadcastTextRow);
 
-        // A lone hit is rarely the whole story: the ids around it are usually the rest of the dialogue.
-        if (rows.length === 1) {
-          this.loadAdjacentRows(rows[0], changeDetectorRef);
-          return;
-        }
+          // A lone hit is rarely the whole story: the ids around it are usually the rest of the dialogue.
+          if (rows.length === 1) {
+            this.loadAdjacentRows(rows[0], changeDetectorRef);
+            return;
+          }
 
-        this.setRows(rows, undefined);
-        changeDetectorRef.markForCheck();
+          this.setRows(rows, undefined);
+          changeDetectorRef.markForCheck();
+        },
+        error: () => this.notifyQueryError(changeDetectorRef),
       }),
     );
   }
@@ -68,12 +73,13 @@ export class BroadcastTextBrowserService extends SubscriptionHandler {
     const matchedId = Number(match.ID);
 
     this.subscriptions.push(
-      this.queryService
-        .query<BroadcastText>(this.queryService.getBroadcastTextAdjacentQuery(matchedId, ADJACENT_ID_RANGE))
-        .subscribe((data) => {
+      this.queryService.query<BroadcastText>(this.queryService.getBroadcastTextAdjacentQuery(matchedId, ADJACENT_ID_RANGE)).subscribe({
+        next: (data) => {
           this.setRows(data.map(getBroadcastTextRow), matchedId);
           changeDetectorRef.markForCheck();
-        }),
+        },
+        error: () => this.notifyQueryError(changeDetectorRef),
+      }),
     );
   }
 
@@ -81,5 +87,10 @@ export class BroadcastTextBrowserService extends SubscriptionHandler {
     this.rows = rows;
     this.matchedId = matchedId;
     this.selectedRows = [];
+  }
+
+  private notifyQueryError(changeDetectorRef: ChangeDetectorRef): void {
+    this.toastrService.error('Error when executing the query!', 'Query error');
+    changeDetectorRef.markForCheck();
   }
 }
