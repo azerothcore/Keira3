@@ -7,7 +7,7 @@ import { distinctUntilChanged } from 'rxjs';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import packageInfo from '../../../../package.json';
 
-import { TranslateDirective } from '@ngx-translate/core';
+import { TranslateDirective, TranslateService } from '@ngx-translate/core';
 
 import { ConnectionWindowComponent } from '@keira/main/connection-window';
 import { MainWindowComponent } from '@keira/main/main-window';
@@ -35,6 +35,7 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly unsavedWorkService = inject(UnsavedWorkService);
+  private readonly translateService = inject(TranslateService);
 
   /** Closing the window (or the browser tab) would otherwise silently discard a game client editor's unsaved work. */
   private readonly onBeforeUnload = (event: BeforeUnloadEvent): void => {
@@ -52,11 +53,25 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
     this.handleSqliteTest();
     this.handleNewerVersionAlert();
     window.addEventListener('beforeunload', this.onBeforeUnload);
+    this.sendUnsavedWorkDialogTexts();
+    this.subscriptions.push(this.translateService.onLangChange.subscribe(() => this.sendUnsavedWorkDialogTexts()));
   }
 
   override ngOnDestroy(): void {
     window.removeEventListener('beforeunload', this.onBeforeUnload);
     super.ngOnDestroy();
+  }
+
+  private sendUnsavedWorkDialogTexts(): void {
+    if (!this.electronService.isElectron()) {
+      return;
+    }
+    this.electronService.ipcRenderer.send('unsaved-work:dialog-texts', {
+      title: this.translateService.instant('UNSAVED_WORK.DISCARD_TITLE'),
+      content: this.translateService.instant('UNSAVED_WORK.DISCARD_CONTENT'),
+      yes: this.translateService.instant('MODAL.YES'),
+      no: this.translateService.instant('MODAL.NO'),
+    });
   }
 
   private handleSqliteTest(): void {

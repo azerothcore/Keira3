@@ -21,6 +21,22 @@ let win;
 const args = process.argv.slice(1);
 const serve = args.some((val) => val === '--serve');
 
+interface UnsavedWorkDialogTexts {
+  title: string;
+  content: string;
+  yes: string;
+  no: string;
+}
+
+// Sent by the renderer (apps/keira/src/app/app.component.ts), reusing UNSAVED_WORK.* and MODAL.YES/NO from the
+// i18n files; this process has no access to them. These English defaults only show before that first message.
+let unsavedWorkDialogTexts: UnsavedWorkDialogTexts = {
+  title: 'Discard changes?',
+  content: 'A game client editor has unsaved changes. Discard them?',
+  yes: 'Yes',
+  no: 'No',
+};
+
 // MPQ editor: every StormLib call runs in a utility process, so a multi-GB archive or a synchronous write never
 // blocks the UI. Each renderer connection gets its own MessagePort to it. Channel names: `MPQ_CHANNELS` in
 // libs/features/mpq-editor/src/worker/mpq-protocol.ts.
@@ -44,6 +60,9 @@ function connectMpqWorker(event: Electron.IpcMainEvent): void {
 
 function registerIpcHandlers(): void {
   ipcMain.on('mpq:connect', connectMpqWorker);
+  ipcMain.on('unsaved-work:dialog-texts', (_event, texts: UnsavedWorkDialogTexts) => {
+    unsavedWorkDialogTexts = texts;
+  });
   ipcMain.handle('dialog:open', (event, options: OpenDialogOptions) =>
     dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) as BrowserWindow, options),
   );
@@ -118,17 +137,15 @@ function createWindow() {
     shell.openExternal(link);
   });
 
-  // The renderer's `beforeunload` (apps/keira/src/app/app.component.ts) cancels the close when a game client
-  // editor has unsaved work, but Electron does that silently with no dialog of its own: ask here, and let the
-  // close proceed if the user chooses to leave anyway.
+  // Electron's `beforeunload` cancels the close silently, with no dialog of its own: ask here instead.
   win.webContents.on('will-prevent-unload', (event) => {
     const choice = dialog.showMessageBoxSync(win, {
       type: 'question',
-      buttons: ['Leave', 'Stay'],
+      buttons: [unsavedWorkDialogTexts.yes, unsavedWorkDialogTexts.no],
       defaultId: 1,
       cancelId: 1,
-      title: 'Unsaved changes',
-      message: 'A game client editor has unsaved changes. Leave anyway?',
+      title: unsavedWorkDialogTexts.title,
+      message: unsavedWorkDialogTexts.content,
     });
     if (choice === 0) {
       event.preventDefault();

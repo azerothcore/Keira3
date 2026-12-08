@@ -18,7 +18,7 @@ export class UnsavedWorkService {
   /** Consumed by the very next `hasUnsavedWork()` check; see `authorizeExit()`. */
   private exitAuthorized = false;
 
-  /** Registers a check for unsaved state; call the returned function once it no longer applies (e.g. `ngOnDestroy`). */
+  /** Call the returned function once the check no longer applies (e.g. in `ngOnDestroy`). */
   register(isDirty: () => boolean): () => void {
     this.checks.add(isDirty);
     return () => this.checks.delete(isDirty);
@@ -32,23 +32,15 @@ export class UnsavedWorkService {
     return [...this.checks].some((isDirty) => isDirty());
   }
 
-  /**
-   * Call once, right before an already-confirmed exit that reloads or navigates away (e.g. after `logout()`'s own
-   * `confirmDiscard()` resolved true): that reload would otherwise reach the `beforeunload` listener with the
-   * dirty state still registered and ask again. Only the exit this unblocks is exempt; anything dirty afterwards
-   * is still protected.
-   */
+  /** One-shot: call right before a confirmed exit reloads or navigates away, so that doesn't trigger a second ask. */
   authorizeExit(): void {
     this.exitAuthorized = true;
   }
 
-  /** Resolves `true` when it's fine to proceed: nothing unsaved, or the user confirmed discarding it. */
   confirmDiscard(): Promise<boolean> {
     if (!this.hasUnsavedWork()) {
       return Promise.resolve(true);
     }
-    // A second exit attempted before the first is answered (e.g. the Connect-to-database button double-clicked)
-    // asks the open modal again instead of stacking a second one over it.
     if (!this.pendingDiscard) {
       const answer = askConfirm(this.modalService, this.translateService, 'UNSAVED_WORK.DISCARD_TITLE', 'UNSAVED_WORK.DISCARD_CONTENT');
       this.pendingDiscard = answer;

@@ -4,10 +4,8 @@ import { EMPTY, firstValueFrom, map, merge, Observable } from 'rxjs';
 import { ModalConfirmComponent } from '../modal-confirm/modal-confirm.component';
 
 /**
- * Shows the Yes/No confirm modal and resolves with the answer. Only Yes, No and × settle it from the modal's own
- * buttons — but ngx-bootstrap's `ModalContainerComponent` also hides the modal on a browser-Back `popstate`,
- * bypassing `ModalConfirmComponent.onClose` entirely. Without `onHidden` as a fallback that leaves the returned
- * promise unresolved forever, wedging any caller (e.g. `UnsavedWorkService.confirmDiscard()`) that caches it.
+ * Shows the Yes/No confirm modal and resolves with the answer. ngx-bootstrap's `ModalContainerComponent` can also
+ * hide it on a browser-Back `popstate`, bypassing `ModalConfirmComponent.onClose` — `onHidden` below covers that.
  */
 export function askConfirm(
   modalService: BsModalService,
@@ -25,9 +23,7 @@ export function askConfirm(
     keyboard: false,
   });
   const onClose = (modalRef.content as ModalConfirmComponent).onClose;
-  // onClose fires synchronously before the modal starts hiding on the Yes/No path, so it always wins that race;
-  // onHidden settles it as a "No" when the modal went away some other way. BsModalService.show() always sets
-  // onHidden; the `?? EMPTY` only satisfies its (optional) type.
   const onHidden: Observable<unknown> = modalRef.onHidden ?? EMPTY;
+  // onClose always fires first on the Yes/No path; onHidden settles as "No" only if the modal closed some other way.
   return firstValueFrom(merge(onClose, onHidden.pipe(map((): boolean => false))));
 }

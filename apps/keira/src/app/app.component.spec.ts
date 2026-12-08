@@ -7,6 +7,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { LATEST_RELEASE_API_URL } from '@keira/shared/constants';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
+import { TranslateService } from '@ngx-translate/core';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 import { Observable, Subject } from 'rxjs';
@@ -211,6 +212,37 @@ describe('AppComponent', () => {
       const event = dispatchBeforeUnload();
 
       expect(event.defaultPrevented).toBe(false);
+    });
+  });
+
+  describe('unsaved-work dialog texts sent to the Electron main process', () => {
+    it('does nothing outside of Electron', () => {
+      const { fixture } = setup();
+      vi.spyOn(TestBed.inject(ElectronService), 'isElectron').mockReturnValue(false);
+
+      fixture.detectChanges();
+    });
+
+    it('sends the translated texts on init, and again whenever the language changes', () => {
+      const { fixture } = setup();
+      const electronService = TestBed.inject(ElectronService);
+      vi.spyOn(electronService, 'isElectron').mockReturnValue(true);
+      (electronService as unknown as { ipcRenderer: { send: (...args: unknown[]) => void } }).ipcRenderer = { send: vi.fn() };
+      const translateService = TestBed.inject(TranslateService);
+
+      fixture.detectChanges();
+
+      expect(electronService.ipcRenderer.send).toHaveBeenCalledWith('unsaved-work:dialog-texts', {
+        title: 'UNSAVED_WORK.DISCARD_TITLE',
+        content: 'UNSAVED_WORK.DISCARD_CONTENT',
+        yes: 'MODAL.YES',
+        no: 'MODAL.NO',
+      });
+      expect(electronService.ipcRenderer.send).toHaveBeenCalledTimes(1);
+
+      translateService.use('es');
+
+      expect(electronService.ipcRenderer.send).toHaveBeenCalledTimes(2);
     });
   });
 });
