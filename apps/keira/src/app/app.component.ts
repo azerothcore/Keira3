@@ -53,7 +53,7 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
     this.handleNewerVersionAlert();
     window.addEventListener('beforeunload', this.onBeforeUnload);
     this.sendUnsavedWorkDialogTexts();
-    this.subscriptions.push(this.translateService.onLangChange.subscribe(() => this.sendUnsavedWorkDialogTexts()));
+    this.subscriptions.push(this.translateService.onFallbackLangChange.subscribe(() => this.sendUnsavedWorkDialogTexts()));
   }
 
   override ngOnDestroy(): void {

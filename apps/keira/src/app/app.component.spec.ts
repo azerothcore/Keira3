@@ -223,7 +223,7 @@ describe('AppComponent', () => {
       fixture.detectChanges();
     });
 
-    it('sends the translated texts on init, and again whenever the language changes', () => {
+    it('sends the translated texts on init, and again whenever the language selector changes it', () => {
       const { fixture } = setup();
       const electronService = TestBed.inject(ElectronService);
       vi.spyOn(electronService, 'isElectron').mockReturnValue(true);
@@ -240,7 +240,7 @@ describe('AppComponent', () => {
       });
       expect(electronService.ipcRenderer.send).toHaveBeenCalledTimes(1);
 
-      translateService.use('es');
+      translateService.setFallbackLang('es');
 
       expect(electronService.ipcRenderer.send).toHaveBeenCalledTimes(2);
     });

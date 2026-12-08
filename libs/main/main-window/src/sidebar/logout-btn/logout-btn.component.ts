@@ -43,8 +43,8 @@ export class LogoutBtnComponent extends SubscriptionHandler {
     if (!(await this.unsavedWorkService.confirmDiscard())) {
       return;
     }
-    this.unsavedWorkService.authorizeExit();
     this.loginConfigService.saveRememberPreference(false);
+    this.unsavedWorkService.authorizeExit();
     this.locationService.reload();
   }
 }
