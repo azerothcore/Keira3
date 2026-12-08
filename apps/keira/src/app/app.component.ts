@@ -65,12 +65,14 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
     if (!this.electronService.isElectron()) {
       return;
     }
-    this.electronService.ipcRenderer.send('unsaved-work:dialog-texts', {
-      title: this.translateService.instant('UNSAVED_WORK.DISCARD_TITLE'),
-      content: this.translateService.instant('UNSAVED_WORK.DISCARD_CONTENT'),
-      yes: this.translateService.instant('MODAL.YES'),
-      no: this.translateService.instant('MODAL.NO'),
-    });
+    const title = this.translateService.instant('UNSAVED_WORK.DISCARD_TITLE');
+    const content = this.translateService.instant('UNSAVED_WORK.DISCARD_CONTENT');
+    const yes = this.translateService.instant('MODAL.YES');
+    const no = this.translateService.instant('MODAL.NO');
+    if (title === 'UNSAVED_WORK.DISCARD_TITLE' || content === 'UNSAVED_WORK.DISCARD_CONTENT' || yes === 'MODAL.YES' || no === 'MODAL.NO') {
+      return;
+    }
+    this.electronService.ipcRenderer.send('unsaved-work:dialog-texts', { title, content, yes, no });
   }
 
   private handleSqliteTest(): void {

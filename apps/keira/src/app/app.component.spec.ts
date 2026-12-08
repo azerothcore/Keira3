@@ -223,20 +223,36 @@ describe('AppComponent', () => {
       fixture.detectChanges();
     });
 
-    it('sends the translated texts on init, and again whenever the language selector changes it', () => {
+    it('does not send until the translations have loaded, keeping the Electron defaults instead of raw keys', () => {
+      const { fixture } = setup();
+      const electronService = TestBed.inject(ElectronService);
+      vi.spyOn(electronService, 'isElectron').mockReturnValue(true);
+      (electronService as unknown as { ipcRenderer: { send: (...args: unknown[]) => void } }).ipcRenderer = { send: vi.fn() };
+
+      fixture.detectChanges();
+
+      expect(electronService.ipcRenderer.send).not.toHaveBeenCalled();
+    });
+
+    it('sends the translated texts once loaded, and again whenever the language selector changes it', () => {
       const { fixture } = setup();
       const electronService = TestBed.inject(ElectronService);
       vi.spyOn(electronService, 'isElectron').mockReturnValue(true);
       (electronService as unknown as { ipcRenderer: { send: (...args: unknown[]) => void } }).ipcRenderer = { send: vi.fn() };
       const translateService = TestBed.inject(TranslateService);
+      translateService.setTranslation('en', {
+        UNSAVED_WORK: { DISCARD_TITLE: 'Discard?', DISCARD_CONTENT: 'Sure?' },
+        MODAL: { YES: 'Yes', NO: 'No' },
+      });
+      translateService.use('en');
 
       fixture.detectChanges();
 
       expect(electronService.ipcRenderer.send).toHaveBeenCalledWith('unsaved-work:dialog-texts', {
-        title: 'UNSAVED_WORK.DISCARD_TITLE',
-        content: 'UNSAVED_WORK.DISCARD_CONTENT',
-        yes: 'MODAL.YES',
-        no: 'MODAL.NO',
+        title: 'Discard?',
+        content: 'Sure?',
+        yes: 'Yes',
+        no: 'No',
       });
       expect(electronService.ipcRenderer.send).toHaveBeenCalledTimes(1);
 
