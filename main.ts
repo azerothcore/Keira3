@@ -16,24 +16,11 @@ import {
 import * as settings from 'electron-settings';
 import * as path from 'path';
 import * as url from 'url';
+import { UnsavedWorkDialogTexts, unsavedWorkDialogTexts } from './unsaved-work-dialog-texts.model';
 
 let win;
 const args = process.argv.slice(1);
 const serve = args.some((val) => val === '--serve');
-
-interface UnsavedWorkDialogTexts {
-  title: string;
-  content: string;
-  yes: string;
-  no: string;
-}
-
-let unsavedWorkDialogTexts: UnsavedWorkDialogTexts = {
-  title: 'Discard changes?',
-  content: 'A game client editor has unsaved changes. Discard them?',
-  yes: 'Yes',
-  no: 'No',
-};
 
 // MPQ editor: every StormLib call runs in a utility process, so a multi-GB archive or a synchronous write never
 // blocks the UI. Each renderer connection gets its own MessagePort to it. Channel names: `MPQ_CHANNELS` in
@@ -59,7 +46,7 @@ function connectMpqWorker(event: Electron.IpcMainEvent): void {
 function registerIpcHandlers(): void {
   ipcMain.on('mpq:connect', connectMpqWorker);
   ipcMain.on('unsaved-work:dialog-texts', (_event, texts: UnsavedWorkDialogTexts) => {
-    unsavedWorkDialogTexts = texts;
+    Object.assign(unsavedWorkDialogTexts, texts);
   });
   ipcMain.handle('dialog:open', (event, options: OpenDialogOptions) =>
     dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) as BrowserWindow, options),
