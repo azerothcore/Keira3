@@ -123,13 +123,18 @@ function createWindow() {
   });
 
   win.webContents.on('will-prevent-unload', (event) => {
+    const { title, content, yes, no } = unsavedWorkDialogTexts;
+    if (!title || !content || !yes || !no) {
+      event.preventDefault();
+      return;
+    }
     const choice = dialog.showMessageBoxSync(win, {
       type: 'question',
-      buttons: [unsavedWorkDialogTexts.yes, unsavedWorkDialogTexts.no],
+      buttons: [yes, no],
       defaultId: 1,
       cancelId: 1,
-      title: unsavedWorkDialogTexts.title,
-      message: unsavedWorkDialogTexts.content,
+      title,
+      message: content,
     });
     if (choice === 0) {
       event.preventDefault();
