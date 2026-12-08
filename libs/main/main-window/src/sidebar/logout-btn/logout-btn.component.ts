@@ -44,6 +44,9 @@ export class LogoutBtnComponent extends SubscriptionHandler {
     if (!(await this.unsavedWorkService.confirmDiscard())) {
       return;
     }
+    // The reload below is this exit: without this, it would hit the beforeunload listener with the same
+    // dirty state and ask again, even though the user just chose to discard it.
+    this.unsavedWorkService.authorizeExit();
     this.loginConfigService.saveRememberPreference(false);
     this.locationService.reload();
   }

@@ -15,6 +15,8 @@ export class UnsavedWorkService {
 
   private readonly checks = new Set<() => boolean>();
   private pendingDiscard: Promise<boolean> | undefined;
+  /** Consumed by the very next `hasUnsavedWork()` check; see `authorizeExit()`. */
+  private exitAuthorized = false;
 
   /** Registers a check for unsaved state; call the returned function once it no longer applies (e.g. `ngOnDestroy`). */
   register(isDirty: () => boolean): () => void {
@@ -23,7 +25,21 @@ export class UnsavedWorkService {
   }
 
   hasUnsavedWork(): boolean {
+    if (this.exitAuthorized) {
+      this.exitAuthorized = false;
+      return false;
+    }
     return [...this.checks].some((isDirty) => isDirty());
+  }
+
+  /**
+   * Call once, right before an already-confirmed exit that reloads or navigates away (e.g. after `logout()`'s own
+   * `confirmDiscard()` resolved true): that reload would otherwise reach the `beforeunload` listener with the
+   * dirty state still registered and ask again. Only the exit this unblocks is exempt; anything dirty afterwards
+   * is still protected.
+   */
+  authorizeExit(): void {
+    this.exitAuthorized = true;
   }
 
   /** Resolves `true` when it's fine to proceed: nothing unsaved, or the user confirmed discarding it. */

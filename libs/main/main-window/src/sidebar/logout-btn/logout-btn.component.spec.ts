@@ -23,7 +23,7 @@ describe('LogoutBtnComponent', () => {
         },
         {
           provide: UnsavedWorkService,
-          useValue: { confirmDiscard: vi.fn().mockResolvedValue(true) },
+          useValue: { confirmDiscard: vi.fn().mockResolvedValue(true), authorizeExit: vi.fn() },
         },
       ],
     }).compileComponents();
@@ -55,11 +55,14 @@ describe('LogoutBtnComponent', () => {
   });
 
   it('logout() should correctly work', async () => {
-    const { component, loginConfigService } = setup();
+    const { component, loginConfigService, unsavedWorkService } = setup();
     const locationServiceSpy: MockInstance = vi.spyOn(TestBed.inject(LocationService), 'reload').mockImplementation(() => undefined);
 
     await component.logout();
 
+    // Authorizing before reloading matters: otherwise the reload would hit the beforeunload listener with the
+    // same dirty state still registered and ask the user to discard a second time.
+    expect(unsavedWorkService.authorizeExit).toHaveBeenCalledTimes(1);
     expect(locationServiceSpy).toHaveBeenCalledTimes(1);
     expect(loginConfigService.saveRememberPreference).toHaveBeenCalledExactlyOnceWith(false);
   });
@@ -71,6 +74,7 @@ describe('LogoutBtnComponent', () => {
 
     await component.logout();
 
+    expect(unsavedWorkService.authorizeExit).not.toHaveBeenCalled();
     expect(locationServiceSpy).not.toHaveBeenCalled();
     expect(loginConfigService.saveRememberPreference).not.toHaveBeenCalled();
   });

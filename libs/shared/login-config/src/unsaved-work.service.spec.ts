@@ -85,4 +85,14 @@ describe(UnsavedWorkService.name, () => {
     await service.confirmDiscard();
     expect(modalService.show).toHaveBeenCalledTimes(2);
   });
+
+  it('authorizeExit() makes the very next hasUnsavedWork() check false, then protection resumes', () => {
+    const { service } = setup();
+    service.register(() => true);
+
+    service.authorizeExit();
+
+    expect(service.hasUnsavedWork()).toBe(false);
+    expect(service.hasUnsavedWork()).toBe(true);
+  });
 });
