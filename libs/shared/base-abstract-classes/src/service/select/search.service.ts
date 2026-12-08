@@ -4,9 +4,11 @@ import { ChangeDetectorRef, inject } from '@angular/core';
 import { BaseQueryService } from '@keira/shared/db-layer';
 import { ModelForm, ModelNestedForm, SubscriptionHandler } from '@keira/shared/utils';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
 
 export abstract class SearchService<T extends TableRow> extends SubscriptionHandler {
   protected readonly toastrService = inject(ToastrService);
+  protected readonly translateService = inject(TranslateService);
 
   query: string = '';
   rows: T[] | undefined;
@@ -60,7 +62,10 @@ export abstract class SearchService<T extends TableRow> extends SubscriptionHand
           changeDetectorRef.markForCheck();
         },
         error: () => {
-          this.toastrService.error('Error when executing the query!', 'Query error');
+          this.toastrService.error(
+            this.translateService.instant('QUERY_ERROR_MESSAGE'),
+            this.translateService.instant('QUERY_ERROR_TITLE'),
+          );
           changeDetectorRef.markForCheck();
         },
       }),

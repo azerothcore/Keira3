@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Service, inject } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
 import { BroadcastText } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { SubscriptionHandler } from '@keira/shared/utils';
@@ -10,6 +11,7 @@ import { ADJACENT_ID_RANGE, BroadcastTextRow, getBroadcastTextRow } from './broa
 export class BroadcastTextBrowserService extends SubscriptionHandler {
   private readonly queryService = inject(MysqlQueryService);
   private readonly toastrService = inject(ToastrService);
+  private readonly translateService = inject(TranslateService);
 
   readonly searchForm = new FormGroup({
     text: new FormControl<string>('', { nonNullable: true }),
@@ -90,7 +92,7 @@ export class BroadcastTextBrowserService extends SubscriptionHandler {
   }
 
   private notifyQueryError(changeDetectorRef: ChangeDetectorRef): void {
-    this.toastrService.error('Error when executing the query!', 'Query error');
+    this.toastrService.error(this.translateService.instant('QUERY_ERROR_MESSAGE'), this.translateService.instant('QUERY_ERROR_TITLE'));
     changeDetectorRef.markForCheck();
   }
 }

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
 
 import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
@@ -11,6 +12,7 @@ import { SoundEntriesSearchService } from './sound-entries-search.service';
 describe('SoundEntriesSearchService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),

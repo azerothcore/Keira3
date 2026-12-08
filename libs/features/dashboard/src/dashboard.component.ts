@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, effect, inject, untracked } from '@angular/core';
+import { QueryError } from 'mysql2';
 
 import { AC_DISCORD_URL, KEIRA3_REPO_URL, PAYPAL_DONATE_URL, VersionRow } from '@keira/shared/constants';
 // eslint-disable-next-line @nx/enforce-module-boundaries
@@ -8,7 +9,7 @@ import { ClipboardModule } from 'ngx-clipboard';
 
 import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { SubscriptionHandler } from '@keira/shared/utils';
-import { MysqlQueryService, MysqlService } from '@keira/shared/db-layer';
+import { DB_RECONNECTING_ERROR_CODE, MysqlQueryService, MysqlService } from '@keira/shared/db-layer';
 import { ConfigService } from '@keira/shared/common-services';
 import { AppModeService } from '@keira/shared/login-config';
 
@@ -73,8 +74,10 @@ export class DashboardComponent extends SubscriptionHandler {
             console.error(`Query ${query} produced no results: ${data}`);
           }
         },
-        error: (error) => {
-          this.wrongEmuWarning = true;
+        error: (error: QueryError) => {
+          if (error?.code !== DB_RECONNECTING_ERROR_CODE) {
+            this.wrongEmuWarning = true;
+          }
           console.error(error);
         },
       }),

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
 
 import { provideRouter } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -12,6 +13,7 @@ import { MysqlQueryService } from '@keira/shared/db-layer';
 describe('SelectSpellService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
       providers: [
         provideRouter([]),
         provideZonelessChangeDetection(),

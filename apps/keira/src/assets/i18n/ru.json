@@ -41,6 +41,8 @@
   "EXECUTE_AND_COPY": "Выполнить и скопировать",
   "RELOAD": "Перезагрузить",
   "CANCEL": "Отменить",
+  "QUERY_ERROR_TITLE": "Ошибка запроса",
+  "QUERY_ERROR_MESSAGE": "Ошибка при выполнении запроса!",
   "SELECTORS": {
     "ENABLED": "Включено",
     "DISABLED": "Отключено",

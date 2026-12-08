@@ -7,7 +7,7 @@ import { Connection, ConnectionOptions, QueryError } from 'mysql2';
 import { tickAsync } from 'ngx-page-object-model';
 import { of, Subscriber, throwError } from 'rxjs';
 import { instance, mock, reset } from 'ts-mockito';
-import { MysqlService } from './mysql.service';
+import { DB_RECONNECTING_ERROR_CODE, MysqlService } from './mysql.service';
 import { KeiraConnectionOptions } from './mysql.model';
 
 class MockMySql {
@@ -280,7 +280,7 @@ describe('MysqlService', () => {
 
       expect(console.error).toHaveBeenCalledTimes(1);
       expect(console.error).toHaveBeenCalledWith(`Reconnection in progress while trying to run query: ${queryStr}`);
-      expect(errorSpy).toHaveBeenCalledExactlyOnceWith(expect.any(Error));
+      expect(errorSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: DB_RECONNECTING_ERROR_CODE }));
     });
   });
 

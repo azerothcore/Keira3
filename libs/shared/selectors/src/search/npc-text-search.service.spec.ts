@@ -4,12 +4,14 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 import { MysqlQueryService } from '@keira/shared/db-layer';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
 
 import { NpcTextSearchService } from './npc-text-search.service';
 
 describe('NpcTextSearchService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),

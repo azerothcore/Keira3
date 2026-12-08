@@ -6,11 +6,13 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { instance, mock } from 'ts-mockito';
 import { ToastrService } from 'ngx-toastr';
 import { MysqlQueryService } from '@keira/shared/db-layer';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { MockHandlerService, SelectMockService } from '../../core.mock';
 
 describe('SelectService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
       providers: [
         provideRouter([]),
         provideZonelessChangeDetection(),

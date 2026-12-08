@@ -4,12 +4,14 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 import { MysqlQueryService } from '@keira/shared/db-layer';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
 
 import { GameobjectSearchService } from './gameobject-search.service';
 
 describe('GameobjectSearchService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),

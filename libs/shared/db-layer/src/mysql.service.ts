@@ -6,6 +6,9 @@ import { Connection, FieldPacket as FieldInfo, QueryError } from 'mysql2';
 import { Observable, Subject, Subscriber } from 'rxjs';
 import * as ssh2 from 'ssh2';
 import { KeiraConnectionOptions } from './mysql.model';
+
+export const DB_RECONNECTING_ERROR_CODE = 'DB_RECONNECTING';
+
 @Service()
 export class MysqlService {
   private readonly electronService = inject(ElectronService);
@@ -210,7 +213,9 @@ export class MysqlService {
     return new Observable<MysqlResult<T>>((subscriber) => {
       if (this.reconnecting) {
         console.error(`Reconnection in progress while trying to run query: ${queryString}`);
-        subscriber.error(new Error('Database connection is being restored, please try again shortly.'));
+        const error = new Error('Database connection is being restored, please try again shortly.') as QueryError;
+        error.code = DB_RECONNECTING_ERROR_CODE;
+        subscriber.error(error);
         return;
       }
 

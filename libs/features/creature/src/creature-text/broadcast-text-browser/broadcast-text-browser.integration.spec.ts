@@ -4,9 +4,8 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BroadcastText } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
+import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
-import { instance, mock } from 'ts-mockito';
-import { ToastrService } from 'ngx-toastr';
 import { vi } from 'vitest';
 import { BroadcastTextBrowserComponent } from './broadcast-text-browser.component';
 import { BroadcastTextRow } from './broadcast-text-browser.model';
@@ -52,12 +51,8 @@ describe(`${BroadcastTextBrowserComponent.name} integration tests`, () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [TestHostComponent, TranslateTestingModule],
-      providers: [
-        provideZonelessChangeDetection(),
-        provideNoopAnimations(),
-        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
-      ],
+      imports: [ToastrModule.forRoot(), TestHostComponent, TranslateTestingModule],
+      providers: [provideZonelessChangeDetection(), provideNoopAnimations()],
     }).compileComponents();
   });
 

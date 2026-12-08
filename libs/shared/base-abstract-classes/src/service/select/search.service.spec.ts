@@ -5,18 +5,20 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
 import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 
 import { ITEM_TEMPLATE_SEARCH_FIELDS, ITEM_TEMPLATE_TABLE, ItemTemplate } from '@keira/shared/acore-world-model';
 import { SearchService } from './search.service';
 
-import { mockChangeDetectorRef } from '@keira/shared/test-utils';
+import { mockChangeDetectorRef, TranslateTestingModule } from '@keira/shared/test-utils';
 
 describe('SearchService', () => {
   const newQuery = '-- new query';
 
   beforeEach(() =>
     TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
@@ -85,13 +87,16 @@ describe('SearchService', () => {
   it('onSearch() should notify the user when the query fails', () => {
     const { service } = setup();
     vi.spyOn(TestBed.inject(MysqlQueryService), 'query').mockReturnValue(throwError(() => new Error('connection lost')));
+    const instant = vi.spyOn(TestBed.inject(TranslateService), 'instant').mockImplementation((key) => `t(${key})`);
     const toastrSpy = vi.spyOn(TestBed.inject(ToastrService), 'error');
     service.rows = undefined;
     service.query = newQuery;
 
     service.onSearch(mockChangeDetectorRef);
 
-    expect(toastrSpy).toHaveBeenCalledWith('Error when executing the query!', 'Query error');
+    expect(instant).toHaveBeenCalledWith('QUERY_ERROR_MESSAGE');
+    expect(instant).toHaveBeenCalledWith('QUERY_ERROR_TITLE');
+    expect(toastrSpy).toHaveBeenCalledWith('t(QUERY_ERROR_MESSAGE)', 't(QUERY_ERROR_TITLE)');
     expect(service.rows).toBeUndefined();
   });
 
