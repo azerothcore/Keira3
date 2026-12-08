@@ -1,6 +1,6 @@
 import { TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { firstValueFrom, map, merge } from 'rxjs';
+import { EMPTY, firstValueFrom, map, merge, Observable } from 'rxjs';
 import { ModalConfirmComponent } from '../modal-confirm/modal-confirm.component';
 
 /**
@@ -26,6 +26,8 @@ export function askConfirm(
   });
   const onClose = (modalRef.content as ModalConfirmComponent).onClose;
   // onClose fires synchronously before the modal starts hiding on the Yes/No path, so it always wins that race;
-  // onHidden settles it as a "No" when the modal went away some other way.
-  return firstValueFrom(merge(onClose, modalRef.onHidden.pipe(map(() => false))));
+  // onHidden settles it as a "No" when the modal went away some other way. BsModalService.show() always sets
+  // onHidden; the `?? EMPTY` only satisfies its (optional) type.
+  const onHidden: Observable<unknown> = modalRef.onHidden ?? EMPTY;
+  return firstValueFrom(merge(onClose, onHidden.pipe(map((): boolean => false))));
 }

@@ -38,4 +38,11 @@ describe(askConfirm.name, () => {
 
     await expect(result).resolves.toBe(false);
   });
+
+  it('still resolves with the answer when the modal ref has no onHidden at all', async () => {
+    const modalService = { show: vi.fn(() => ({ content: { onClose: of(true) } })) };
+    const translateService = { instant: vi.fn((key: string) => key) };
+
+    await expect(askConfirm(modalService as never, translateService as never, 'TITLE_KEY', 'CONTENT_KEY')).resolves.toBe(true);
+  });
 });
