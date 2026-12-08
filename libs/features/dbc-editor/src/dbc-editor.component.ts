@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { firstValueFrom } from 'rxjs';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
+import { UnsavedWorkService } from '@keira/shared/login-config';
 import { DbcCodecService } from './dbc-codec.service';
 import { CellEdit, CellPosition, DBC_BUILD, LoadedDbc, LOCALE_COUNT, SEARCH_DELAY } from './dbc-editor.model';
 import { allRows, filterRows, gridColumns, parseCell, rowsAfterDelete } from './dbc-editor.utils';
@@ -23,6 +24,7 @@ export class DbcEditorComponent implements OnDestroy {
   private readonly modalService = inject(BsModalService);
   private readonly toastrService = inject(ToastrService);
   private readonly translateService = inject(TranslateService);
+  private readonly unsavedWorkService = inject(UnsavedWorkService);
 
   protected readonly DBC_BUILD = DBC_BUILD;
   protected readonly isElectron = this.files.isElectron();
@@ -51,9 +53,12 @@ export class DbcEditorComponent implements OnDestroy {
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private pendingDiscard: Promise<boolean> | undefined;
+  /** So that leaving offline mode, logging out or closing the window asks before discarding this table too. */
+  private readonly unregister = this.unsavedWorkService.register(() => this.dirty());
 
   ngOnDestroy(): void {
     clearTimeout(this.searchTimer);
+    this.unregister();
   }
 
   protected onDragOver(event: DragEvent): void {

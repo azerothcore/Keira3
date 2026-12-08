@@ -9,6 +9,10 @@
     "YES": "Да",
     "NO": "Нет"
   },
+  "UNSAVED_WORK": {
+    "DISCARD_TITLE": "Отменить изменения?",
+    "DISCARD_CONTENT": "В редакторе файлов клиента есть несохранённые изменения. Отменить их?"
+  },
   "CREATE": {
     "CREATE_NEW": "Создать новый",
     "CREATE_A_NEW": "Создать новый <strong>{{ ENTITY_TABLE }}</strong> выбрав пустой <strong>{{ ENTITY_ID_FIELD }}</strong>:",

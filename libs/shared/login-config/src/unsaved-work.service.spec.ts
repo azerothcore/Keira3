@@ -1,0 +1,73 @@
+import { vi } from 'vitest';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { of } from 'rxjs';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
+import { UnsavedWorkService } from './unsaved-work.service';
+
+describe(UnsavedWorkService.name, () => {
+  const setup = (confirm = true) => {
+    const modalService = { show: vi.fn(() => ({ content: { onClose: of(confirm) } })) };
+    TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
+      providers: [provideZonelessChangeDetection(), { provide: BsModalService, useValue: modalService }],
+    });
+    const service = TestBed.inject(UnsavedWorkService);
+
+    return { service, modalService };
+  };
+
+  it('should be created', () => {
+    const { service } = setup();
+    expect(service).toBeTruthy();
+  });
+
+  it('hasUnsavedWork() is false when nothing is registered', () => {
+    const { service } = setup();
+    expect(service.hasUnsavedWork()).toBe(false);
+  });
+
+  it('hasUnsavedWork() is true while any registered check is dirty', () => {
+    const { service } = setup();
+    let firstDirty = false;
+    let secondDirty = false;
+    service.register(() => firstDirty);
+    service.register(() => secondDirty);
+
+    expect(service.hasUnsavedWork()).toBe(false);
+
+    firstDirty = true;
+    expect(service.hasUnsavedWork()).toBe(true);
+
+    firstDirty = false;
+    secondDirty = true;
+    expect(service.hasUnsavedWork()).toBe(true);
+  });
+
+  it('register() returns a function that stops consulting the check', () => {
+    const { service } = setup();
+    const unregister = service.register(() => true);
+
+    expect(service.hasUnsavedWork()).toBe(true);
+
+    unregister();
+
+    expect(service.hasUnsavedWork()).toBe(false);
+  });
+
+  it('confirmDiscard() resolves true without asking when nothing is unsaved', async () => {
+    const { service, modalService } = setup();
+
+    await expect(service.confirmDiscard()).resolves.toBe(true);
+    expect(modalService.show).not.toHaveBeenCalled();
+  });
+
+  it('confirmDiscard() asks, and resolves with the answer, when something is unsaved', async () => {
+    const { service, modalService } = setup(false);
+    service.register(() => true);
+
+    await expect(service.confirmDiscard()).resolves.toBe(false);
+    expect(modalService.show).toHaveBeenCalledTimes(1);
+  });
+});

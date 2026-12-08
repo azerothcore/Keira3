@@ -13,7 +13,7 @@ import { ConnectionWindowComponent } from '@keira/main/connection-window';
 import { MainWindowComponent } from '@keira/main/main-window';
 import { MysqlService, SqliteQueryService } from '@keira/shared/db-layer';
 import { ElectronService } from '@keira/shared/common-services';
-import { AppModeService } from '@keira/shared/login-config';
+import { AppModeService, UnsavedWorkService } from '@keira/shared/login-config';
 import { SubscriptionHandler } from '@keira/shared/utils';
 
 @Component({
@@ -34,6 +34,14 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
   private readonly electronService = inject(ElectronService);
   private readonly http = inject(HttpClient);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
+  private readonly unsavedWorkService = inject(UnsavedWorkService);
+
+  /** Closing the window (or the browser tab) would otherwise silently discard a game client editor's unsaved work. */
+  private readonly onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    if (this.unsavedWorkService.hasUnsavedWork()) {
+      event.preventDefault();
+    }
+  };
 
   ngOnInit(): void {
     // before the connection window renders, so a remembered offline mode never attempts the auto-connect
@@ -43,6 +51,12 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
     this.handleConnectionLostAlerts();
     this.handleSqliteTest();
     this.handleNewerVersionAlert();
+    window.addEventListener('beforeunload', this.onBeforeUnload);
+  }
+
+  override ngOnDestroy(): void {
+    window.removeEventListener('beforeunload', this.onBeforeUnload);
+    super.ngOnDestroy();
   }
 
   private handleSqliteTest(): void {

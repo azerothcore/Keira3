@@ -7,6 +7,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { of, Subject } from 'rxjs';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
+import { UnsavedWorkService } from '@keira/shared/login-config';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { DbcCodecService } from './dbc-codec.service';
 import { dbcEditorCanDeactivate, DbcEditorComponent } from './dbc-editor.component';
@@ -469,5 +470,19 @@ describe('DbcEditorComponent', () => {
     await searchPause();
 
     expect(component['rows']()).toEqual([0, 1, 2]);
+  });
+
+  it('registers its unsaved state with UnsavedWorkService, and unregisters it when destroyed', async () => {
+    const { page, fixture } = setup();
+    const unsavedWorkService = TestBed.inject(UnsavedWorkService);
+    await page.pick(family());
+
+    expect(unsavedWorkService.hasUnsavedWork()).toBe(false);
+
+    await page.edit(0, 11, 'Changed');
+    expect(unsavedWorkService.hasUnsavedWork()).toBe(true);
+
+    fixture.destroy();
+    expect(unsavedWorkService.hasUnsavedWork()).toBe(false);
   });
 });

@@ -9,6 +9,10 @@
     "YES": "Yes",
     "NO": "No"
   },
+  "UNSAVED_WORK": {
+    "DISCARD_TITLE": "Discard changes?",
+    "DISCARD_CONTENT": "A game client editor has unsaved changes. Discard them?"
+  },
   "CREATE": {
     "CREATE_NEW": "Create New",
     "CREATE_A_NEW": "Create a new <strong>{{ ENTITY_TABLE }}</strong> by selecting an empty <strong>{{ ENTITY_ID_FIELD }}</strong>:",

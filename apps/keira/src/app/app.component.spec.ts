@@ -22,7 +22,7 @@ import { ConnectionWindowComponent } from '@keira/main/connection-window';
 import { ModalConfirmComponent, QueryErrorComponent } from '@keira/shared/base-editor-components';
 import { ElectronService } from '@keira/shared/common-services';
 import { MysqlService } from '@keira/shared/db-layer';
-import { AppModeService } from '@keira/shared/login-config';
+import { AppModeService, UnsavedWorkService } from '@keira/shared/login-config';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('AppComponent', () => {
@@ -172,6 +172,45 @@ describe('AppComponent', () => {
       expect(connectSpy).not.toHaveBeenCalled();
       expect(fixture.nativeElement.querySelector('keira-main-window')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('keira-connection-window')).toBeFalsy();
+    });
+  });
+
+  describe('beforeunload', () => {
+    const dispatchBeforeUnload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event;
+    };
+
+    it('warns before closing the window or the tab with unsaved game client editor work', () => {
+      const { fixture } = setup();
+      fixture.detectChanges();
+      vi.spyOn(TestBed.inject(UnsavedWorkService), 'hasUnsavedWork').mockReturnValue(true);
+
+      const event = dispatchBeforeUnload();
+
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('does not warn when there is nothing unsaved', () => {
+      const { fixture } = setup();
+      fixture.detectChanges();
+      vi.spyOn(TestBed.inject(UnsavedWorkService), 'hasUnsavedWork').mockReturnValue(false);
+
+      const event = dispatchBeforeUnload();
+
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('stops listening once destroyed', () => {
+      const { fixture } = setup();
+      fixture.detectChanges();
+      vi.spyOn(TestBed.inject(UnsavedWorkService), 'hasUnsavedWork').mockReturnValue(true);
+
+      fixture.destroy();
+      const event = dispatchBeforeUnload();
+
+      expect(event.defaultPrevented).toBe(false);
     });
   });
 });
