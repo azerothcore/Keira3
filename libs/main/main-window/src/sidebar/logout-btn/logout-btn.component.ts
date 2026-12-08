@@ -3,7 +3,7 @@ import { Component, inject } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { SubscriptionHandler } from '@keira/shared/utils';
-import { LoginConfigService } from '@keira/shared/login-config';
+import { LoginConfigService, UnsavedWorkService } from '@keira/shared/login-config';
 import { LocationService } from '@keira/shared/common-services';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
 
@@ -20,6 +20,7 @@ export class LogoutBtnComponent extends SubscriptionHandler {
   private readonly locationService = inject(LocationService);
   private readonly translateService = inject(TranslateService);
   private readonly loginConfigService = inject(LoginConfigService);
+  private readonly unsavedWorkService = inject(UnsavedWorkService);
 
   openModalConfirm(): void {
     const initialState = {
@@ -32,14 +33,18 @@ export class LogoutBtnComponent extends SubscriptionHandler {
     this.subscriptions.push(
       this.modalRef.content.onClose.subscribe((result: boolean) => {
         if (result) {
-          this.logout();
+          void this.logout();
         }
       }),
     );
   }
 
-  logout(): void {
+  async logout(): Promise<void> {
+    if (!(await this.unsavedWorkService.confirmDiscard())) {
+      return;
+    }
     this.loginConfigService.saveRememberPreference(false);
+    this.unsavedWorkService.authorizeExit();
     this.locationService.reload();
   }
 }

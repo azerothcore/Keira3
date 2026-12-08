@@ -9,6 +9,10 @@
     "YES": "Si",
     "NO": "No"
   },
+  "UNSAVED_WORK": {
+    "DISCARD_TITLE": "¿Descartar los cambios?",
+    "DISCARD_CONTENT": "Un editor del cliente del juego tiene cambios sin guardar. ¿Descartarlos?"
+  },
   "CREATE": {
     "CREATE_NEW": "Crear nuevo",
     "CREATE_A_NEW": "Crear nuevo <strong>{{ ENTITY_TABLE }}</strong> seleccionando un <strong>{{ ENTITY_ID_FIELD }}</strong>:",

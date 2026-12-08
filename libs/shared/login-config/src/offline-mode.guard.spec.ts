@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AppModeService } from './app-mode.service';
 import { LocalStorageService } from './local-storage.service';
 import { OFFLINE_CAPABLE, offlineModeGuard } from './offline-mode.guard';
+import { UnsavedWorkService } from './unsaved-work.service';
 
 @Component({ selector: 'keira-test-home', template: 'home' })
 class HomeComponent {}
@@ -21,6 +22,7 @@ describe('offlineModeGuard', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: LocalStorageService, useValue: { setItem: () => undefined, removeItem: () => undefined } },
+        { provide: UnsavedWorkService, useValue: { confirmDiscard: () => Promise.resolve(true) } },
         provideRouter([
           {
             path: '',

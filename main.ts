@@ -16,6 +16,7 @@ import {
 import * as settings from 'electron-settings';
 import * as path from 'path';
 import * as url from 'url';
+import { UnsavedWorkDialogTexts, unsavedWorkDialogTexts } from './unsaved-work-dialog-texts.model';
 
 let win;
 const args = process.argv.slice(1);
@@ -44,6 +45,9 @@ function connectMpqWorker(event: Electron.IpcMainEvent): void {
 
 function registerIpcHandlers(): void {
   ipcMain.on('mpq:connect', connectMpqWorker);
+  ipcMain.on('unsaved-work:dialog-texts', (_event, texts: UnsavedWorkDialogTexts) => {
+    Object.assign(unsavedWorkDialogTexts, texts);
+  });
   ipcMain.handle('dialog:open', (event, options: OpenDialogOptions) =>
     dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) as BrowserWindow, options),
   );
@@ -116,6 +120,25 @@ function createWindow() {
   win.webContents.on('new-window', function (event, link) {
     event.preventDefault();
     shell.openExternal(link);
+  });
+
+  win.webContents.on('will-prevent-unload', (event) => {
+    const { title, content, yes, no } = unsavedWorkDialogTexts;
+    if (!title || !content || !yes || !no) {
+      event.preventDefault();
+      return;
+    }
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      buttons: [yes, no],
+      defaultId: 1,
+      cancelId: 1,
+      title,
+      message: content,
+    });
+    if (choice === 0) {
+      event.preventDefault();
+    }
   });
 }
 

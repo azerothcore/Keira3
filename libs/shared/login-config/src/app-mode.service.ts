@@ -1,6 +1,7 @@
 import { inject, Service, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { LocalStorageService } from './local-storage.service';
+import { UnsavedWorkService } from './unsaved-work.service';
 
 /**
  * Offline mode: the user skipped the MySQL login and only the game client editors are available.
@@ -10,6 +11,7 @@ import { LocalStorageService } from './local-storage.service';
 export class AppModeService {
   private readonly localStorageService = inject(LocalStorageService);
   private readonly router = inject(Router);
+  private readonly unsavedWorkService = inject(UnsavedWorkService);
 
   readonly KEY = 'offlineMode';
 
@@ -27,7 +29,10 @@ export class AppModeService {
     void this.router.navigateByUrl('/');
   }
 
-  leaveOffline(): void {
+  async leaveOffline(): Promise<void> {
+    if (!(await this.unsavedWorkService.confirmDiscard())) {
+      return;
+    }
     this._offline.set(false);
     this.localStorageService.removeItem(this.KEY);
     this.skipAutoConnect = true;

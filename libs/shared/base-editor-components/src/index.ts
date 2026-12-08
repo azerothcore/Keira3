@@ -3,6 +3,7 @@ export * from './editor-buttons/editor-buttons.component';
 export * from './highlightjs-wrapper/highlightjs-wrapper.component';
 
 export * from './modal-confirm/modal-confirm.component';
+export * from './confirm-modal/confirm-modal';
 
 export * from './top-bar/top-bar.component';
 

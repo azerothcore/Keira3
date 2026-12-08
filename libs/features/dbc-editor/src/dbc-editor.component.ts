@@ -3,8 +3,8 @@ import { CanDeactivateFn } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { firstValueFrom } from 'rxjs';
-import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
+import { askConfirm } from '@keira/shared/base-editor-components';
+import { UnsavedWorkService } from '@keira/shared/login-config';
 import { DbcCodecService } from './dbc-codec.service';
 import { CellEdit, CellPosition, DBC_BUILD, LoadedDbc, LOCALE_COUNT, SEARCH_DELAY } from './dbc-editor.model';
 import { allRows, filterRows, gridColumns, parseCell, rowsAfterDelete } from './dbc-editor.utils';
@@ -23,6 +23,7 @@ export class DbcEditorComponent implements OnDestroy {
   private readonly modalService = inject(BsModalService);
   private readonly toastrService = inject(ToastrService);
   private readonly translateService = inject(TranslateService);
+  private readonly unsavedWorkService = inject(UnsavedWorkService);
 
   protected readonly DBC_BUILD = DBC_BUILD;
   protected readonly isElectron = this.files.isElectron();
@@ -51,9 +52,11 @@ export class DbcEditorComponent implements OnDestroy {
 
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private pendingDiscard: Promise<boolean> | undefined;
+  private readonly unregister = this.unsavedWorkService.register(() => this.dirty());
 
   ngOnDestroy(): void {
     clearTimeout(this.searchTimer);
+    this.unregister();
   }
 
   protected onDragOver(event: DragEvent): void {
@@ -129,16 +132,9 @@ export class DbcEditorComponent implements OnDestroy {
   }
 
   private askDiscard(): Promise<boolean> {
-    const modalRef = this.modalService.show(ModalConfirmComponent, {
-      initialState: {
-        title: this.translateService.instant('DBC_EDITOR.DISCARD_TITLE'),
-        content: this.translateService.instant('DBC_EDITOR.DISCARD_CONTENT', { name: (this.dbc() as LoadedDbc).name }),
-      },
-      // Only Yes, No and × settle the answer: a backdrop click or Esc would close the modal without one.
-      ignoreBackdropClick: true,
-      keyboard: false,
+    return askConfirm(this.modalService, this.translateService, 'DBC_EDITOR.DISCARD_TITLE', 'DBC_EDITOR.DISCARD_CONTENT', {
+      name: (this.dbc() as LoadedDbc).name,
     });
-    return firstValueFrom((modalRef.content as ModalConfirmComponent).onClose);
   }
 
   protected onLocaleChange(event: Event): void {

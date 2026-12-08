@@ -9,6 +9,10 @@
     "YES": "是",
     "NO": "否"
   },
+  "UNSAVED_WORK": {
+    "DISCARD_TITLE": "放弃更改？",
+    "DISCARD_CONTENT": "游戏客户端编辑器中有未保存的更改。要放弃吗？"
+  },
   "CREATE": {
     "CREATE_NEW": "新建",
     "CREATE_A_NEW": "新建一个 <strong>{{ ENTITY_TABLE }}</strong>，选择一个未使用的 <strong>{{ ENTITY_ID_FIELD }}</strong>:",
