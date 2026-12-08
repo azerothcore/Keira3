@@ -5,7 +5,7 @@ import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { of, Subject } from 'rxjs';
+import { NEVER, of, Subject } from 'rxjs';
 import { ModalConfirmComponent } from '@keira/shared/base-editor-components';
 import { UnsavedWorkService } from '@keira/shared/login-config';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
@@ -99,7 +99,7 @@ describe('DbcEditorComponent', () => {
       download: vi.fn(),
     };
     const toastr = { success: vi.fn(), error: vi.fn() };
-    const modalService = { show: vi.fn(() => ({ content: { onClose: of(confirm) } })) };
+    const modalService = { show: vi.fn(() => ({ content: { onClose: of(confirm) }, onHidden: NEVER })) };
     TestBed.configureTestingModule({
       imports: [DbcEditorComponent, TranslateTestingModule],
       providers: [
@@ -440,7 +440,7 @@ describe('DbcEditorComponent', () => {
   it('asks once when a navigation supersedes one still waiting for the answer', async () => {
     const { page, fixture, modalService } = setup();
     const answer = new Subject<boolean>();
-    modalService.show.mockReturnValue({ content: { onClose: answer } });
+    modalService.show.mockReturnValue({ content: { onClose: answer }, onHidden: NEVER });
     const leave = () =>
       dbcEditorCanDeactivate(fixture.componentInstance, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot);
     await page.pick(family());
@@ -457,6 +457,24 @@ describe('DbcEditorComponent', () => {
     const third = leave();
     answer.next(false);
     await expect(third).resolves.toBe(false);
+    expect(modalService.show).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats the modal going away without an answer (e.g. browser Back) as declining, and asks again later', async () => {
+    const { page, fixture, modalService } = setup();
+    const hidden = new Subject<void>();
+    modalService.show.mockReturnValue({ content: { onClose: NEVER }, onHidden: hidden });
+    const leave = () =>
+      dbcEditorCanDeactivate(fixture.componentInstance, {} as ActivatedRouteSnapshot, {} as RouterStateSnapshot, {} as RouterStateSnapshot);
+    await page.pick(family());
+    await page.edit(0, 11, 'Changed');
+
+    const first = leave();
+    hidden.next();
+    await expect(first).resolves.toBe(false);
+
+    modalService.show.mockReturnValue({ content: { onClose: of(true) }, onHidden: NEVER });
+    await expect(leave()).resolves.toBe(true);
     expect(modalService.show).toHaveBeenCalledTimes(2);
   });
 

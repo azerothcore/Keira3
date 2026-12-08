@@ -2,13 +2,13 @@ import { vi } from 'vitest';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { of } from 'rxjs';
+import { NEVER, of, Subject } from 'rxjs';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { UnsavedWorkService } from './unsaved-work.service';
 
 describe(UnsavedWorkService.name, () => {
   const setup = (confirm = true) => {
-    const modalService = { show: vi.fn(() => ({ content: { onClose: of(confirm) } })) };
+    const modalService = { show: vi.fn(() => ({ content: { onClose: of(confirm) }, onHidden: NEVER })) };
     TestBed.configureTestingModule({
       imports: [TranslateTestingModule],
       providers: [provideZonelessChangeDetection(), { provide: BsModalService, useValue: modalService }],
@@ -83,6 +83,21 @@ describe(UnsavedWorkService.name, () => {
     expect(modalService.show).toHaveBeenCalledTimes(1);
 
     await service.confirmDiscard();
+    expect(modalService.show).toHaveBeenCalledTimes(2);
+  });
+
+  it('confirmDiscard() does not stay stuck when the modal is dismissed without an answer (e.g. browser Back)', async () => {
+    const { service, modalService } = setup();
+    service.register(() => true);
+    const hidden = new Subject<void>();
+    modalService.show.mockReturnValue({ content: { onClose: NEVER }, onHidden: hidden });
+
+    const first = service.confirmDiscard();
+    hidden.next();
+    await expect(first).resolves.toBe(false);
+
+    modalService.show.mockReturnValue({ content: { onClose: of(true) }, onHidden: NEVER });
+    await expect(service.confirmDiscard()).resolves.toBe(true);
     expect(modalService.show).toHaveBeenCalledTimes(2);
   });
 
