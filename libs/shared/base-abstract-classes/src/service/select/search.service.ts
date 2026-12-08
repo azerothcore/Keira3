@@ -1,10 +1,13 @@
 import { FormControl, FormGroup } from '@angular/forms';
 import { QueryForm, StringKeys, TableRow } from '@keira/shared/constants';
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, inject } from '@angular/core';
 import { BaseQueryService } from '@keira/shared/db-layer';
 import { ModelForm, ModelNestedForm, SubscriptionHandler } from '@keira/shared/utils';
+import { ToastrService } from 'ngx-toastr';
 
 export abstract class SearchService<T extends TableRow> extends SubscriptionHandler {
+  protected readonly toastrService = inject(ToastrService);
+
   query: string = '';
   rows: T[] | undefined;
   pageOffset = 0; // Initialize to the first page
@@ -51,9 +54,15 @@ export abstract class SearchService<T extends TableRow> extends SubscriptionHand
     this.pageOffset = 0;
 
     this.subscriptions.push(
-      this.queryService.query<T>(this.query).subscribe((data) => {
-        this.rows = data as T[];
-        changeDetectorRef.markForCheck();
+      this.queryService.query<T>(this.query).subscribe({
+        next: (data) => {
+          this.rows = data as T[];
+          changeDetectorRef.markForCheck();
+        },
+        error: () => {
+          this.toastrService.error('Error when executing the query!', 'Query error');
+          changeDetectorRef.markForCheck();
+        },
       }),
     );
   }

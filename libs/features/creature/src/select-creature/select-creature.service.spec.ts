@@ -4,6 +4,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 
+import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { SaiCreatureHandlerService } from '../sai-creature-handler.service';
@@ -17,6 +18,8 @@ describe('SelectCreatureService', () => {
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
+
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         CreatureHandlerService,
         SaiCreatureHandlerService,
         SelectCreatureService,

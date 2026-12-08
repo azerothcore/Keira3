@@ -3,6 +3,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 
+import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 import { SelectBroadcastTextService } from './select-broadcast-text.service';
 import { BroadcastTextHandlerService } from './broadcast-text-handler.service';
@@ -14,6 +15,8 @@ describe(SelectBroadcastTextService.name, () => {
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
+
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         SelectBroadcastTextService,
         BroadcastTextHandlerService,
       ],

@@ -4,6 +4,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 
+import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 import { QuestHandlerService } from '../quest-handler.service';
 import { SelectQuestService } from './select-quest.service';
@@ -16,6 +17,8 @@ describe('SelectQuestService', () => {
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
+
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         QuestHandlerService,
         SelectQuestService,
       ],

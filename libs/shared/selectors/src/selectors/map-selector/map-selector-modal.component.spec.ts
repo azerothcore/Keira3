@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 
 import { MapSelectorModalComponent } from './map-selector-modal.component';
@@ -19,6 +20,8 @@ describe('MapSelectorModalComponent', () => {
         { provide: SqliteService, useValue: instance(mock(SqliteService)) },
         BsModalRef,
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
+
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
     }).compileComponents();
   });

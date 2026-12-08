@@ -2,8 +2,9 @@ import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { inject, Service, provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
+import { ToastrService } from 'ngx-toastr';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 
 import { ITEM_TEMPLATE_SEARCH_FIELDS, ITEM_TEMPLATE_TABLE, ItemTemplate } from '@keira/shared/acore-world-model';
@@ -20,6 +21,7 @@ describe('SearchService', () => {
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
     }),
   );
@@ -78,6 +80,19 @@ describe('SearchService', () => {
 
     expect(spy).toHaveBeenCalledWith(newQuery);
     expect(service.rows).toEqual(newRows as any);
+  });
+
+  it('onSearch() should notify the user when the query fails', () => {
+    const { service } = setup();
+    vi.spyOn(TestBed.inject(MysqlQueryService), 'query').mockReturnValue(throwError(() => new Error('connection lost')));
+    const toastrSpy = vi.spyOn(TestBed.inject(ToastrService), 'error');
+    service.rows = undefined;
+    service.query = newQuery;
+
+    service.onSearch(mockChangeDetectorRef);
+
+    expect(toastrSpy).toHaveBeenCalledWith('Error when executing the query!', 'Query error');
+    expect(service.rows).toBeUndefined();
   });
 
   describe('when the sub-class supplies orderFields', () => {
