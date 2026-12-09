@@ -43,6 +43,8 @@
   "CANCEL": "Отменить",
   "QUERY_ERROR_TITLE": "Ошибка запроса",
   "QUERY_ERROR_MESSAGE": "Ошибка при выполнении запроса!",
+  "DB_CONNECTION_LOST": "Соединение с базой данных потеряно",
+  "DB_CONNECTION_RESTORED": "Соединение с базой данных восстановлено",
   "SELECTORS": {
     "ENABLED": "Включено",
     "DISABLED": "Отключено",
