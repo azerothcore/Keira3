@@ -81,7 +81,7 @@ describe('AppComponent', () => {
 
       expect(toastrService.success).toHaveBeenCalledTimes(0);
       expect(toastrService.error).toHaveBeenCalledTimes(1);
-      expect(toastrService.error).toHaveBeenCalledWith('Database connection lost');
+      expect(toastrService.error).toHaveBeenCalledWith('DB_CONNECTION.LOST');
     });
 
     it('should correctly react on connectionLost$ [reconnected]', () => {
@@ -94,7 +94,7 @@ describe('AppComponent', () => {
 
       expect(toastrService.error).toHaveBeenCalledTimes(0);
       expect(toastrService.success).toHaveBeenCalledTimes(1);
-      expect(toastrService.success).toHaveBeenCalledWith('Database reconnected');
+      expect(toastrService.success).toHaveBeenCalledWith('DB_CONNECTION.RESTORED');
     });
   });
 

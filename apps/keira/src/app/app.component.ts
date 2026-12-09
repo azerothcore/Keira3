@@ -93,9 +93,9 @@ export class AppComponent extends SubscriptionHandler implements OnInit {
     this.subscriptions.push(
       this.mysqlService.connectionLost$.pipe(distinctUntilChanged()).subscribe((status) => {
         if (!status) {
-          this.toastrService.error('Database connection lost');
+          this.toastrService.error(this.translateService.instant('DB_CONNECTION.LOST'));
         } else {
-          this.toastrService.success('Database reconnected');
+          this.toastrService.success(this.translateService.instant('DB_CONNECTION.RESTORED'));
         }
       }),
     );

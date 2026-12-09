@@ -13,6 +13,10 @@
     "DISCARD_TITLE": "Discard changes?",
     "DISCARD_CONTENT": "A game client editor has unsaved changes. Discard them?"
   },
+  "DB_CONNECTION": {
+    "LOST": "Database connection lost",
+    "RESTORED": "Database reconnected"
+  },
   "CREATE": {
     "CREATE_NEW": "Create New",
     "CREATE_A_NEW": "Create a new <strong>{{ ENTITY_TABLE }}</strong> by selecting an empty <strong>{{ ENTITY_ID_FIELD }}</strong>:",
@@ -22,6 +26,7 @@
   },
   "CONNECTED": "Connected",
   "SEARCH": "Search",
+  "SEARCH_ERROR": "Error while searching. Please check the database connection and try again.",
   "SELECT": "Select",
   "SELECT_EXISTING": "Select existing",
   "DOWNLOAD": "Download",

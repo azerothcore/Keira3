@@ -13,6 +13,10 @@
     "DISCARD_TITLE": "¿Descartar los cambios?",
     "DISCARD_CONTENT": "Un editor del cliente del juego tiene cambios sin guardar. ¿Descartarlos?"
   },
+  "DB_CONNECTION": {
+    "LOST": "Conexión a la base de datos perdida",
+    "RESTORED": "Base de datos reconectada"
+  },
   "CREATE": {
     "CREATE_NEW": "Crear nuevo",
     "CREATE_A_NEW": "Crear nuevo <strong>{{ ENTITY_TABLE }}</strong> seleccionando un <strong>{{ ENTITY_ID_FIELD }}</strong>:",
@@ -22,6 +26,7 @@
   },
   "CONNECTED": "Conectado",
   "SEARCH": "Buscar",
+  "SEARCH_ERROR": "Error al buscar. Comprueba la conexión a la base de datos e inténtalo de nuevo.",
   "SELECT": "Seleccionar",
   "SELECT_EXISTING": "Seleccionar existente",
   "DOWNLOAD": "Descargar",

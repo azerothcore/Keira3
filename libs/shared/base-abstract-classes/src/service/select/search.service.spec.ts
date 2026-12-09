@@ -2,7 +2,9 @@ import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { inject, Service, provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
+import { of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 
@@ -20,6 +22,8 @@ describe('SearchService', () => {
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
+        { provide: TranslateService, useValue: instance(mock(TranslateService)) },
       ],
     }),
   );
@@ -78,6 +82,22 @@ describe('SearchService', () => {
 
     expect(spy).toHaveBeenCalledWith(newQuery);
     expect(service.rows).toEqual(newRows as any);
+  });
+
+  it('onSearch() should show a translated error toast and leave the rows untouched when the query fails', () => {
+    const { service } = setup();
+    vi.spyOn(TestBed.inject(MysqlQueryService), 'query').mockReturnValue(throwError(() => new Error('mock error')));
+    const translateSpy = vi.spyOn(TestBed.inject(TranslateService), 'instant').mockReturnValue('translated error');
+    const toastrErrorSpy = vi.spyOn(TestBed.inject(ToastrService), 'error').mockImplementation(() => undefined as any);
+    const previousRows = [{ entry: 1 }] as ItemTemplate[];
+    service.rows = previousRows;
+    service.query = newQuery;
+
+    service.onSearch(mockChangeDetectorRef);
+
+    expect(translateSpy).toHaveBeenCalledExactlyOnceWith('SEARCH_ERROR');
+    expect(toastrErrorSpy).toHaveBeenCalledExactlyOnceWith('translated error');
+    expect(service.rows).toBe(previousRows);
   });
 
   describe('when the sub-class supplies orderFields', () => {

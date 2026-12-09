@@ -209,7 +209,11 @@ export class MysqlService {
   dbQuery<T extends TableRow>(queryString: string, values?: string[]): Observable<MysqlResult<T>> {
     return new Observable<MysqlResult<T>>((subscriber) => {
       if (this.reconnecting) {
-        console.error(`Reconnection in progress while trying to run query: ${queryString}`);
+        const message = `Reconnection in progress while trying to run query: ${queryString}`;
+        console.error(message);
+        // without this, the observable never terminates: callers are left waiting forever with no error and no result
+        subscriber.error({ message, code: 'RECONNECTING' } as QueryError);
+        subscriber.complete();
         return;
       }
 

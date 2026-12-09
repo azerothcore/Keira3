@@ -3,6 +3,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { instance, mock } from 'ts-mockito';
+import { ToastrService } from 'ngx-toastr';
 
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { FactionSearchService } from '../../search/faction-search.service';
@@ -18,6 +19,7 @@ describe('QuestFactionSelectorModalComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         BsModalRef,
         { provide: SqliteService, useValue: instance(mock(SqliteService)) },
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },

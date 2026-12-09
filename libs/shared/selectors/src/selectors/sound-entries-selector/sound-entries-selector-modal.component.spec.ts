@@ -5,6 +5,7 @@ import { MysqlQueryService, SqliteService } from '@keira/shared/db-layer';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { instance, mock } from 'ts-mockito';
+import { ToastrService } from 'ngx-toastr';
 import { SoundEntriesSearchService } from '../../search/sound-entries-search.service';
 import { SoundEntriesSelectorModalComponent } from './sound-entries-selector-modal.component';
 
@@ -15,6 +16,7 @@ describe('SoundEntriesSelectorModalComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         BsModalRef,
         { provide: SqliteService, useValue: instance(mock(SqliteService)) },
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },

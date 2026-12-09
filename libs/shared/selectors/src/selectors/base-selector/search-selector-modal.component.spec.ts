@@ -4,6 +4,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { instance, mock } from 'ts-mockito';
+import { ToastrService } from 'ngx-toastr';
 
 import { ItemSelectorModalComponent } from '../item-selector/item-selector-modal.component';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
@@ -18,6 +19,7 @@ describe('SearchSelectorModalComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         BsModalRef,
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
       ],

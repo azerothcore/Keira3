@@ -3,6 +3,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { instance, mock } from 'ts-mockito';
+import { ToastrService } from 'ngx-toastr';
 import { GameTeleSelectorModalComponent } from './game-tele-selector-modal.component';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { MysqlQueryService } from '@keira/shared/db-layer';
@@ -15,6 +16,7 @@ describe('GameTeleSelectorModalComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         BsModalRef,
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
       ],

@@ -5,6 +5,8 @@ import { provideRouter } from '@angular/router';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 
 import { instance, mock } from 'ts-mockito';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
 import { ItemHandlerService } from '../item-handler.service';
 import { SelectItemService } from './select-item.service';
 
@@ -15,6 +17,8 @@ describe('SelectItemService', () => {
         provideRouter([]),
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
+        { provide: TranslateService, useValue: instance(mock(TranslateService)) },
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
         ItemHandlerService,
         SelectItemService,

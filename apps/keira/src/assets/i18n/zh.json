@@ -13,6 +13,10 @@
     "DISCARD_TITLE": "放弃更改？",
     "DISCARD_CONTENT": "游戏客户端编辑器中有未保存的更改。要放弃吗？"
   },
+  "DB_CONNECTION": {
+    "LOST": "数据库连接已断开",
+    "RESTORED": "数据库已重新连接"
+  },
   "CREATE": {
     "CREATE_NEW": "新建",
     "CREATE_A_NEW": "新建一个 <strong>{{ ENTITY_TABLE }}</strong>，选择一个未使用的 <strong>{{ ENTITY_ID_FIELD }}</strong>:",
@@ -22,6 +26,7 @@
   },
   "CONNECTED": "连接",
   "SEARCH": "搜索",
+  "SEARCH_ERROR": "搜索时发生错误。请检查数据库连接后重试。",
   "SELECT": "选择",
   "SELECT_EXISTING": "选择已有的",
   "DOWNLOAD": "下载",

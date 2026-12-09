@@ -3,6 +3,8 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { instance, mock } from 'ts-mockito';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
 
 import { SqliteQueryService } from '@keira/shared/db-layer';
 import { SoundEntriesSearchService } from './sound-entries-search.service';
@@ -13,6 +15,8 @@ describe('SoundEntriesSearchService', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
+        { provide: TranslateService, useValue: instance(mock(TranslateService)) },
         { provide: SqliteQueryService, useValue: instance(mock(SqliteQueryService)) },
       ],
     }),

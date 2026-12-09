@@ -7,7 +7,9 @@ import { MysqlQueryService } from '@keira/shared/db-layer';
 import { SaiHandlerService } from '@keira/shared/sai-editor';
 import { EditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModalDirective } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
 import { of } from 'rxjs';
+import { instance, mock } from 'ts-mockito';
 import { SaiSearchEntityComponent } from './sai-search-entity.component';
 
 describe('SaiSearchEntityComponent', () => {
@@ -44,7 +46,12 @@ describe('SaiSearchEntityComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ModalDirective, SaiSearchEntityComponent, TranslateTestingModule],
-      providers: [provideRouter([]), provideZonelessChangeDetection(), provideNoopAnimations()],
+      providers: [
+        provideRouter([]),
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
+      ],
     }).compileComponents();
   });
 

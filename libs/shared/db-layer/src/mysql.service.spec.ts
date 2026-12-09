@@ -266,19 +266,21 @@ describe('MysqlService', () => {
       });
     });
 
-    it('should give error if reconnection is in progress', () => {
+    it('should emit an error (not just log one) if reconnection is in progress', () => {
       const { service } = setup();
       (service as any).mysql = new MockMySql();
       service['_reconnecting'] = true;
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const queryStr = '--some mock query';
+      const next = vi.fn();
+      const error = vi.fn();
 
-      const obs = service.dbQuery(queryStr);
+      service.dbQuery(queryStr).subscribe({ next, error });
 
-      obs.subscribe(() => {
-        expect(console.error).toHaveBeenCalledTimes(1);
-        expect(console.error).toHaveBeenCalledWith(`Reconnection in progress while trying to run query: ${queryStr}`);
-      });
+      const message = `Reconnection in progress while trying to run query: ${queryStr}`;
+      expect(console.error).toHaveBeenCalledExactlyOnceWith(message);
+      expect(next).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledExactlyOnceWith({ message, code: 'RECONNECTING' });
     });
   });
 
