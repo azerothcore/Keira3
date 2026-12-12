@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
 import { instance, mock } from 'ts-mockito';
 
 import { ItemSelectorModalComponent } from '../item-selector/item-selector-modal.component';
@@ -24,6 +25,8 @@ describe('BaseSelectorModalComponent', () => {
         provideNoopAnimations(),
         BsModalRef,
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
+
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
     }).compileComponents();
   });

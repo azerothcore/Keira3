@@ -3,9 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BroadcastText } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
+import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
 import { vi } from 'vitest';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { BroadcastTextRow, getBroadcastTextRow } from './broadcast-text-browser.model';
 import { BroadcastTextBrowserService } from './broadcast-text-browser.service';
 
@@ -17,10 +20,12 @@ describe('BroadcastTextBrowserService', () => {
 
   beforeEach(() =>
     TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
       providers: [
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
     }),
   );
@@ -104,6 +109,34 @@ describe('BroadcastTextBrowserService', () => {
       service.onSearch(changeDetectorRef);
 
       expect(service.selectedRow).toBeUndefined();
+    });
+
+    it('should notify the user when the search query fails', () => {
+      const { service, queryService } = setup();
+      vi.spyOn(queryService, 'query').mockReturnValue(throwError(() => new Error('connection lost')));
+      const instant = vi.spyOn(TestBed.inject(TranslateService), 'instant').mockImplementation((key) => `t(${key})`);
+      const toastrSpy = vi.spyOn(TestBed.inject(ToastrService), 'error');
+
+      service.onSearch(changeDetectorRef);
+
+      expect(instant).toHaveBeenCalledWith('QUERY_ERROR_MESSAGE');
+      expect(instant).toHaveBeenCalledWith('QUERY_ERROR_TITLE');
+      expect(toastrSpy).toHaveBeenCalledWith('t(QUERY_ERROR_MESSAGE)', 't(QUERY_ERROR_TITLE)');
+      expect(service.rows).toBeUndefined();
+    });
+
+    it('should notify the user when loading the rows around a single hit fails', () => {
+      const { service, queryService } = setup();
+      vi.spyOn(queryService, 'query')
+        .mockReturnValueOnce(of([broadcastText(25)]))
+        .mockReturnValueOnce(throwError(() => new Error('connection lost')));
+      vi.spyOn(TestBed.inject(TranslateService), 'instant').mockImplementation((key) => `t(${key})`);
+      const toastrSpy = vi.spyOn(TestBed.inject(ToastrService), 'error');
+
+      service.onSearch(changeDetectorRef);
+
+      expect(toastrSpy).toHaveBeenCalledWith('t(QUERY_ERROR_MESSAGE)', 't(QUERY_ERROR_TITLE)');
+      expect(service.rows).toBeUndefined();
     });
   });
 

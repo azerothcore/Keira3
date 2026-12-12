@@ -8,6 +8,7 @@ import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
 import { BsModalService, ModalDirective } from 'ngx-bootstrap/modal';
 import { instance, mock } from 'ts-mockito';
+import { ToastrService } from 'ngx-toastr';
 import { ItemSelectorBtnComponent } from '../item-selector/item-selector-btn.component';
 import { ItemSelectorModalComponent } from '../item-selector/item-selector-modal.component';
 import { MysqlService } from '@keira/shared/db-layer';
@@ -24,7 +25,12 @@ import { HighlightjsWrapperComponent } from '@keira/shared/base-editor-component
     TranslateTestingModule,
     ItemSelectorModalComponent,
   ],
-  providers: [provideZonelessChangeDetection(), provideNoopAnimations(), { provide: MysqlService, useValue: instance(mock(MysqlService)) }],
+  providers: [
+    provideZonelessChangeDetection(),
+    provideNoopAnimations(),
+    { provide: MysqlService, useValue: instance(mock(MysqlService)) },
+    { provide: ToastrService, useValue: instance(mock(ToastrService)) },
+  ],
 })
 class TestModule {}
 
