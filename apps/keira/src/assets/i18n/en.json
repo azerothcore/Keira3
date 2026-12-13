@@ -850,6 +850,8 @@
       "CHANCE": "This is the probability of the event to occur as a percentage from 0-100. Example: if you want the event to occur roughly half of the time, then set this to 50.",
       "TIMED_ACTIONLISTS": "All smart_scripts having source_type = 9 and entryorguid between CreatureID * 100 and CreatureID * 100 + 100",
       "TIMED_ACTIONLISTS_OPEN_HINT": "Click a row to open its timed actionlist in the SmartAI editor",
+      "TIMED_ACTIONLISTS_TITLE": "Creature's Timed Actionlists",
+      "GUID_SCRIPTS_TITLE": "Creature's GUID-specific SmartAI",
       "GUID_SCRIPTS": "All smart_scripts having source_type = 0 and entryorguid equal to the negated guid of one of this creature's spawns",
       "GUID_SCRIPTS_OPEN_HINT": "Click a row to open its GUID-specific script in the SmartAI editor",
       "CREATE_TIMED_ACTIONLIST": "Create timed actionlist {{id}}",

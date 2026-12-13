@@ -606,7 +606,7 @@
     @if (showTimedActionlists) {
       <div class="content-block">
         <p class="lead">
-          Creature's Timed Actionlists
+          {{ 'SMARTAI.EDITOR.TIMED_ACTIONLISTS_TITLE' | translate }}
           <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'SMARTAI.EDITOR.TIMED_ACTIONLISTS' | translate"></i>
         </p>
         <keira-timed-actionlist [creatureId]="entryOrGuid" (timedActionlistOpened)="openTimedActionlist($event)" />
@@ -614,7 +614,7 @@
 
       <div class="content-block">
         <p class="lead">
-          Creature's GUID-specific SmartAI
+          {{ 'SMARTAI.EDITOR.GUID_SCRIPTS_TITLE' | translate }}
           <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'SMARTAI.EDITOR.GUID_SCRIPTS' | translate"></i>
         </p>
         <keira-guid-scripts [creatureId]="entryOrGuid" (guidScriptOpened)="openGuidScript($event)" />

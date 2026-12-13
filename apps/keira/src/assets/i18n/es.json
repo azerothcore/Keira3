@@ -850,6 +850,8 @@
       "CHANCE": "Esta es la probabilidad de que ocurra el evento como porcentaje de 0 a 100. Ejemplo: Si deseas que el evento ocurra casi la mitad de las veces, entonces coloca el valor 50.",
       "TIMED_ACTIONLISTS": "Todos los smart_scripts que tengan source_type = 9 y entryorguid entre CreatureID * 100 y CreatureID * 100 + 100",
       "TIMED_ACTIONLISTS_OPEN_HINT": "Haz clic en una fila para abrir su timed actionlist en el editor SmartAI",
+      "TIMED_ACTIONLISTS_TITLE": "Listas de acciones temporizadas de la criatura",
+      "GUID_SCRIPTS_TITLE": "SmartAI específico de GUID de la criatura",
       "GUID_SCRIPTS": "Todos los smart_scripts con source_type = 0 y entryorguid igual al guid negado de uno de los spawns de esta criatura",
       "GUID_SCRIPTS_OPEN_HINT": "Haz clic en una fila para abrir su script específico de GUID en el editor SmartAI",
       "CREATE_TIMED_ACTIONLIST": "Crear la timed actionlist {{id}}",
