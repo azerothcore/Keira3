@@ -5,17 +5,19 @@ export interface SessionSqlEntry {
   query: string;
 }
 
-/** Queries added from any editor while running, kept until the app is closed, so they can be reviewed and saved together later. */
+/** Queries added from any editor while running, kept until the app disconnects or is closed, so they can be reviewed and saved together later. */
 @Service()
 export class SessionSqlService {
   private readonly _entries = signal<SessionSqlEntry[]>([]);
   readonly entries = this._entries.asReadonly();
 
-  add(table: string, query: string): void {
+  /** Returns whether the query was added: an empty one is ignored. */
+  add(table: string, query: string): boolean {
     if (!query) {
-      return;
+      return false;
     }
     this._entries.update((entries) => [...entries, { table, query }]);
+    return true;
   }
 
   remove(index: number): void {

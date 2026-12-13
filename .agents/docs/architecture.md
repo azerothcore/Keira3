@@ -15,5 +15,5 @@
 - `loot-editor` — `*_loot_template` building blocks.
 - `test-utils` — PageObject base classes for integration tests.
 - `utils` — `SubscriptionHandler` (base that auto-unsubscribes in `ngOnDestroy`), `compareObjFn`, `getPartial`, `ModelForm` type.
-- `common-services` — `ElectronService` (wraps `window.require`, exposes `isElectron()`), `ConfigService`, `LocationService`.
+- `common-services` — `ElectronService` (wraps `window.require`, exposes `isElectron()`), `ConfigService`, `LocationService`, `SessionSqlService`.
 - `config` — `KEIRA_APP_CONFIG_TOKEN`, `squelConfig`.

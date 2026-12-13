@@ -20,8 +20,8 @@ describe('SessionSqlService', () => {
   it('adds entries, keeping the order they were added in', () => {
     const service = TestBed.inject(SessionSqlService);
 
-    service.add('creature_template', '-- creature query');
-    service.add('item_template', '-- item query');
+    expect(service.add('creature_template', '-- creature query')).toBe(true);
+    expect(service.add('item_template', '-- item query')).toBe(true);
 
     expect(service.entries()).toEqual([
       { table: 'creature_template', query: '-- creature query' },
@@ -32,7 +32,7 @@ describe('SessionSqlService', () => {
   it('does not add an entry with an empty query', () => {
     const service = TestBed.inject(SessionSqlService);
 
-    service.add('creature_template', '');
+    expect(service.add('creature_template', '')).toBe(false);
 
     expect(service.entries()).toEqual([]);
   });

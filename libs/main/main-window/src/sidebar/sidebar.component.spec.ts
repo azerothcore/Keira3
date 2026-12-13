@@ -271,7 +271,13 @@ describe('SidebarComponent', () => {
   });
 
   describe('profile and menu by mode', () => {
-    const dbMenuSelectors = ['#sql-editor-toggle', '#collapse-all', '#creature-editor-toggle', '#unused-guid-search'];
+    const dbMenuSelectors = [
+      '#sql-editor-toggle',
+      '#session-sql-toggle',
+      '#collapse-all',
+      '#creature-editor-toggle',
+      '#unused-guid-search',
+    ];
 
     it('online, should show the connection, the disconnect button and the database editors', () => {
       TestBed.overrideProvider(MysqlService, {

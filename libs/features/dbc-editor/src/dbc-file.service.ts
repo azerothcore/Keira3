@@ -1,5 +1,6 @@
 import { inject, Service } from '@angular/core';
 import { ElectronService } from '@keira/shared/common-services';
+import { downloadFile } from '@keira/shared/utils';
 
 /** File system side of the DBC editor. Writing in place is Electron only; the web build downloads. */
 @Service()
@@ -20,11 +21,6 @@ export class DbcFileService {
   }
 
   download(fileName: string, bytes: Uint8Array): void {
-    const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadFile(fileName, bytes as Uint8Array<ArrayBuffer>, 'application/octet-stream');
   }
 }

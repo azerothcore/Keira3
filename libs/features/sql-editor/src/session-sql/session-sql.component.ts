@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ClipboardService } from 'ngx-clipboard';
 import { HighlightjsWrapperComponent } from '@keira/shared/base-editor-components';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
+import { downloadFile } from '@keira/shared/utils';
 
 @Component({
   selector: 'keira-session-sql',
@@ -35,11 +36,6 @@ export class SessionSqlComponent {
   }
 
   protected saveAllAsSql(): void {
-    const url = URL.createObjectURL(new Blob([this.combinedQuery()], { type: 'application/sql' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'session.sql';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadFile('session.sql', this.combinedQuery(), 'application/sql');
   }
 }

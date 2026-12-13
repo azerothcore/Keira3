@@ -1,5 +1,6 @@
 import { inject, Service } from '@angular/core';
 import { ElectronService } from '@keira/shared/common-services';
+import { downloadFile } from '@keira/shared/utils';
 import { BlpCodecService } from './blp-codec.service';
 import {
   DEFAULT_JPEG_QUALITY,
@@ -181,12 +182,7 @@ export class BlpConverterService {
   }
 
   download(fileName: string, bytes: Uint8Array, mime: string): void {
-    const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadFile(fileName, bytes as Uint8Array<ArrayBuffer>, mime);
   }
 
   /**
