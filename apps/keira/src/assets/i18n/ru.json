@@ -377,9 +377,9 @@
       "MATCHED_ROW": "Строка, найденная по вашему запросу"
     },
     "EXPORT_SQL": {
-      "BUTTON": "Export creature SQL",
-      "TOOLTIP": "Download a DELETE + INSERT script for this creature: creature_template and the tables keyed directly by its entry (model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, text, main SAI, spawns and spawn addons), plus its loot/pickpocketing/skinning loot templates. creature_formations and GUID-specific SAI scripts aren't included.",
-      "EMPTY": "Nothing to export for this creature"
+      "BUTTON": "Экспортировать SQL существа",
+      "TOOLTIP": "Скачать скрипт DELETE + INSERT для этого существа: creature_template и таблицы, напрямую привязанные к его entry (model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, text, основной SAI, spawns и spawn addons), а также его шаблоны добычи (loot/pickpocketing/skinning). creature_formations и GUID-специфичные скрипты SAI не включены.",
+      "EMPTY": "Для этого существа нечего экспортировать"
     }
   },
   "QUEST": {
