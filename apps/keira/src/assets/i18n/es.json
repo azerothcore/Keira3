@@ -378,7 +378,7 @@
     },
     "EXPORT_SQL": {
       "BUTTON": "Exportar SQL de la criatura",
-      "TOOLTIP": "Descarga un script DELETE + INSERT para esta criatura: creature_template y las tablas vinculadas directamente a su entry (model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, text, SAI principal, spawns y spawn addons), más sus loot templates de botín, bolsillo y despellejado. No se incluyen creature_formations ni los scripts SAI específicos por GUID.",
+      "TOOLTIP": "Descarga un script DELETE + INSERT para esta criatura: creature_template y las tablas vinculadas directamente a su entry (model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, quest giver/ender, text, SAI principal, spawns y spawn addons), más sus loot templates de botín, bolsillo y despellejado. No se incluyen creature_formations ni los scripts SAI específicos por GUID.",
       "EMPTY": "No hay nada para exportar de esta criatura"
     }
   },

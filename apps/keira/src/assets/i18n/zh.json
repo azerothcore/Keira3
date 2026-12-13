@@ -378,7 +378,7 @@
     },
     "EXPORT_SQL": {
       "BUTTON": "导出生物 SQL",
-      "TOOLTIP": "下载此生物的 DELETE + INSERT 脚本：creature_template 以及直接通过其 entry 关联的表（model、addon、resistance、spells、movement、on-kill reputation、equip template、vendor、default trainer、quest items、text、主 SAI、spawns 和 spawn addons），以及其掠夺、偷窃和剥皮战利品模板。不包含 creature_formations 和特定 GUID 的 SAI 脚本。",
+      "TOOLTIP": "下载此生物的 DELETE + INSERT 脚本：creature_template 以及直接通过其 entry 关联的表（model、addon、resistance、spells、movement、on-kill reputation、equip template、vendor、default trainer、quest items、quest giver/ender、text、主 SAI、spawns 和 spawn addons），以及其掠夺、偷窃和剥皮战利品模板。不包含 creature_formations 和特定 GUID 的 SAI 脚本。",
       "EMPTY": "此生物没有可导出的内容"
     }
   },
