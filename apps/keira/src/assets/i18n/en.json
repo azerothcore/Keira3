@@ -40,6 +40,7 @@
   "EXECUTE": "Execute",
   "EXECUTE_AND_COPY": "Execute & copy",
   "RELOAD": "Reload",
+  "SAVE_AS_SQL": "Save as .sql",
   "CANCEL": "Cancel",
   "QUERY_ERROR_TITLE": "Query error",
   "QUERY_ERROR_MESSAGE": "Error when executing the query!",

@@ -40,6 +40,7 @@
   "EXECUTE": "执行",
   "EXECUTE_AND_COPY": "执行并复制",
   "RELOAD": "重新加载",
+  "SAVE_AS_SQL": "另存为 .sql",
   "CANCEL": "取消",
   "QUERY_ERROR_TITLE": "查询错误",
   "QUERY_ERROR_MESSAGE": "执行查询时出错！",

@@ -40,6 +40,7 @@
   "EXECUTE": "Ejecutar",
   "EXECUTE_AND_COPY": "Ejecutar y copiar",
   "RELOAD": "Recargar",
+  "SAVE_AS_SQL": "Guardar como .sql",
   "CANCEL": "Cancelar",
   "QUERY_ERROR_TITLE": "Error de consulta",
   "QUERY_ERROR_MESSAGE": "¡Error al ejecutar la consulta!",
