@@ -41,6 +41,7 @@
   "EXECUTE_AND_COPY": "Ejecutar y copiar",
   "RELOAD": "Recargar",
   "SAVE_AS_SQL": "Guardar como .sql",
+  "ADD_TO_SESSION": "Agregar a la sesión",
   "CANCEL": "Cancelar",
   "QUERY_ERROR_TITLE": "Error de consulta",
   "QUERY_ERROR_MESSAGE": "¡Error al ejecutar la consulta!",
@@ -86,6 +87,7 @@
   "SIDEBAR": {
     "DASHBOARD": "Tablero",
     "SQL_EDITOR": "Editor SQL",
+    "SESSION_SQL": "SQL de la sesión",
     "COLLAPSE_ALL": "Contraer todo",
     "UNSAVED_CHANGES": "Cambios sin guardar",
     "DISCONNECT": "Desconectar",
@@ -252,6 +254,14 @@
     "AFFECTED_ROWS": "Líneas afectadas:",
     "HIDE_TRACE": "Ocultar traza",
     "SHOW_TRACE": "Mostrar traza"
+  },
+  "SESSION_SQL": {
+    "TITLE": "SQL de la sesión",
+    "TOOLTIP": "Consultas agregadas aquí desde el botón \"Agregar a la sesión\" de cualquier editor, se mantienen hasta cerrar la app",
+    "EMPTY": "Todavía no se agregó ninguna consulta a la sesión",
+    "COPY_ALL": "Copiar todo",
+    "SAVE_ALL": "Guardar todo como .sql",
+    "CLEAR_ALL": "Borrar todo"
   },
   "CREATURE": {
     "TEMPLATE": {

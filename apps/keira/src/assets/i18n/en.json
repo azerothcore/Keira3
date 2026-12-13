@@ -41,6 +41,7 @@
   "EXECUTE_AND_COPY": "Execute & copy",
   "RELOAD": "Reload",
   "SAVE_AS_SQL": "Save as .sql",
+  "ADD_TO_SESSION": "Add to session",
   "CANCEL": "Cancel",
   "QUERY_ERROR_TITLE": "Query error",
   "QUERY_ERROR_MESSAGE": "Error when executing the query!",
@@ -86,6 +87,7 @@
   "SIDEBAR": {
     "DASHBOARD": "Dashboard",
     "SQL_EDITOR": "SQL Editor",
+    "SESSION_SQL": "Session SQL",
     "COLLAPSE_ALL": "Collapse All",
     "UNSAVED_CHANGES": "Unsaved changes",
     "DISCONNECT": "Disconnect",
@@ -252,6 +254,14 @@
     "AFFECTED_ROWS": "Affected rows:",
     "HIDE_TRACE": "Hide trace",
     "SHOW_TRACE": "Show trace"
+  },
+  "SESSION_SQL": {
+    "TITLE": "Session SQL",
+    "TOOLTIP": "Queries added here from any editor's \"Add to session\" button, kept until the app is closed",
+    "EMPTY": "No query has been added to the session yet",
+    "COPY_ALL": "Copy all",
+    "SAVE_ALL": "Save all as .sql",
+    "CLEAR_ALL": "Clear all"
   },
   "CREATURE": {
     "TEMPLATE": {
