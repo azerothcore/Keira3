@@ -69,6 +69,7 @@ import { SaiEditorService } from './sai-editor.service';
 import { SaiHandlerService } from './sai-handler.service';
 import { TimedActionlistComponent } from './timed-actionlist/timed-actionlist.component';
 import { TimedActionlistSelection } from './timed-actionlist/timed-actionlist.model';
+import { GuidScriptsComponent } from './guid-scripts/guid-scripts.component';
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -97,6 +98,7 @@ import { AsyncPipe } from '@angular/common';
     EditorButtonsComponent,
     NgxDatatableModule,
     TimedActionlistComponent,
+    GuidScriptsComponent,
     AsyncPipe,
   ],
 })
@@ -195,6 +197,10 @@ export class SaiEditorComponent extends MultiRowEditorComponent<SmartScripts> im
 
   protected openTimedActionlist({ entryorguid, isNew }: TimedActionlistSelection): void {
     this.openScript({ source_type: SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST, entryorguid }, isNew);
+  }
+
+  protected openGuidScript(entryorguid: number): void {
+    this.openScript({ source_type: SAI_TYPES.SAI_TYPE_CREATURE, entryorguid }, false);
   }
 
   protected openOwnerCreatureScript(): void {
