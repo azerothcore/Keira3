@@ -35,6 +35,8 @@ describe('Helpers', () => {
   });
 
   describe('downloadFile(fileName, content, type)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
     it('saves the content as a file with the given name and type, then releases its URL', async () => {
       const createObjectURL = vi.fn((_blob: Blob) => 'blob:file');
       const revokeObjectURL = vi.fn();
@@ -50,8 +52,6 @@ describe('Helpers', () => {
       expect(link.download).toBe('creature.sql');
       expect(link.href).toBe('blob:file');
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:file');
-      vi.unstubAllGlobals();
-      click.mockRestore();
     });
   });
 });
