@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { EditorService } from '@keira/shared/base-abstract-classes';
 import { SessionSqlService } from '@keira/shared/common-services';
 import { TableRow } from '@keira/shared/constants';
-import { SubscriptionHandler } from '@keira/shared/utils';
+import { downloadFile, SubscriptionHandler } from '@keira/shared/utils';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ClipboardService } from 'ngx-clipboard';
@@ -53,12 +53,7 @@ export class QueryOutputComponent<T extends TableRow> extends SubscriptionHandle
   }
 
   saveAsSql(): void {
-    const url = URL.createObjectURL(new Blob([this.getQuery()], { type: 'application/sql' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${this.entityTable()}.sql`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadFile(`${this.entityTable()}.sql`, this.getQuery(), 'application/sql');
   }
 
   addToSession(): void {

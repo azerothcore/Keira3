@@ -1,5 +1,5 @@
 import { Conditions } from '@keira/shared/acore-world-model';
-import { getNumberOrString, getPartial } from './helpers';
+import { downloadFile, getNumberOrString, getPartial } from './helpers';
 
 describe('Helpers', () => {
   describe('getNumberOrString(value)', () => {
@@ -31,6 +31,27 @@ describe('Helpers', () => {
       };
 
       expect(getPartial<Conditions>(input, fields)).toEqual(output);
+    });
+  });
+
+  describe('downloadFile(fileName, content, type)', () => {
+    it('saves the content as a file with the given name and type, then releases its URL', async () => {
+      const createObjectURL = vi.fn((_blob: Blob) => 'blob:file');
+      const revokeObjectURL = vi.fn();
+      vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+      downloadFile('creature.sql', 'SELECT 1;', 'application/sql');
+
+      const blob = createObjectURL.mock.calls[0][0];
+      expect(blob.type).toBe('application/sql');
+      await expect(blob.text()).resolves.toBe('SELECT 1;');
+      const link = click.mock.contexts[0] as HTMLAnchorElement;
+      expect(link.download).toBe('creature.sql');
+      expect(link.href).toBe('blob:file');
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:file');
+      vi.unstubAllGlobals();
+      click.mockRestore();
     });
   });
 });
