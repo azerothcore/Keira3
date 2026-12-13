@@ -261,7 +261,8 @@
     "EMPTY": "No query has been added to the session yet",
     "COPY_ALL": "Copy all",
     "SAVE_ALL": "Save all as .sql",
-    "CLEAR_ALL": "Clear all"
+    "CLEAR_ALL": "Clear all",
+    "QUERY_ADDED": "Query added to session!"
   },
   "CREATURE": {
     "TEMPLATE": {

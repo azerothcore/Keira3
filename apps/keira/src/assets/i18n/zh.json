@@ -261,7 +261,8 @@
     "EMPTY": "尚未向会话添加任何查询",
     "COPY_ALL": "全部复制",
     "SAVE_ALL": "全部另存为 .sql",
-    "CLEAR_ALL": "全部清除"
+    "CLEAR_ALL": "全部清除",
+    "QUERY_ADDED": "查询已添加到会话！"
   },
   "CREATURE": {
     "TEMPLATE": {

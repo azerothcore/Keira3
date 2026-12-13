@@ -12,10 +12,10 @@
     } @else {
       <div class="row mb-2">
         <div class="col">
-          <button type="button" class="btn btn-secondary btn-sm" (click)="copyAll()" id="copy-all-btn">
+          <button type="button" class="btn btn-secondary btn-sm me-2" (click)="copyAll()" id="copy-all-btn">
             <i class="fa fa-copy fa-sm"></i> {{ 'SESSION_SQL.COPY_ALL' | translate }}
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="saveAllAsSql()" id="save-all-as-sql-btn">
+          <button type="button" class="btn btn-secondary btn-sm me-2" (click)="saveAllAsSql()" id="save-all-as-sql-btn">
             <i class="fa fa-download fa-sm"></i> {{ 'SESSION_SQL.SAVE_ALL' | translate }}
           </button>
           <button type="button" class="btn btn-danger btn-sm" (click)="clear()" id="clear-all-btn">

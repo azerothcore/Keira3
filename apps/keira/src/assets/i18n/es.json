@@ -261,7 +261,8 @@
     "EMPTY": "Todavía no se agregó ninguna consulta a la sesión",
     "COPY_ALL": "Copiar todo",
     "SAVE_ALL": "Guardar todo como .sql",
-    "CLEAR_ALL": "Borrar todo"
+    "CLEAR_ALL": "Borrar todo",
+    "QUERY_ADDED": "¡Consulta agregada a la sesión!"
   },
   "CREATURE": {
     "TEMPLATE": {
