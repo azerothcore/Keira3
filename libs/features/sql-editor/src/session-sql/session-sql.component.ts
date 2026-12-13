@@ -18,7 +18,7 @@ export class SessionSqlComponent {
 
   protected readonly combinedQuery = computed<string>(() =>
     this.entries()
-      .map((entry) => entry.query)
+      .map((entry) => (entry.query.trimEnd().endsWith(';') ? entry.query : `${entry.query};`))
       .join('\n'),
   );
 

@@ -85,16 +85,27 @@ describe('SessionSqlComponent', () => {
     expect(page.emptyMessage().innerText).toContain('SESSION_SQL.EMPTY');
   });
 
-  it('copies every entry joined by a newline', () => {
+  it('copies every entry joined by a newline, adding a trailing semicolon to entries missing one', () => {
     const { page, service } = setup();
     service.add('creature_template', '-- creature query');
-    service.add('item_template', '-- item query');
+    service.add('item_template', '-- item query;');
     page.detectChanges();
     const spy = vi.spyOn(TestBed.inject(ClipboardService), 'copyFromContent').mockImplementation(() => undefined);
 
     page.clickElement(page.copyAllBtn());
 
-    expect(spy).toHaveBeenCalledExactlyOnceWith('-- creature query\n-- item query');
+    expect(spy).toHaveBeenCalledExactlyOnceWith('-- creature query;\n-- item query;');
+  });
+
+  it('does not add a second semicolon to an entry that already ends with one, even with trailing whitespace', () => {
+    const { page, service } = setup();
+    service.add('creature_template', '-- creature query;\n');
+    page.detectChanges();
+    const spy = vi.spyOn(TestBed.inject(ClipboardService), 'copyFromContent').mockImplementation(() => undefined);
+
+    page.clickElement(page.copyAllBtn());
+
+    expect(spy).toHaveBeenCalledExactlyOnceWith('-- creature query;\n');
   });
 
   it('downloads every entry joined by a newline as session.sql', async () => {
@@ -112,7 +123,7 @@ describe('SessionSqlComponent', () => {
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     const blob = createObjectURL.mock.calls[0][0];
     expect(blob.type).toBe('application/sql');
-    await expect(blob.text()).resolves.toBe('-- creature query\n-- item query');
+    await expect(blob.text()).resolves.toBe('-- creature query;\n-- item query;');
     expect(click).toHaveBeenCalledTimes(1);
     expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('session.sql');
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:session');
