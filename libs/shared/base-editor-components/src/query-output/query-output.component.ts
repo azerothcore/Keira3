@@ -47,6 +47,15 @@ export class QueryOutputComponent<T extends TableRow> extends SubscriptionHandle
     this.clipboardService.copyFromContent(this.getQuery());
   }
 
+  saveAsSql(): void {
+    const url = URL.createObjectURL(new Blob([this.getQuery()], { type: 'application/sql' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${this.entityTable()}.sql`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   execute(): void {
     this.executeQuery.emit(this.getQuery());
   }

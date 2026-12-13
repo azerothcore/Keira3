@@ -40,6 +40,7 @@
   "EXECUTE": "Выполнить",
   "EXECUTE_AND_COPY": "Выполнить и скопировать",
   "RELOAD": "Перезагрузить",
+  "SAVE_AS_SQL": "Сохранить как .sql",
   "CANCEL": "Отменить",
   "QUERY_ERROR_TITLE": "Ошибка запроса",
   "QUERY_ERROR_MESSAGE": "Ошибка при выполнении запроса!",

@@ -18,6 +18,9 @@ export class QueryOutputComponentPage<ComponentType> extends PageObject<Componen
   get copyBtn(): HTMLButtonElement {
     return this.query<HTMLButtonElement>('#copy-btn');
   }
+  get saveAsSqlBtn(): HTMLButtonElement {
+    return this.query<HTMLButtonElement>('#save-as-sql-btn');
+  }
   get executeBtn(): HTMLButtonElement {
     return this.query<HTMLButtonElement>('#execute-btn');
   }

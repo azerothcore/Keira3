@@ -142,6 +142,29 @@ describe('QueryOutputComponent', () => {
     expect(executeSpy).toHaveBeenCalledWith(fullQuery);
   });
 
+  describe('saveAsSql', () => {
+    it('downloads the shown query as a .sql file named after the entity table', async () => {
+      const { page, host } = setup();
+      host.entityTable = 'creature_template';
+      const createObjectURL = vi.fn((_blob: Blob) => 'blob:query');
+      const revokeObjectURL = vi.fn();
+      vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+      page.detectChanges();
+
+      page.clickElement(page.saveAsSqlBtn);
+
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      const blob = createObjectURL.mock.calls[0][0];
+      expect(blob.type).toBe('application/sql');
+      await expect(blob.text()).resolves.toBe(diffQuery);
+      expect(click).toHaveBeenCalledTimes(1);
+      expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('creature_template.sql');
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:query');
+      vi.unstubAllGlobals();
+    });
+  });
+
   describe('getQuery', () => {
     it('get fullQuery based on editorService isNew', () => {
       const { page, host } = setup();
