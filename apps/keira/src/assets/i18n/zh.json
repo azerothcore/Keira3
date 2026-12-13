@@ -41,6 +41,7 @@
   "EXECUTE_AND_COPY": "执行并复制",
   "RELOAD": "重新加载",
   "SAVE_AS_SQL": "另存为 .sql",
+  "ADD_TO_SESSION": "添加到会话",
   "CANCEL": "取消",
   "QUERY_ERROR_TITLE": "查询错误",
   "QUERY_ERROR_MESSAGE": "执行查询时出错！",
@@ -86,6 +87,7 @@
   "SIDEBAR": {
     "DASHBOARD": "仪表盘",
     "SQL_EDITOR": "SQL编辑",
+    "SESSION_SQL": "会话SQL",
     "COLLAPSE_ALL": "全部折叠",
     "UNSAVED_CHANGES": "未保存的更改",
     "DISCONNECT": "断开",
@@ -252,6 +254,15 @@
     "AFFECTED_ROWS": "受影响的行:",
     "HIDE_TRACE": "隐藏追踪",
     "SHOW_TRACE": "显示追踪"
+  },
+  "SESSION_SQL": {
+    "TITLE": "会话SQL",
+    "TOOLTIP": "通过任意编辑器的“添加到会话”按钮添加到此处的查询，会一直保留到关闭应用程序",
+    "EMPTY": "尚未向会话添加任何查询",
+    "COPY_ALL": "全部复制",
+    "SAVE_ALL": "全部另存为 .sql",
+    "CLEAR_ALL": "全部清除",
+    "QUERY_ADDED": "查询已添加到会话！"
   },
   "CREATURE": {
     "TEMPLATE": {

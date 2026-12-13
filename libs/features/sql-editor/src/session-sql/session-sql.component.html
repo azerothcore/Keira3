@@ -1,0 +1,49 @@
+<div class="container-fluid">
+  <div class="content-block">
+    <div class="row">
+      <div class="lead col-sm-8">
+        {{ 'SESSION_SQL.TITLE' | translate }}
+        <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'SESSION_SQL.TOOLTIP' | translate"></i>
+      </div>
+    </div>
+
+    @if (entries().length === 0) {
+      <p class="text-muted">{{ 'SESSION_SQL.EMPTY' | translate }}</p>
+    } @else {
+      <div class="row mb-2">
+        <div class="col">
+          <button type="button" class="btn btn-secondary btn-sm me-2" (click)="copyAll()" id="copy-all-btn">
+            <i class="fa fa-copy fa-sm"></i> {{ 'SESSION_SQL.COPY_ALL' | translate }}
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm me-2" (click)="saveAllAsSql()" id="save-all-as-sql-btn">
+            <i class="fa fa-download fa-sm"></i> {{ 'SESSION_SQL.SAVE_ALL' | translate }}
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" (click)="clear()" id="clear-all-btn">
+            <i class="fa fa-trash fa-sm"></i> {{ 'SESSION_SQL.CLEAR_ALL' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @for (entry of entries(); track $index) {
+        <div class="content-block">
+          <div class="row">
+            <div class="col">
+              <strong>{{ entry.table }}</strong>
+            </div>
+            <div class="col text-end">
+              <button
+                type="button"
+                class="btn btn-danger btn-sm remove-entry-btn"
+                [id]="'remove-entry-btn-' + $index"
+                (click)="remove($index)"
+              >
+                <i class="fa fa-trash fa-sm"></i>
+              </button>
+            </div>
+          </div>
+          <keira-highlightjs-wrapper [code]="entry.query" />
+        </div>
+      }
+    }
+  </div>
+</div>

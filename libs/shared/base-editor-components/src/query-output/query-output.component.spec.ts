@@ -6,10 +6,13 @@ import { FormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 
 import { EditorService } from '@keira/shared/base-abstract-classes';
+import { SessionSqlService } from '@keira/shared/common-services';
 import { TableRow } from '@keira/shared/constants';
 import { QueryOutputComponentPage, TranslateTestingModule } from '@keira/shared/test-utils';
 import { BsModalService, ModalDirective } from 'ngx-bootstrap/modal';
 import { ClipboardService } from 'ngx-clipboard';
+import { ToastrService } from 'ngx-toastr';
+import { instance, mock } from 'ts-mockito';
 import { HighlightjsWrapperComponent } from '../highlightjs-wrapper/highlightjs-wrapper.component';
 import { QueryErrorComponent } from './query-error/query-error.component';
 import { QueryOutputComponent } from './query-output.component';
@@ -55,7 +58,11 @@ describe('QueryOutputComponent', () => {
         HighlightjsWrapperComponent,
         QueryErrorComponent,
       ],
-      providers: [provideZonelessChangeDetection(), provideNoopAnimations()],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
+      ],
     }).compileComponents();
   });
 
@@ -162,6 +169,29 @@ describe('QueryOutputComponent', () => {
       expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('creature_template.sql');
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:query');
       vi.unstubAllGlobals();
+    });
+  });
+
+  describe('addToSession', () => {
+    it('adds the shown query, with its entity table, to the session', () => {
+      const { page, host } = setup();
+      host.entityTable = 'creature_template';
+      page.detectChanges();
+      const toastrSpy = vi.spyOn(TestBed.inject(ToastrService), 'success');
+
+      page.clickElement(page.addToSessionBtn);
+
+      expect(TestBed.inject(SessionSqlService).entries()).toEqual([{ table: 'creature_template', query: diffQuery }]);
+      expect(toastrSpy).toHaveBeenCalledExactlyOnceWith('SESSION_SQL.QUERY_ADDED');
+
+      page.clickElement(page.fullQueryInput);
+      page.clickElement(page.addToSessionBtn);
+
+      expect(TestBed.inject(SessionSqlService).entries()).toEqual([
+        { table: 'creature_template', query: diffQuery },
+        { table: 'creature_template', query: fullQuery },
+      ]);
+      expect(toastrSpy).toHaveBeenCalledTimes(2);
     });
   });
 

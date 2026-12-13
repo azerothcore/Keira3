@@ -2,11 +2,13 @@ import { ChangeDetectorRef, Component, computed, EventEmitter, inject, input, In
 
 import { FormsModule } from '@angular/forms';
 import { EditorService } from '@keira/shared/base-abstract-classes';
+import { SessionSqlService } from '@keira/shared/common-services';
 import { TableRow } from '@keira/shared/constants';
 import { SubscriptionHandler } from '@keira/shared/utils';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ClipboardService } from 'ngx-clipboard';
+import { ToastrService } from 'ngx-toastr';
 import { filter } from 'rxjs';
 import { HighlightjsWrapperComponent } from '../highlightjs-wrapper/highlightjs-wrapper.component';
 import { ModalConfirmComponent } from '../modal-confirm/modal-confirm.component';
@@ -22,6 +24,9 @@ import { QueryError } from 'mysql2';
 export class QueryOutputComponent<T extends TableRow> extends SubscriptionHandler {
   private readonly clipboardService = inject(ClipboardService);
   private readonly modalService = inject(BsModalService);
+  private readonly sessionSqlService = inject(SessionSqlService);
+  private readonly toastrService = inject(ToastrService);
+  private readonly translateService = inject(TranslateService);
 
   // TODO convert call to editorService.reloadSameEntity to output and remove this input
   @Input() editorService!: EditorService<T>;
@@ -54,6 +59,11 @@ export class QueryOutputComponent<T extends TableRow> extends SubscriptionHandle
     link.download = `${this.entityTable()}.sql`;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  addToSession(): void {
+    this.sessionSqlService.add(this.entityTable(), this.getQuery());
+    this.toastrService.success(this.translateService.instant('SESSION_SQL.QUERY_ADDED'));
   }
 
   execute(): void {

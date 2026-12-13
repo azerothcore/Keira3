@@ -79,7 +79,7 @@ import {
 } from '@keira/features/quest';
 import { SaiFullEditorComponent, SaiSearchEntityComponent, SaiSearchExistingComponent } from '@keira/features/smart-scripts';
 import { SelectSpellComponent, SpellDbcComponent } from '@keira/features/spell';
-import { SqlEditorComponent } from '@keira/features/sql-editor';
+import { SessionSqlComponent, SqlEditorComponent } from '@keira/features/sql-editor';
 import { SaiHandlerService } from '@keira/shared/sai-editor';
 import {
   BroadcastTextComponent,
@@ -123,6 +123,10 @@ export const KEIRA_ROUTES: Routes = [
       {
         path: 'sql-editor',
         component: SqlEditorComponent,
+      },
+      {
+        path: 'session-sql',
+        component: SessionSqlComponent,
       },
       {
         path: 'creature',

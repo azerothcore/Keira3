@@ -71,7 +71,7 @@ describe('KEIRA_ROUTES in offline mode', () => {
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('keira-mpq-editor');
   });
 
-  it.each(['/creature/select', '/sql-editor', '/unused-guid-search'])('redirects %s to the dashboard', async (url) => {
+  it.each(['/creature/select', '/sql-editor', '/session-sql', '/unused-guid-search'])('redirects %s to the dashboard', async (url) => {
     const { harness, router } = await setup();
 
     await harness.navigateByUrl(url);

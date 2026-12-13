@@ -21,6 +21,9 @@ export class QueryOutputComponentPage<ComponentType> extends PageObject<Componen
   get saveAsSqlBtn(): HTMLButtonElement {
     return this.query<HTMLButtonElement>('#save-as-sql-btn');
   }
+  get addToSessionBtn(): HTMLButtonElement {
+    return this.query<HTMLButtonElement>('#add-to-session-btn');
+  }
   get executeBtn(): HTMLButtonElement {
     return this.query<HTMLButtonElement>('#execute-btn');
   }
