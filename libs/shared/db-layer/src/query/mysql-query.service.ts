@@ -11,10 +11,12 @@ import {
   NPC_TEXT_TABLE,
   QUEST_PREREQUISITE_CONDITION_TYPES,
   SAI_TIMED_ACTIONLISTS_PER_CREATURE,
+  SAI_TYPES,
   SmartScripts,
 } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
 import {
+  GuidScriptRow,
   MaxRow,
   MinRow,
   QuestChainRelationRow,
@@ -373,6 +375,15 @@ export class MysqlQueryService extends BaseQueryService {
     const endId = startId + SAI_TIMED_ACTIONLISTS_PER_CREATURE;
     return this.query<SmartScripts>(
       `SELECT * FROM smart_scripts WHERE source_type = 9 AND entryorguid >= ${startId} AND entryorguid < ${endId}`,
+    );
+  }
+
+  /** GUID-specific `smart_scripts` entries that belong to one of this creature entry's spawns. */
+  getGuidScripts(creatureId: string | number): Observable<GuidScriptRow[]> {
+    return this.query<GuidScriptRow>(
+      `SELECT DISTINCT ss.entryorguid, c.guid, c.map FROM smart_scripts ss
+       INNER JOIN creature c ON c.guid = -ss.entryorguid
+       WHERE ss.source_type = ${SAI_TYPES.SAI_TYPE_CREATURE} AND ss.entryorguid < 0 AND c.id = ${creatureId}`,
     );
   }
 

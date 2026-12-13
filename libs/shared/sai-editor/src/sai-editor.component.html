@@ -611,6 +611,14 @@
         </p>
         <keira-timed-actionlist [creatureId]="entryOrGuid" (timedActionlistOpened)="openTimedActionlist($event)" />
       </div>
+
+      <div class="content-block">
+        <p class="lead">
+          Creature's GUID-specific SmartAI
+          <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'SMARTAI.EDITOR.GUID_SCRIPTS' | translate"></i>
+        </p>
+        <keira-guid-scripts [creatureId]="entryOrGuid" (guidScriptOpened)="openGuidScript($event)" />
+      </div>
     }
 
     @if (isTimedActionlists && ownerCreatureEntry > 0) {
