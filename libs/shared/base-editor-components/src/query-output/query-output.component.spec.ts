@@ -143,7 +143,7 @@ describe('QueryOutputComponent', () => {
   });
 
   describe('saveAsSql', () => {
-    it('downloads the shown query as a .sql file named after the entity table', () => {
+    it('downloads the shown query as a .sql file named after the entity table', async () => {
       const { page, host } = setup();
       host.entityTable = 'creature_template';
       const createObjectURL = vi.fn(() => 'blob:query');
@@ -154,7 +154,10 @@ describe('QueryOutputComponent', () => {
 
       page.clickElement(page.saveAsSqlBtn);
 
-      expect(createObjectURL).toHaveBeenCalledExactlyOnceWith(new Blob([diffQuery], { type: 'application/sql' }));
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      const blob = createObjectURL.mock.calls[0][0] as Blob;
+      expect(blob.type).toBe('application/sql');
+      await expect(blob.text()).resolves.toBe(diffQuery);
       expect(click).toHaveBeenCalledTimes(1);
       expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('creature_template.sql');
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:query');
