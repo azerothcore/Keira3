@@ -15,6 +15,7 @@ import { of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { SaiCreatureHandlerService } from '../sai-creature-handler.service';
+import { CreatureExportService } from './creature-export.service';
 import { CreatureTemplateComponent } from './creature-template.component';
 
 class CreatureTemplatePage extends EditorPageObject<CreatureTemplateComponent> {}
@@ -83,6 +84,7 @@ describe('CreatureTemplate integration tests', () => {
       page.expectQuerySwitchToBeHidden();
       page.expectFullQueryToBeShown();
       page.expectFullQueryToContain(expectedFullCreateQuery);
+      expect(page.query('#export-creature-sql-btn', false)).toBeNull();
     });
 
     it('changing a property and executing the query should correctly work', () => {
@@ -129,6 +131,7 @@ describe('CreatureTemplate integration tests', () => {
       page.expectDiffQueryToBeShown();
       page.expectDiffQueryToBeEmpty();
       page.expectFullQueryToContain(expectedFullCreateQuery);
+      expect(page.query('#export-creature-sql-btn')).toBeTruthy();
     });
 
     it('changing all properties and executing the query should correctly work', async () => {
@@ -213,6 +216,53 @@ describe('CreatureTemplate integration tests', () => {
 
       // Note: full query check has been shortened here because the table is too big, don't do this in other tests unless necessary
       page.expectFullQueryToContain('4100');
+    });
+
+    describe('exportCreatureSql()', () => {
+      it('downloads the generated SQL as a file named after the creature entry', async () => {
+        const { page } = setup(false);
+        const exportSpy = vi
+          .spyOn(TestBed.inject(CreatureExportService), 'export')
+          .mockReturnValue(of('DELETE FROM `creature_template` WHERE (`entry` = 1234);\n'));
+        const createObjectURL = vi.fn((_blob: Blob) => 'blob:creature-export');
+        const revokeObjectURL = vi.fn();
+        vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+        page.clickElement(page.query('#export-creature-sql-btn'));
+        await page.whenReady();
+
+        expect(exportSpy).toHaveBeenCalledWith(id);
+        expect(createObjectURL).toHaveBeenCalledTimes(1);
+        const blob = createObjectURL.mock.calls[0][0];
+        expect(blob.type).toBe('application/sql');
+        await expect(blob.text()).resolves.toBe('DELETE FROM `creature_template` WHERE (`entry` = 1234);\n');
+        expect(click).toHaveBeenCalledTimes(1);
+        expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe(`creature_${id}.sql`);
+        vi.unstubAllGlobals();
+      });
+
+      it('shows an info toast instead of downloading when there is nothing to export', async () => {
+        const { page } = setup(false);
+        vi.spyOn(TestBed.inject(CreatureExportService), 'export').mockReturnValue(of(''));
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+        page.clickElement(page.query('#export-creature-sql-btn'));
+        await page.whenReady();
+
+        expect(click).not.toHaveBeenCalled();
+        expect(document.querySelector('.ngx-toastr.toast-info')).toBeTruthy();
+      });
+
+      it('shows an error toast when the export query fails', async () => {
+        const { page } = setup(false);
+        vi.spyOn(TestBed.inject(CreatureExportService), 'export').mockReturnValue(throwError(() => new Error('connection lost')));
+
+        page.clickElement(page.query('#export-creature-sql-btn'));
+        await page.whenReady();
+
+        page.expectErrorToastVisible();
+      });
     });
   });
 });

@@ -375,6 +375,11 @@
       "SEARCH_BROADCAST_TEXT": "Buscar en MaleText o FemaleText",
       "COPY_TO_ROW": "Copiar a la fila seleccionada",
       "MATCHED_ROW": "La fila que coincidió con tu búsqueda"
+    },
+    "EXPORT_SQL": {
+      "BUTTON": "Export creature SQL",
+      "TOOLTIP": "Download a DELETE + INSERT script for this creature: creature_template and the tables keyed directly by its entry (model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, text, main SAI, spawns and spawn addons), plus its loot/pickpocketing/skinning loot templates. creature_formations and GUID-specific SAI scripts aren't included.",
+      "EMPTY": "Nothing to export for this creature"
     }
   },
   "QUEST": {
