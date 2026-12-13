@@ -94,26 +94,26 @@ class QuestPreviewComponentPage extends PageObject<QuestPreviewComponent> {
     return this.query<HTMLDivElement>('#reward-choice-items', false);
   }
 
-  get descriptionText(): HTMLDivElement {
-    return this.query<HTMLDivElement>('#description-text');
+  getDescriptionText(assert = true): HTMLDivElement {
+    return this.query<HTMLDivElement>('#description-text', assert);
   }
-  get progressText(): HTMLDivElement {
-    return this.query<HTMLDivElement>('#progress-text');
+  getProgressText(assert = true): HTMLDivElement {
+    return this.query<HTMLDivElement>('#progress-text', assert);
   }
-  get completionText(): HTMLDivElement {
-    return this.query<HTMLDivElement>('#completion-text');
+  getCompletionText(assert = true): HTMLDivElement {
+    return this.query<HTMLDivElement>('#completion-text', assert);
   }
   get objectiveToggle(): HTMLParagraphElement {
     return this.query<HTMLParagraphElement>('#objective-toggle');
   }
-  get descriptionToggle(): HTMLParagraphElement {
-    return this.query<HTMLParagraphElement>('#description-toggle');
+  getDescriptionToggle(assert = true): HTMLParagraphElement {
+    return this.query<HTMLParagraphElement>('#description-toggle', assert);
   }
-  get progressToggle(): HTMLParagraphElement {
-    return this.query<HTMLParagraphElement>('#progress-toggle');
+  getProgressToggle(assert = true): HTMLParagraphElement {
+    return this.query<HTMLParagraphElement>('#progress-toggle', assert);
   }
-  get completionToggle(): HTMLParagraphElement {
-    return this.query<HTMLParagraphElement>('#completion-toggle');
+  getCompletionToggle(assert = true): HTMLParagraphElement {
+    return this.query<HTMLParagraphElement>('#completion-toggle', assert);
   }
 
   expectCollapsed(element: HTMLElement): void {
@@ -573,33 +573,56 @@ describe('QuestPreviewComponent', () => {
 
       fixture.detectChanges();
 
-      expect(page.descriptionText.innerText).toContain(description);
-      expect(page.progressText.innerText).toContain(progress);
-      expect(page.completionText.innerText).toContain(completion);
+      expect(page.getDescriptionText().innerText).toContain(description);
+      expect(page.getProgressText().innerText).toContain(progress);
+      expect(page.getCompletionText().innerText).toContain(completion);
       page.removeNativeElement();
     });
 
-    it('should correctly toggle', () => {
+    it('should not show description/progress/completion when the text is empty', () => {
       const { fixture, page } = setup();
 
       fixture.detectChanges();
 
+      expect(page.getDescriptionToggle(false)).toBeFalsy();
+      expect(page.getProgressToggle(false)).toBeFalsy();
+      expect(page.getCompletionToggle(false)).toBeFalsy();
+      expect(page.getDescriptionText(false)).toBeFalsy();
+      expect(page.getProgressText(false)).toBeFalsy();
+      expect(page.getCompletionText(false)).toBeFalsy();
+
+      page.removeNativeElement();
+    });
+
+    it('should correctly toggle', () => {
+      const { fixture, service, page } = setup();
+
+      const questTemplate = createMockObject({ QuestDescription: 'description' }, QuestTemplate);
+      const questRequestItems = createMockObject({ CompletionText: 'progress' }, QuestRequestItems);
+      const questOfferReward = createMockObject({ RewardText: 'completion' }, QuestOfferReward);
+
+      vi.spyOn(service, 'questTemplate', 'get').mockReturnValue(questTemplate);
+      vi.spyOn(service, 'questRequestItems', 'get').mockReturnValue(questRequestItems);
+      vi.spyOn(service, 'questOfferReward', 'get').mockReturnValue(questOfferReward);
+
+      fixture.detectChanges();
+
       page.expectCollapsed(page.objectiveToggle);
-      page.expectCollapsed(page.descriptionToggle);
-      page.expectCollapsed(page.progressToggle);
-      page.expectCollapsed(page.completionToggle);
+      page.expectCollapsed(page.getDescriptionToggle());
+      page.expectCollapsed(page.getProgressToggle());
+      page.expectCollapsed(page.getCompletionToggle());
 
       page.clickElement(page.objectiveToggle);
       page.expectNotCollapsed(page.objectiveToggle);
 
-      page.clickElement(page.descriptionToggle);
-      page.expectNotCollapsed(page.descriptionToggle);
+      page.clickElement(page.getDescriptionToggle());
+      page.expectNotCollapsed(page.getDescriptionToggle());
 
-      page.clickElement(page.progressToggle);
-      page.expectNotCollapsed(page.progressToggle);
+      page.clickElement(page.getProgressToggle());
+      page.expectNotCollapsed(page.getProgressToggle());
 
-      page.clickElement(page.completionToggle);
-      page.expectNotCollapsed(page.completionToggle);
+      page.clickElement(page.getCompletionToggle());
+      page.expectNotCollapsed(page.getCompletionToggle());
 
       page.removeNativeElement();
     });
