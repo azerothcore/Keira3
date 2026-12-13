@@ -1,0 +1,16 @@
+<p class="text-muted small mb-2">{{ 'SMARTAI.EDITOR.GUID_SCRIPTS_OPEN_HINT' | translate }}</p>
+<ngx-datatable
+  id="guid-scripts-table"
+  class="bootstrap table table-striped text-center datatable-select"
+  [rows]="guidScripts() ?? []"
+  [headerHeight]="DTCFG.headerHeight"
+  [footerHeight]="DTCFG.footerHeight"
+  [columnMode]="DTCFG.columnMode"
+  [rowHeight]="DTCFG.rowHeight"
+  [selectionType]="DTCFG.selectionType"
+  (select)="onSelect($event)"
+>
+  <ngx-datatable-column [minWidth]="100" [maxWidth]="100" name="guid" prop="guid" />
+  <ngx-datatable-column [minWidth]="100" [maxWidth]="100" name="map" prop="map" />
+  <ngx-datatable-column [minWidth]="100" [maxWidth]="100" name="entryorguid" prop="entryorguid" />
+</ngx-datatable>

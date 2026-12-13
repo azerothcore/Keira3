@@ -5,7 +5,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { GossipMenu, GossipMenuTextFilters, SmartScripts } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
 import { squelConfig } from '@keira/shared/config';
-import { MaxRow, MinRow, QueryForm, TableRow } from '@keira/shared/constants';
+import { GuidScriptRow, MaxRow, MinRow, QueryForm, TableRow } from '@keira/shared/constants';
 import { lastValueFrom, of } from 'rxjs';
 import squel from 'squel';
 import { instance, mock } from 'ts-mockito';
@@ -160,6 +160,23 @@ describe('MysqlQueryService', () => {
 
     expect(querySpy).toHaveBeenCalledWith(
       `SELECT * FROM smart_scripts WHERE source_type = 9 AND entryorguid >= ${id * 100} AND entryorguid < ${id * 100 + 100}`,
+    );
+  });
+
+  it('getGuidScripts() should correctly work', () => {
+    const { service } = setup();
+    const id = 1234;
+    const data: GuidScriptRow[] = [{ entryorguid: -5, guid: 5, map: 0 } as GuidScriptRow];
+    const querySpy = vi.spyOn(service, 'query').mockReturnValue(of(data));
+
+    service.getGuidScripts(id).subscribe((res) => {
+      expect(res).toEqual(data);
+    });
+
+    expect(querySpy).toHaveBeenCalledWith(
+      `SELECT DISTINCT ss.entryorguid, c.guid, c.map FROM smart_scripts ss
+       INNER JOIN creature c ON c.guid = -ss.entryorguid
+       WHERE ss.source_type = 0 AND ss.entryorguid < 0 AND c.id = ${id}`,
     );
   });
 

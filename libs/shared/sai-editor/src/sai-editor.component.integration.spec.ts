@@ -5,6 +5,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 
 import { SAI_TYPES, SMART_ACTION_CAST_TRIGGERED_FLAGS, SmartScripts } from '@keira/shared/acore-world-model';
+import { GuidScriptRow } from '@keira/shared/constants';
 import { MultiRowEditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
@@ -101,6 +102,9 @@ class SaiEditorPage extends MultiRowEditorPageObject<SaiEditorComponent> {
   }
   clickTimedActionlistRow(rowIndex: number): void {
     this.clickElement(this.getDatatableCell(rowIndex, 0, true, '#timed-actionlists-table'));
+  }
+  clickGuidScriptRow(rowIndex: number): void {
+    this.clickElement(this.getDatatableCell(rowIndex, 0, true, '#guid-scripts-table'));
   }
 }
 
@@ -878,6 +882,30 @@ describe('SaiEditorComponent integration tests', () => {
       const { page } = setup({ creatingNew: false });
 
       expect(page.openOwnerCreatureSaiBtn).toBeNull();
+    });
+
+    describe('GUID-specific scripts', () => {
+      const guidScriptRow: Partial<GuidScriptRow> = { entryorguid: -100, guid: 100, map: 0 };
+
+      function mockGuidScripts(rows: Partial<GuidScriptRow>[]): void {
+        vi.spyOn(TestBed.inject(MysqlQueryService), 'getGuidScripts').mockReturnValue(of(rows as GuidScriptRow[]));
+      }
+
+      it('clicking a GUID-specific script should open it in the same editor', async () => {
+        mockGuidScripts([guidScriptRow]);
+        const { page, handlerService, queryService } = setup({ creatingNew: false });
+
+        page.clickGuidScriptRow(0);
+        await page.whenStable();
+
+        expect(handlerService.parsedSelected).toEqual({ entryorguid: -100, source_type: SAI_TYPES.SAI_TYPE_CREATURE });
+        expect(handlerService.isNew).toBe(false);
+        expect(queryService.selectAllMultipleKeys).toHaveBeenCalledTimes(2);
+        expect(queryService.selectAllMultipleKeys).toHaveBeenLastCalledWith('smart_scripts', {
+          entryorguid: -100,
+          source_type: SAI_TYPES.SAI_TYPE_CREATURE,
+        });
+      });
     });
 
     describe('from an entity SmartAI tab', () => {
