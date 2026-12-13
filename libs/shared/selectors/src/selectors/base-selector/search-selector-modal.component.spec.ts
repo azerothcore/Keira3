@@ -21,7 +21,6 @@ describe('SearchSelectorModalComponent', () => {
         provideNoopAnimations(),
         BsModalRef,
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
-
         { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
     }).compileComponents();

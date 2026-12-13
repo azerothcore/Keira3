@@ -20,7 +20,6 @@ describe('MapSelectorModalComponent', () => {
         { provide: SqliteService, useValue: instance(mock(SqliteService)) },
         BsModalRef,
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
-
         { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
     }).compileComponents();

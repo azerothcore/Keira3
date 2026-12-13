@@ -18,7 +18,6 @@ describe('SkillSearchService', () => {
         provideNoopAnimations(),
         { provide: SqliteService, useValue: instance(mock(SqliteService)) },
         { provide: SqliteQueryService, useValue: instance(mock(SqliteQueryService)) },
-
         { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
     }),

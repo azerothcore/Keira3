@@ -17,7 +17,6 @@ describe('QuestSearchService', () => {
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: SqliteQueryService, useValue: instance(mock(SqliteQueryService)) },
-
         { provide: ToastrService, useValue: instance(mock(ToastrService)) },
       ],
     }),

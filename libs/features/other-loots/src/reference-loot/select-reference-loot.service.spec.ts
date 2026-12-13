@@ -19,7 +19,6 @@ describe('SelectReferenceLootService', () => {
         provideZonelessChangeDetection(),
         provideNoopAnimations(),
         { provide: MysqlQueryService, useValue: instance(mock(MysqlQueryService)) },
-
         { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         SelectReferenceLootService,
         ReferenceLootHandlerService,
