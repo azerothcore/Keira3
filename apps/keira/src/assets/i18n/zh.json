@@ -41,6 +41,10 @@
   "EXECUTE_AND_COPY": "执行并复制",
   "RELOAD": "重新加载",
   "CANCEL": "取消",
+  "QUERY_ERROR_TITLE": "查询错误",
+  "QUERY_ERROR_MESSAGE": "执行查询时出错！",
+  "DB_CONNECTION_LOST": "数据库连接已断开",
+  "DB_CONNECTION_RESTORED": "数据库已重新连接",
   "SELECTORS": {
     "ENABLED": "启用",
     "DISABLED": "禁用",

@@ -3,7 +3,7 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { VersionDbRow, VersionRow } from '@keira/shared/constants';
-import { MysqlQueryService, MysqlService } from '@keira/shared/db-layer';
+import { DB_RECONNECTING_ERROR_CODE, MysqlQueryService, MysqlService } from '@keira/shared/db-layer';
 import { ConfigService } from '@keira/shared/common-services';
 import { AppModeService } from '@keira/shared/login-config';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
@@ -186,6 +186,18 @@ describe('DashboardComponent', () => {
 
     expect(errorSpy).toHaveBeenCalledExactlyOnceWith(error);
     expect(page.dbWarning()).toBeDefined();
+  });
+
+  it('should not show the database warning when the query fails only because a reconnection is in progress', () => {
+    const { page } = setup();
+    const error = { code: DB_RECONNECTING_ERROR_CODE, message: 'reconnecting' };
+    when(MockedMysqlQueryService.query(anyString())).thenReturn(throwError(error));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    page.detectChanges();
+
+    expect(errorSpy).toHaveBeenCalledExactlyOnceWith(error);
+    expect(page.dbWarning(false)).toBeFalsy();
   });
 
   it('shows the database warning when the version row does not look like AzerothCore', () => {

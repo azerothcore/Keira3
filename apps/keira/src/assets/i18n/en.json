@@ -41,6 +41,10 @@
   "EXECUTE_AND_COPY": "Execute & copy",
   "RELOAD": "Reload",
   "CANCEL": "Cancel",
+  "QUERY_ERROR_TITLE": "Query error",
+  "QUERY_ERROR_MESSAGE": "Error when executing the query!",
+  "DB_CONNECTION_LOST": "Database connection lost",
+  "DB_CONNECTION_RESTORED": "Database reconnected",
   "SELECTORS": {
     "ENABLED": "Enabled",
     "DISABLED": "Disabled",

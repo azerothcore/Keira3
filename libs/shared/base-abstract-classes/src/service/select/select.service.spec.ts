@@ -4,12 +4,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { instance, mock } from 'ts-mockito';
+import { ToastrService } from 'ngx-toastr';
 import { MysqlQueryService } from '@keira/shared/db-layer';
+import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { MockHandlerService, SelectMockService } from '../../core.mock';
 
 describe('SelectService', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
+      imports: [TranslateTestingModule],
       providers: [
         provideRouter([]),
         provideZonelessChangeDetection(),
@@ -18,6 +21,7 @@ describe('SelectService', () => {
           provide: MysqlQueryService,
           useValue: instance(mock(MysqlQueryService)),
         },
+        { provide: ToastrService, useValue: instance(mock(ToastrService)) },
         SelectMockService,
         MockHandlerService,
       ],
