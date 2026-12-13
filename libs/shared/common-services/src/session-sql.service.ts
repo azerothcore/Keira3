@@ -11,11 +11,13 @@ export class SessionSqlService {
   private readonly _entries = signal<SessionSqlEntry[]>([]);
   readonly entries = this._entries.asReadonly();
 
-  add(table: string, query: string): void {
+  /** Returns whether the query was added: an empty one is ignored. */
+  add(table: string, query: string): boolean {
     if (!query) {
-      return;
+      return false;
     }
     this._entries.update((entries) => [...entries, { table, query }]);
+    return true;
   }
 
   remove(index: number): void {

@@ -193,6 +193,18 @@ describe('QueryOutputComponent', () => {
       ]);
       expect(toastrSpy).toHaveBeenCalledTimes(2);
     });
+
+    it('does not show the toast when the shown query is empty', () => {
+      const { page, host } = setup();
+      host.diffQuery = '';
+      page.detectChanges();
+      const toastrSpy = vi.spyOn(TestBed.inject(ToastrService), 'success');
+
+      page.clickElement(page.addToSessionBtn);
+
+      expect(TestBed.inject(SessionSqlService).entries()).toEqual([]);
+      expect(toastrSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('getQuery', () => {

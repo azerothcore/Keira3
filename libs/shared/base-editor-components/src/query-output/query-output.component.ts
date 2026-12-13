@@ -62,8 +62,9 @@ export class QueryOutputComponent<T extends TableRow> extends SubscriptionHandle
   }
 
   addToSession(): void {
-    this.sessionSqlService.add(this.entityTable(), this.getQuery());
-    this.toastrService.success(this.translateService.instant('SESSION_SQL.QUERY_ADDED'));
+    if (this.sessionSqlService.add(this.entityTable(), this.getQuery())) {
+      this.toastrService.success(this.translateService.instant('SESSION_SQL.QUERY_ADDED'));
+    }
   }
 
   execute(): void {
