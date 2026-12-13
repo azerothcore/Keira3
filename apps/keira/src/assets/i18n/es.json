@@ -257,7 +257,7 @@
   },
   "SESSION_SQL": {
     "TITLE": "SQL de la sesión",
-    "TOOLTIP": "Consultas agregadas aquí desde el botón \"Agregar a la sesión\" de cualquier editor, se mantienen hasta cerrar la app",
+    "TOOLTIP": "Consultas agregadas aquí desde el botón \"Agregar a la sesión\" de cualquier editor, se mantienen hasta desconectarte o cerrar la app",
     "EMPTY": "Todavía no se agregó ninguna consulta a la sesión",
     "COPY_ALL": "Copiar todo",
     "SAVE_ALL": "Guardar todo como .sql",

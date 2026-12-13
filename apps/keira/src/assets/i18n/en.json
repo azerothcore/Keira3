@@ -257,7 +257,7 @@
   },
   "SESSION_SQL": {
     "TITLE": "Session SQL",
-    "TOOLTIP": "Queries added here from any editor's \"Add to session\" button, kept until the app is closed",
+    "TOOLTIP": "Queries added here from any editor's \"Add to session\" button, kept until you disconnect or close the app",
     "EMPTY": "No query has been added to the session yet",
     "COPY_ALL": "Copy all",
     "SAVE_ALL": "Save all as .sql",

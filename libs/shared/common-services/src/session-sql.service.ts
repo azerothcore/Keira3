@@ -5,7 +5,7 @@ export interface SessionSqlEntry {
   query: string;
 }
 
-/** Queries added from any editor while running, kept until the app is closed, so they can be reviewed and saved together later. */
+/** Queries added from any editor while running, kept until the app disconnects or is closed, so they can be reviewed and saved together later. */
 @Service()
 export class SessionSqlService {
   private readonly _entries = signal<SessionSqlEntry[]>([]);
