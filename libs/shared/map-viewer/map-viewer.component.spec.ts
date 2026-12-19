@@ -63,9 +63,11 @@ describe(MapViewerComponent.name, () => {
     }).compileComponents();
   });
 
-  const setup = async (points: MapPoint[], config: { areasError?: Error; mapNameError?: Error } = {}) => {
+  const setup = async (points: MapPoint[], config: { areasError?: Error; areasPending?: boolean; mapNameError?: Error } = {}) => {
     const service = TestBed.inject(MapViewerService);
-    if (config.areasError) {
+    if (config.areasPending) {
+      vi.spyOn(service, 'getAllAreas').mockReturnValue(new Promise<WorldMapArea[]>(() => undefined));
+    } else if (config.areasError) {
       vi.spyOn(service, 'getAllAreas').mockRejectedValue(config.areasError);
     } else {
       vi.spyOn(service, 'getAllAreas').mockResolvedValue([elwynn]);
@@ -134,6 +136,15 @@ describe(MapViewerComponent.name, () => {
 
     expect(page.unmappedMaps().length).toBe(0);
     expect(page.noMapData()).toBeTruthy();
+  });
+
+  it('shows the no-data message when the points are removed while the maps are still loading', async () => {
+    const { page } = await setup([{ mapId: 532, x: 1, y: 1 }], { areasPending: true });
+    expect(page.noMapData(false)).toBeFalsy();
+
+    await page.setPoints([]);
+
+    expect(page.noMapData().nativeElement.textContent).toContain('MAP_VIEWER.NO_DATA');
   });
 
   it('shows the no-data message when the map data fails to load', async () => {

@@ -83,6 +83,8 @@ export class MapViewerComponent {
     if (!pts.length) {
       this.maps.set([]);
       this.unmapped.set([]);
+      // a superseded resolve skips its own loading reset, so it must happen here
+      this.loading.set(false);
       return;
     }
 
