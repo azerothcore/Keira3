@@ -81,6 +81,14 @@ describe('CreatureTemplateAddon integration tests', () => {
       expect(handlerService.isCreatureTemplateAddonUnsaved()).toBe(false);
     });
 
+    it('should preview the animation of the emote as it changes', () => {
+      const { page } = setup(true);
+      const animation = (): string | undefined => page.query<HTMLElement>('.emote-preview-animation').textContent?.trim();
+      expect(animation()).toBe('Stand');
+      page.setInputValueById('emote', 10);
+      expect(animation()).toBe('Emote Dance');
+    });
+
     it('changing a property and executing the query should correctly work', () => {
       const { querySpy, page } = setup(true);
       const expectedQuery =

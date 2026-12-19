@@ -265,6 +265,10 @@
     "QUERY_ADDED": "Запрос добавлен в сессию!"
   },
   "CREATURE": {
+    "EMOTE_PREVIEW": {
+      "TITLE": "Предпросмотр эмоции",
+      "NO_MODEL": "У этого существа нет модели в creature_template_model."
+    },
     "TEMPLATE": {
       "BASE": "Основное",
       "KILL_CREDITS": "Зачёт убийства",
@@ -1061,7 +1065,9 @@
     "HIDE": "Скрыть карту"
   },
   "MODEL_3D_VIEWER": {
-    "SHOW_ON_CHARACTER": "Показать на персонаже"
+    "SHOW_ON_CHARACTER": "Показать на персонаже",
+    "ANIMATION": "Анимация",
+    "MISSING_ANIMATION": "У этой модели нет анимации {{ animation }}."
   },
   "BLP_CONVERTER": {
     "INTRO": "View World of Warcraft and Warcraft III BLP textures and convert them to and from PNG and JPEG.",
