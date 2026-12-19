@@ -19,6 +19,45 @@ describe(MapViewerService.name, () => {
     expect(await service.getAllFloors()).toBe(floors);
   });
 
+  it('getAreasByMapId() retries a failed load instead of caching the failure', async () => {
+    const { service, sqliteQueryService } = setup();
+    const area = {
+      ID: 1,
+      MapID: 0,
+      AreaID: 12,
+      AreaName: 'Elwynn',
+      LocLeft: 1,
+      LocRight: 0,
+      LocTop: 1,
+      LocBottom: 0,
+      DisplayMapID: 0,
+      DefaultDungeonFloor: 0,
+      Floor: 0,
+    };
+    vi.spyOn(sqliteQueryService, 'getAllWorldMapAreas').mockResolvedValue([area]);
+    const getAllDungeonMapFloorsSpy = vi
+      .spyOn(sqliteQueryService, 'getAllDungeonMapFloors')
+      .mockRejectedValueOnce(new Error('db error'))
+      .mockResolvedValue([]);
+
+    await expect(service.getAreasByMapId()).rejects.toThrow('db error');
+    expect((await service.getAreasByMapId()).get(0)).toEqual([area]);
+    expect(getAllDungeonMapFloorsSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('getOverlaysByArea() retries a failed load instead of caching the failure', async () => {
+    const { service, sqliteQueryService } = setup();
+    const overlay = { mapAreaId: 1, x: 0, y: 0, w: 10, h: 10 };
+    const getAllWorldMapOverlaysSpy = vi
+      .spyOn(sqliteQueryService, 'getAllWorldMapOverlays')
+      .mockRejectedValueOnce(new Error('db error'))
+      .mockResolvedValue([overlay]);
+
+    await expect(service.getOverlaysByArea()).rejects.toThrow('db error');
+    expect((await service.getOverlaysByArea()).get(1)).toEqual([overlay]);
+    expect(getAllWorldMapOverlaysSpy).toHaveBeenCalledTimes(2);
+  });
+
   it('getMapName() reads the map name from the sqlite maps table', async () => {
     const { service, sqliteQueryService } = setup();
     const getMapNameByIdSpy = vi.spyOn(sqliteQueryService, 'getMapNameById').mockResolvedValue('Karazhan');

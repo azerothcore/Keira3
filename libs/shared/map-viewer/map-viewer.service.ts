@@ -41,7 +41,8 @@ export class MapViewerService {
 
   /**
    * Drawable map tiles indexed by MapID: each zone (AreaID 0 continent entries excluded) plus, on instance maps,
-   * one copy of the zone per DungeonMap floor carrying that floor's bounds. Built once and reused.
+   * one copy of the zone per DungeonMap floor carrying that floor's bounds. Built once and reused; a failed load is
+   * not cached, so the next call retries.
    */
   getAreasByMapId(): Promise<ReadonlyMap<number, WorldMapArea[]>> {
     this.areasByMapId ??= Promise.all([this.getAllAreas(), this.getAllFloors()]).then(([areas, floors]) => {
@@ -68,10 +69,11 @@ export class MapViewerService {
       }
       return byMap;
     });
+    this.areasByMapId.catch(() => (this.areasByMapId = undefined));
     return this.areasByMapId;
   }
 
-  /** Overlay rectangles indexed by parent zone (WorldMapArea.ID). Built once and reused. */
+  /** Overlay rectangles indexed by parent zone (WorldMapArea.ID). Built once and reused; a failed load is retried. */
   getOverlaysByArea(): Promise<ReadonlyMap<number, WorldMapOverlay[]>> {
     this.overlaysByArea ??= this.getAllOverlays().then((overlays) => {
       const byArea = new Map<number, WorldMapOverlay[]>();
@@ -85,7 +87,7 @@ export class MapViewerService {
       }
       return byArea;
     });
-
+    this.overlaysByArea.catch(() => (this.overlaysByArea = undefined));
     return this.overlaysByArea;
   }
 
