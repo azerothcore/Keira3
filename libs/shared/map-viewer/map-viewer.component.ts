@@ -129,6 +129,14 @@ export class MapViewerComponent {
         tileFor(this.selectArea(pt, candidates, overlaysByArea)).points.push(pt);
       }
 
+      // Fetched for the tiles too, so a tile whose image fails to load can be listed under its map's name.
+      const mapNames = new Map<number, string>();
+      for (const mapId of new Set(pts.map((pt) => pt.mapId))) {
+        // a missing map name only costs the title, so it must not wipe the maps already resolved
+        const mapName = await this.mapViewerService.getMapName(mapId).catch(() => '');
+        mapNames.set(mapId, mapName ?? '');
+      }
+
       const result: MapDisplayData[] = [];
 
       for (const [uid, { area, points }] of tiles) {
@@ -140,15 +148,14 @@ export class MapViewerComponent {
           mapId: area.AreaID,
           imageUrl: this.mapViewerService.getMapImageUrl(area),
           area,
+          mapName: mapNames.get(area.MapID)!,
           points: projected,
         });
       }
 
       const unmapped: UnmappedPoints[] = [];
       for (const [mapId, points] of unmatchedByMap) {
-        // a missing map name only costs the title, so it must not wipe the maps already resolved
-        const mapName = await this.mapViewerService.getMapName(mapId).catch(() => '');
-        unmapped.push({ mapId, mapName: mapName ?? '', points });
+        unmapped.push({ mapId, mapName: mapNames.get(mapId)!, points });
       }
 
       if (generation === this.resolveGeneration) {
@@ -219,10 +226,22 @@ export class MapViewerComponent {
     return dx * dx + dy * dy;
   }
 
-  protected onImageError(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    console.error(`[MapViewer] image failed to load: ${img.src}`);
-    img.style.visibility = 'hidden';
+  /**
+   * A tile whose image can't be loaded (host down, missing file) can't place its pins, so they join the raw
+   * coordinate list of their map instead. Other tiles stay as they are.
+   */
+  protected onImageError(map: MapDisplayData): void {
+    // the full-map modal shares the image, so the same tile can fail twice
+    if (!this.maps().includes(map)) return;
+    console.error(`[MapViewer] image failed to load: ${map.imageUrl}`);
+
+    const mapId = map.area.MapID;
+    this.maps.update((maps) => maps.filter((m) => m !== map));
+    this.unmapped.update((groups) =>
+      groups.some((group) => group.mapId === mapId)
+        ? groups.map((group) => (group.mapId === mapId ? { ...group, points: [...group.points, ...map.points] } : group))
+        : [...groups, { mapId, mapName: map.mapName, points: map.points }],
+    );
   }
 
   // Pins that project to the exact same spot (e.g. an NPC that is both quest starter and ender)

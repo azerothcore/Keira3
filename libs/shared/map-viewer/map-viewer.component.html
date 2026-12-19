@@ -71,7 +71,7 @@
 </div>
 
 <ng-template #mapTile let-map>
-  <img [src]="map.imageUrl" alt="Map {{ map.mapId }}" class="map-image" data-testid="map-image" (error)="onImageError($event)" />
+  <img [src]="map.imageUrl" alt="Map {{ map.mapId }}" class="map-image" data-testid="map-image" (error)="onImageError(map)" />
   @for (pt of map.points; track $index) {
     <div
       class="map-point"

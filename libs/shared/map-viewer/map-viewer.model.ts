@@ -181,6 +181,8 @@ export interface MapDisplayData {
   mapId: number;
   imageUrl: string;
   area: WorldMapArea;
+  /** Name of the instance/continent (Map.dbc), '' when unknown. */
+  mapName: string;
   points: RenderedPoint[];
 }
 
