@@ -106,6 +106,16 @@ export interface MapDisplayData {
 }
 
 /**
+ * Points that can't be drawn on any map image: their map has no WorldMapArea rows (most classic/TBC
+ * instances, e.g. Karazhan) or they fall outside every zone's bounds. Shown as raw coordinates instead.
+ */
+export interface UnmappedPoints {
+  mapId: number;
+  mapName: string;
+  points: MapPoint[];
+}
+
+/**
  * Projects (x, y) world coordinates onto a map tile image.
  * Returns fractions in [0, 1] for CSS left/top, or null if the point is
  * outside this area's bounds.

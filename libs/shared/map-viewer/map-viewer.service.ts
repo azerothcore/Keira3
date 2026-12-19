@@ -65,6 +65,10 @@ export class MapViewerService {
     return this.overlaysByArea;
   }
 
+  getMapName(mapId: number): Promise<string> {
+    return this.sqliteQueryService.getMapNameById(mapId);
+  }
+
   resolveMapImageId(area: WorldMapArea): number {
     return area.AreaID;
   }

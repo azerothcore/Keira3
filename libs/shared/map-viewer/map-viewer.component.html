@@ -2,7 +2,7 @@
   @for (map of maps(); track map.uid) {
     <div class="map-wrapper">
       <div class="map-header">
-        <h3 class="map-label">{{ map.area.AreaName }}</h3>
+        <h3 class="map-label" data-testid="map-title">{{ map.area.AreaName }}</h3>
         @if (!compact()) {
           <button
             type="button"
@@ -20,11 +20,28 @@
     </div>
   }
 
-  @if (maps().length === 0) {
+  @for (group of unmapped(); track group.mapId) {
+    <div class="unmapped-points" data-testid="unmapped-map">
+      <h3 class="map-label" data-testid="unmapped-map-title">{{ group.mapName || 'Map ' + group.mapId }} ({{ group.mapId }})</h3>
+      <div class="no-maps-message" data-testid="unmapped-map-message" [translate]="'MAP_VIEWER.NO_MAP_IMAGE'"></div>
+      <ul class="unmapped-list">
+        @for (pt of group.points; track $index) {
+          <li data-testid="unmapped-point">
+            @if (pt.name) {
+              <span class="unmapped-name" data-testid="unmapped-point-name">{{ pt.name }}</span>
+            }
+            X: {{ pt.x }}, Y: {{ pt.y }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (maps().length === 0 && unmapped().length === 0) {
     @if (loading()) {
       <div class="no-maps-message" [translate]="'MAP_VIEWER.LOADING'"></div>
     } @else {
-      <div class="no-maps-message" [translate]="'MAP_VIEWER.NO_DATA'"></div>
+      <div class="no-maps-message" data-testid="no-map-data" [translate]="'MAP_VIEWER.NO_DATA'"></div>
     }
   }
 </div>
@@ -50,7 +67,14 @@
 <ng-template #mapTile let-map>
   <img [src]="map.imageUrl" alt="Map {{ map.mapId }}" class="map-image" (error)="onImageError($event)" />
   @for (pt of map.points; track $index) {
-    <div class="map-point" [style.left]="pt.left" [style.top]="pt.top" [style.margin-left.px]="pt.offsetX" (click)="onPinClick(pt, $event)">
+    <div
+      class="map-point"
+      data-testid="map-point"
+      [style.left]="pt.left"
+      [style.top]="pt.top"
+      [style.margin-left.px]="pt.offsetX"
+      (click)="onPinClick(pt, $event)"
+    >
       <img [src]="'assets/img/' + pt.icon" class="map-point-icon" />
       @if (pt.name || pt.level != null) {
         <div class="map-tooltip">

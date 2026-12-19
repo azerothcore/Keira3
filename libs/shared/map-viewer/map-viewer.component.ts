@@ -9,6 +9,7 @@ import {
   MapDisplayData,
   MapPoint,
   RenderedPoint,
+  UnmappedPoints,
   WorldMapArea,
   WorldMapOverlay,
   worldToMapPercent,
@@ -27,6 +28,7 @@ export class MapViewerComponent {
   protected readonly loading = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly maps = signal<MapDisplayData[]>([]);
+  protected readonly unmapped = signal<UnmappedPoints[]>([]);
   private readonly hidden = signal<Set<string>>(new Set());
   protected readonly modalMap = signal<MapDisplayData | null>(null);
   private readonly fullMapModal = viewChild<ModalDirective>('fullMapModal');
@@ -80,6 +82,9 @@ export class MapViewerComponent {
 
     if (!pts.length) {
       this.maps.set([]);
+      this.unmapped.set([]);
+      // a superseded resolve skips its own loading reset, so it must happen here
+      this.loading.set(false);
       return;
     }
 
@@ -104,13 +109,20 @@ export class MapViewerComponent {
         return tile;
       };
 
+      const unmatchedByMap = new Map<number, MapPoint[]>();
+
       for (const pt of pts) {
         // Only zones on the spawn's own map: different continents (map 0 vs map 1) reuse overlapping
         // x/y ranges, so an Elwynn point (map 0) must not be tested against Tanaris (map 1).
         const candidates = (areasByMapId.get(pt.mapId) ?? []).filter((a) => worldToMapPercent(pt.x, pt.y, a) !== null);
 
         if (!candidates.length) {
-          console.warn(`[MapViewer] point "${pt.name}" (x=${pt.x}, y=${pt.y}): no area matched — skipping`);
+          let group = unmatchedByMap.get(pt.mapId);
+          if (!group) {
+            group = [];
+            unmatchedByMap.set(pt.mapId, group);
+          }
+          group.push(pt);
           continue;
         }
 
@@ -134,8 +146,16 @@ export class MapViewerComponent {
         });
       }
 
+      const unmapped: UnmappedPoints[] = [];
+      for (const [mapId, points] of unmatchedByMap) {
+        // a missing map name only costs the title, so it must not wipe the maps already resolved
+        const mapName = await this.mapViewerService.getMapName(mapId).catch(() => '');
+        unmapped.push({ mapId, mapName: mapName ?? '', points });
+      }
+
       if (generation === this.resolveGeneration) {
         this.maps.set(result);
+        this.unmapped.set(unmapped);
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
@@ -143,6 +163,7 @@ export class MapViewerComponent {
       if (generation === this.resolveGeneration) {
         this.loadError.set(message);
         this.maps.set([]);
+        this.unmapped.set([]);
       }
     } finally {
       if (generation === this.resolveGeneration) {
