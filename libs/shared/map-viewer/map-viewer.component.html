@@ -2,7 +2,9 @@
   @for (map of maps(); track map.uid) {
     <div class="map-wrapper">
       <div class="map-header">
-        <h3 class="map-label" data-testid="map-title">{{ map.area.AreaName }}</h3>
+        <h3 class="map-label" data-testid="map-title">
+          <ng-container [ngTemplateOutlet]="mapTitle" [ngTemplateOutletContext]="{ $implicit: map.area }" />
+        </h3>
         @if (!compact()) {
           <button
             type="button"
@@ -50,7 +52,11 @@
   <div class="modal-dialog modal-dialog-centered modal-xl">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">{{ modalMap()?.area?.AreaName }}</h5>
+        <h5 class="modal-title">
+          @if (modalMap(); as m) {
+            <ng-container [ngTemplateOutlet]="mapTitle" [ngTemplateOutletContext]="{ $implicit: m.area }" />
+          }
+        </h5>
         <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()"></button>
       </div>
       <div class="modal-body map-modal-body">
@@ -65,7 +71,7 @@
 </div>
 
 <ng-template #mapTile let-map>
-  <img [src]="map.imageUrl" alt="Map {{ map.mapId }}" class="map-image" (error)="onImageError($event)" />
+  <img [src]="map.imageUrl" alt="Map {{ map.mapId }}" class="map-image" data-testid="map-image" (error)="onImageError($event)" />
   @for (pt of map.points; track $index) {
     <div
       class="map-point"
@@ -87,5 +93,12 @@
         </div>
       }
     </div>
+  }
+</ng-template>
+
+<ng-template #mapTitle let-area>
+  {{ area.AreaName }}
+  @if (area.Floor) {
+    <span class="map-floor" data-testid="map-floor">{{ 'MAP_VIEWER.FLOOR' | translate: { floor: area.Floor } }}</span>
   }
 </ng-template>

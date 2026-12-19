@@ -32,6 +32,13 @@
   text-align: center;
 }
 
+.map-floor {
+  margin-left: 8px;
+  font-size: 16px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
 .map-image-container {
   position: relative;
   // Inline preview size; clicking opens the full map in a dialog.

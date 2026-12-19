@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, effect, inject, input, output, signal, viewChild } from '@angular/core';
-import { TranslateDirective } from '@ngx-translate/core';
+import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { ModalDirective } from 'ngx-bootstrap/modal';
 import {
   CAPITAL_AREA_IDS,
@@ -18,7 +18,7 @@ import { MapViewerService } from './map-viewer.service';
 
 @Component({
   selector: 'keira-map-viewer',
-  imports: [TranslateDirective, NgTemplateOutlet, ModalDirective],
+  imports: [TranslateDirective, TranslatePipe, NgTemplateOutlet, ModalDirective],
   templateUrl: './map-viewer.component.html',
   styleUrl: './map-viewer.component.scss',
 })
@@ -100,7 +100,7 @@ export class MapViewerComponent {
       const tiles = new Map<string, { area: WorldMapArea; points: MapPoint[] }>();
 
       const tileFor = (area: WorldMapArea) => {
-        const uid = `${area.MapID}-${area.AreaID}`;
+        const uid = `${area.MapID}-${area.AreaID}-${area.Floor}`;
         let tile = tiles.get(uid);
         if (!tile) {
           tile = { area, points: [] };
@@ -132,15 +132,13 @@ export class MapViewerComponent {
       const result: MapDisplayData[] = [];
 
       for (const [uid, { area, points }] of tiles) {
-        const imageMapId = this.mapViewerService.resolveMapImageId(area);
-
         const projected = points.map((p) => this.project(p, area));
         this.spreadCoincidentPoints(projected);
 
         result.push({
           uid,
-          mapId: imageMapId,
-          imageUrl: this.mapViewerService.getMapImageUrl(imageMapId),
+          mapId: area.AreaID,
+          imageUrl: this.mapViewerService.getMapImageUrl(area),
           area,
           points: projected,
         });
@@ -175,15 +173,23 @@ export class MapViewerComponent {
   /**
    * Resolves which zone an in-bounds spawn belongs to:
    * 1. A capital city wins outright (it sits inside its surrounding zone's box).
-   * 2. Otherwise keep zones whose WorldMapOverlay rectangles actually cover the point — this carves
+   * 2. On instance maps a dungeon level (a DungeonMap floor, or a zone whose own bounds are one, like Ulduar)
+   *    beats the box around the whole instance. Floors stacked on top of each other can't be told apart
+   *    without height data, so the most central one wins.
+   * 3. Otherwise keep zones whose WorldMapOverlay rectangles actually cover the point — this carves
    *    out the bounding-box "bleed" where one zone's box overlaps a neighbour's (Westfall vs
    *    Stranglethorn). Falls back to all candidates when none qualify (zones without overlay data).
-   * 3. Among the survivors, the most central zone (smallest projected distance to centre) wins.
+   * 4. Among the survivors, the most central zone (smallest projected distance to centre) wins.
    */
   private selectArea(point: MapPoint, candidates: WorldMapArea[], overlaysByArea: ReadonlyMap<number, WorldMapOverlay[]>): WorldMapArea {
     const capitals = candidates.filter((a) => CAPITAL_AREA_IDS.has(a.AreaID));
     if (capitals.length) {
       return this.closestToCentre(point, capitals);
+    }
+
+    const levels = candidates.filter((a) => a.Floor || a.DefaultDungeonFloor < 0);
+    if (levels.length) {
+      return this.closestToCentre(point, levels);
     }
 
     const covered = candidates.filter((a) => this.pointInOverlays(point, a, overlaysByArea.get(a.ID)));

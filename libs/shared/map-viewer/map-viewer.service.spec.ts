@@ -11,6 +11,14 @@ describe(MapViewerService.name, () => {
     return { service: TestBed.inject(MapViewerService), sqliteQueryService: TestBed.inject(SqliteQueryService) };
   };
 
+  it('getAllFloors() reads the instance floors from the sqlite dungeonmap table', async () => {
+    const { service, sqliteQueryService } = setup();
+    const floors = [{ MapID: 532, Floor: 1, LocLeft: 2, LocRight: 1, LocTop: 2, LocBottom: 1 }];
+    vi.spyOn(sqliteQueryService, 'getAllDungeonMapFloors').mockResolvedValue(floors);
+
+    expect(await service.getAllFloors()).toBe(floors);
+  });
+
   it('getMapName() reads the map name from the sqlite maps table', async () => {
     const { service, sqliteQueryService } = setup();
     const getMapNameByIdSpy = vi.spyOn(sqliteQueryService, 'getMapNameById').mockResolvedValue('Karazhan');

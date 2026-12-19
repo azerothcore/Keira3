@@ -1,21 +1,27 @@
 import { inject, Service } from '@angular/core';
 import { SqliteQueryService } from '@keira/shared/db-layer';
-import { MAP_CONFIG, WorldMapArea, WorldMapOverlay } from './map-viewer.model';
+import {
+  BUNDLED_MAP_IMAGES,
+  CONTINENT_MAP_IDS,
+  DungeonMapFloor,
+  getMapImageKey,
+  MAP_CONFIG,
+  WorldMapArea,
+  WorldMapOverlay,
+} from './map-viewer.model';
 
 @Service()
 export class MapViewerService {
   private readonly sqliteQueryService = inject(SqliteQueryService);
 
-  getMapImage(mapId: number): string {
-    return this.getMapImageLocal(mapId) || this.getMapImageUrl(mapId);
+  getMapImageUrl(area: WorldMapArea): string {
+    const base = area.AreaID in BUNDLED_MAP_IMAGES ? MAP_CONFIG.localPath : MAP_CONFIG.baseUrl;
+    return `${base}${getMapImageKey(area)}.${MAP_CONFIG.format}`;
   }
 
-  getMapImageUrl(mapId: number): string {
-    return `${MAP_CONFIG.baseUrl}${mapId}.${MAP_CONFIG.format}`;
-  }
-
-  getMapImageLocal(mapId: number): string {
-    return `assets/img/maps/${mapId}.${MAP_CONFIG.format}`;
+  /** False only for tiles of a bundled zone that ship no image (e.g. Karazhan's whole-instance bounds). */
+  private hasMapImage(area: WorldMapArea): boolean {
+    return BUNDLED_MAP_IMAGES[area.AreaID]?.includes(area.Floor) ?? true;
   }
 
   private areasByMapId?: Promise<ReadonlyMap<number, WorldMapArea[]>>;
@@ -25,21 +31,39 @@ export class MapViewerService {
     return this.sqliteQueryService.getAllWorldMapAreas();
   }
 
+  getAllFloors(): Promise<DungeonMapFloor[]> {
+    return this.sqliteQueryService.getAllDungeonMapFloors();
+  }
+
   getAllOverlays(): Promise<WorldMapOverlay[]> {
     return this.sqliteQueryService.getAllWorldMapOverlays();
   }
 
-  /** Spawnable zones indexed by MapID (AreaID 0 continent entries excluded). Built once and reused. */
+  /**
+   * Drawable map tiles indexed by MapID: each zone (AreaID 0 continent entries excluded) plus, on instance maps,
+   * one copy of the zone per DungeonMap floor carrying that floor's bounds. Built once and reused.
+   */
   getAreasByMapId(): Promise<ReadonlyMap<number, WorldMapArea[]>> {
-    this.areasByMapId ??= this.getAllAreas().then((areas) => {
+    this.areasByMapId ??= Promise.all([this.getAllAreas(), this.getAllFloors()]).then(([areas, floors]) => {
       const byMap = new Map<number, WorldMapArea[]>();
-      for (const area of areas) {
-        if (area.AreaID === 0) continue;
+      const add = (area: WorldMapArea) => {
+        if (!this.hasMapImage(area)) return;
         const list = byMap.get(area.MapID);
         if (list) {
           list.push(area);
         } else {
           byMap.set(area.MapID, [area]);
+        }
+      };
+
+      for (const area of areas) {
+        if (area.AreaID === 0) continue;
+        add(area);
+        if (CONTINENT_MAP_IDS.has(area.MapID)) continue;
+        for (const floor of floors) {
+          if (floor.MapID === area.MapID) {
+            add({ ...area, ...floor });
+          }
         }
       }
       return byMap;
@@ -67,9 +91,5 @@ export class MapViewerService {
 
   getMapName(mapId: number): Promise<string> {
     return this.sqliteQueryService.getMapNameById(mapId);
-  }
-
-  resolveMapImageId(area: WorldMapArea): number {
-    return area.AreaID;
   }
 }

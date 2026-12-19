@@ -1061,6 +1061,7 @@
   "MAP_VIEWER": {
     "LOADING": "Loading map data…",
     "NO_DATA": "No map data available",
+    "FLOOR": "Floor {{floor}}",
     "NO_MAP_IMAGE": "These locations can't be placed on a map image. Raw coordinates:",
     "SHOW": "Show map",
     "HIDE": "Hide map"

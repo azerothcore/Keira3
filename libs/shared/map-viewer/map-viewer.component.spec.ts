@@ -5,7 +5,7 @@ import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { instance, mock } from 'ts-mockito';
 import { DebugHtmlElement, PageObjectModel, tickAsync } from 'ngx-page-object-model';
 import { MapViewerComponent } from './map-viewer.component';
-import { MapPoint, WorldMapArea } from './map-viewer.model';
+import { DungeonMapFloor, MapPoint, WorldMapArea } from './map-viewer.model';
 import { MapViewerService } from './map-viewer.service';
 
 const elwynn = {
@@ -18,12 +18,93 @@ const elwynn = {
   LocTop: -7939.583,
   LocBottom: -10254.17,
   DisplayMapID: -1,
+  DefaultDungeonFloor: 0,
+  Floor: 0,
 } as WorldMapArea;
+
+// Karazhan's images are bundled per floor only, so its whole-instance bounds draw nothing.
+const karazhan = {
+  ID: 799,
+  MapID: 532,
+  AreaID: 3457,
+  AreaName: 'Karazhan',
+  LocLeft: -1191.667,
+  LocRight: -2950,
+  LocTop: -10389.58,
+  LocBottom: -11562.5,
+  DisplayMapID: -1,
+  DefaultDungeonFloor: 0,
+  Floor: 0,
+} as WorldMapArea;
+const karazhanFloor: DungeonMapFloor = {
+  MapID: 532,
+  Floor: 1,
+  LocLeft: -1674.98,
+  LocRight: -2225.02,
+  LocTop: -10822.9,
+  LocBottom: -11189.6,
+};
+
+const naxxramas = {
+  ID: 535,
+  MapID: 533,
+  AreaID: 3456,
+  AreaName: 'Naxxramas',
+  LocLeft: -2520.833,
+  LocRight: -4377.083,
+  LocTop: 3597.917,
+  LocBottom: 2360.417,
+  DisplayMapID: -1,
+  DefaultDungeonFloor: 0,
+  Floor: 0,
+} as WorldMapArea;
+const naxxramasFloor: DungeonMapFloor = {
+  MapID: 533,
+  Floor: 6,
+  LocLeft: -4866.35,
+  LocRight: -5522.29,
+  LocTop: 3816.54,
+  LocBottom: 3379.25,
+};
+const naxxramasFloor1: DungeonMapFloor = {
+  MapID: 533,
+  Floor: 1,
+  LocLeft: -2640.27,
+  LocRight: -3734.1,
+  LocTop: 3615.83,
+  LocBottom: 2886.61,
+};
+
+// Ulduar's own bounds are a dungeon level (the siege grounds), on par with its floors.
+const ulduar = {
+  ID: 529,
+  MapID: 603,
+  AreaID: 4273,
+  AreaName: 'Ulduar',
+  LocLeft: 1583.333,
+  LocRight: -1704.167,
+  LocTop: 1168.75,
+  LocBottom: -1022.917,
+  DisplayMapID: -1,
+  DefaultDungeonFloor: -1,
+  Floor: 0,
+} as WorldMapArea;
+
+const ZAMIMG = 'https://wow.zamimg.com/images/wow/wrath/maps/enus/original/';
 
 describe(MapViewerComponent.name, () => {
   class Page extends PageObjectModel<MapViewerComponent> {
     mapTitle(assert = true): DebugHtmlElement<HTMLHeadingElement> {
       return this.getDebugElementByTestId('map-title', assert);
+    }
+    mapTitles(): string[] {
+      return this.getAllDebugElementsByTestId('map-title').map((el) => el.nativeElement.textContent.replace(/\s+/g, ' ').trim());
+    }
+    mapFloor(assert = true): DebugHtmlElement<HTMLSpanElement> {
+      return this.getDebugElementByTestId('map-floor', assert);
+    }
+    mapImageSources(): string[] {
+      return this.getAllDebugElementsByTestId<HTMLImageElement>('map-image').map((el) => el.nativeElement.getAttribute('src') as string);
     }
     mapPoints(): DebugHtmlElement<HTMLDivElement>[] {
       return this.getAllDebugElementsByTestId('map-point');
@@ -63,15 +144,19 @@ describe(MapViewerComponent.name, () => {
     }).compileComponents();
   });
 
-  const setup = async (points: MapPoint[], config: { areasError?: Error; areasPending?: boolean; mapNameError?: Error } = {}) => {
+  const setup = async (
+    points: MapPoint[],
+    config: { areas?: WorldMapArea[]; floors?: DungeonMapFloor[]; areasError?: Error; areasPending?: boolean; mapNameError?: Error } = {},
+  ) => {
     const service = TestBed.inject(MapViewerService);
     if (config.areasPending) {
       vi.spyOn(service, 'getAllAreas').mockReturnValue(new Promise<WorldMapArea[]>(() => undefined));
     } else if (config.areasError) {
       vi.spyOn(service, 'getAllAreas').mockRejectedValue(config.areasError);
     } else {
-      vi.spyOn(service, 'getAllAreas').mockResolvedValue([elwynn]);
+      vi.spyOn(service, 'getAllAreas').mockResolvedValue(config.areas ?? [elwynn]);
     }
+    vi.spyOn(service, 'getAllFloors').mockResolvedValue(config.floors ?? []);
     vi.spyOn(service, 'getAllOverlays').mockResolvedValue([]);
     if (config.mapNameError) {
       vi.spyOn(service, 'getMapName').mockRejectedValue(config.mapNameError);
@@ -168,5 +253,51 @@ describe(MapViewerComponent.name, () => {
 
     expect(page.mapTitle().nativeElement.textContent).toContain('Elwynn');
     expect(page.unmappedTitle(page.unmappedMaps()[0])).toBe('Map 532 (532)');
+  });
+
+  it('draws instance spawns on the bundled image of the floor that covers them', async () => {
+    const { page } = await setup(
+      [
+        { mapId: 532, x: -10962.2, y: -2018.73, name: 'Prince Malchezaar' },
+        { mapId: 532, x: -11500, y: -1300, name: 'Outside every floor' },
+      ],
+      { areas: [karazhan], floors: [naxxramasFloor, karazhanFloor] },
+    );
+
+    expect(page.mapTitles()).toEqual(['Karazhan MAP_VIEWER.FLOOR']);
+    expect(page.mapImageSources()).toEqual(['assets/img/maps/3457-1.jpg']);
+    expect(page.mapPoints().length).toBe(1);
+    expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
+  });
+
+  it('prefers a floor over the whole-instance bounds and loads non-bundled floors from zamimg', async () => {
+    const { page } = await setup(
+      [
+        { mapId: 533, x: 3749.68, y: -5114.06, name: "Kel'Thuzad" },
+        { mapId: 533, x: 2400, y: -4300, name: 'Only inside the instance bounds' },
+      ],
+      { areas: [naxxramas], floors: [naxxramasFloor1, naxxramasFloor] },
+    );
+
+    expect(page.mapTitles()).toEqual(['Naxxramas MAP_VIEWER.FLOOR', 'Naxxramas']);
+    expect(page.mapImageSources()).toEqual([`${ZAMIMG}3456-6.jpg`, `${ZAMIMG}3456.jpg`]);
+    expect(page.unmappedMaps().length).toBe(0);
+  });
+
+  it("draws a zone whose own bounds are a dungeon level on the zone's image", async () => {
+    const { page } = await setup([{ mapId: 603, x: 420.728, y: -15.3721, name: 'Flame Leviathan' }], { areas: [ulduar] });
+
+    expect(page.mapTitles()).toEqual(['Ulduar']);
+    expect(page.mapFloor(false)).toBeFalsy();
+    expect(page.mapImageSources()).toEqual([`${ZAMIMG}4273.jpg`]);
+  });
+
+  it('ignores floors on continent maps', async () => {
+    const { page } = await setup([{ mapId: 0, x: -9000, y: 0, name: 'Hogger' }], {
+      floors: [{ MapID: 0, Floor: 1, LocLeft: 1000, LocRight: -1000, LocTop: -8000, LocBottom: -10000 }],
+    });
+
+    expect(page.mapTitles()).toEqual(['Elwynn']);
+    expect(page.mapImageSources()).toEqual([`${ZAMIMG}12.jpg`]);
   });
 });
