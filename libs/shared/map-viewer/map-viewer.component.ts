@@ -231,14 +231,15 @@ export class MapViewerComponent {
    * coordinate list of their map instead. Other tiles stay as they are.
    */
   protected onImageError(map: MapDisplayData): void {
-    // the full-map modal shares the image, so the same tile can fail twice
-    if (!this.maps().includes(map)) return;
-    console.error(`[MapViewer] image failed to load: ${map.imageUrl}`);
-
-    if (this.modalMap() === map) {
+    // by uid: the modal keeps the tile object it was opened with, even after the points re-resolve
+    if (this.modalMap()?.uid === map.uid) {
       this.modalMap.set(null);
       this.closeModal();
     }
+
+    // the full-map modal shares the image, so the same tile can fail twice; a tile from older points isn't drawn anymore
+    if (!this.maps().includes(map)) return;
+    console.error(`[MapViewer] image failed to load: ${map.imageUrl}`);
 
     const mapId = map.area.MapID;
     this.maps.update((maps) => maps.filter((m) => m !== map));

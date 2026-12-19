@@ -430,6 +430,32 @@ describe(MapViewerComponent.name, () => {
       expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
     });
 
+    it('closes the full map when the reloaded tile fails', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger]);
+      page.getDebugElementByCss<HTMLDivElement>('.map-image-container').nativeElement.click();
+      page.fixture.detectChanges();
+      await page.setPoints([{ ...hogger }]);
+      expect(page.fullMapModal().nativeElement.classList).toContain('show');
+
+      await page.failMapImage(0);
+
+      expect(page.fullMapModal().nativeElement.classList).not.toContain('show');
+      expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
+    });
+
+    it('closes the full map when its own image fails after a reload', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger]);
+      page.getDebugElementByCss<HTMLDivElement>('.map-image-container').nativeElement.click();
+      page.fixture.detectChanges();
+      await page.setPoints([{ ...hogger }]);
+
+      await page.failMapImage(1);
+
+      expect(page.fullMapModal().nativeElement.classList).not.toContain('show');
+    });
+
     it('moves the points only once when the same image fails twice', async () => {
       silenceConsoleError();
       const { page } = await setup([hogger]);
