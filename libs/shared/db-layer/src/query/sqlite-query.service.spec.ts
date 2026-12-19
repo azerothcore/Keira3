@@ -183,7 +183,7 @@ describe('SqliteQueryService', () => {
       expect(await service.getAllWorldMapAreas()).toEqual([]);
       expect(await service.getAllWorldMapAreas()).toEqual([]); // check cache
       expect(service.query).toHaveBeenCalledTimes(1); // check cache
-      expect(service.query).toHaveBeenCalledWith(`SELECT * FROM worldmaparea_dbc`);
+      expect(service.query).toHaveBeenCalledWith(`SELECT *, 0 AS Floor FROM worldmaparea_dbc`);
     });
 
     it('getAllWorldMapOverlays', async () => {
@@ -194,6 +194,17 @@ describe('SqliteQueryService', () => {
       expect(service.query).toHaveBeenCalledTimes(1); // check cache
       expect(service.query).toHaveBeenCalledWith(
         `SELECT MapAreaID AS mapAreaId, OffsetX AS x, OffsetY AS y, TextureWidth AS w, TextureHeight AS h FROM worldmapoverlay_dbc`,
+      );
+    });
+
+    it('getAllDungeonMapFloors', async () => {
+      const { service } = setupHelpers();
+      vi.spyOn(service, 'query').mockReturnValue(of([]));
+      expect(await service.getAllDungeonMapFloors()).toEqual([]);
+      expect(await service.getAllDungeonMapFloors()).toEqual([]); // check cache
+      expect(service.query).toHaveBeenCalledTimes(1); // check cache
+      expect(service.query).toHaveBeenCalledWith(
+        `SELECT MapID, FloorIndex AS Floor, MaxX AS LocLeft, MinX AS LocRight, MaxY AS LocTop, MinY AS LocBottom FROM dungeonmap_dbc`,
       );
     });
 

@@ -53,6 +53,7 @@ describe('CreatureSpawn integration tests', () => {
     const sqliteQueryService = TestBed.inject(SqliteQueryService);
     vi.spyOn(sqliteQueryService, 'getAllWorldMapAreas').mockResolvedValue([]);
     vi.spyOn(sqliteQueryService, 'getAllWorldMapOverlays').mockResolvedValue([]);
+    vi.spyOn(sqliteQueryService, 'getAllDungeonMapFloors').mockResolvedValue([]);
     vi.spyOn(sqliteQueryService, 'getMapNameById').mockResolvedValue('Mock Map');
 
     const fixture = TestBed.createComponent(CreatureSpawnComponent);

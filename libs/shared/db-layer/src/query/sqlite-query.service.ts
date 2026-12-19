@@ -1,6 +1,6 @@
 import { inject, Service } from '@angular/core';
 import { ItemExtendedCost, Lock } from '@keira/shared/acore-world-model';
-import { WorldMapArea, WorldMapOverlay } from '@keira/shared/map-viewer';
+import { DungeonMapFloor, WorldMapArea, WorldMapOverlay } from '@keira/shared/map-viewer';
 import { ConfigService } from '@keira/shared/common-services';
 import { sqliteSquelConfig } from '@keira/shared/config';
 import { TableRow } from '@keira/shared/constants';
@@ -148,7 +148,7 @@ export class SqliteQueryService extends BaseQueryService {
   }
 
   getAllWorldMapAreas(): Promise<WorldMapArea[]> {
-    return this.queryToPromiseCached<WorldMapArea>('getAllWorldMapAreas', 'all', `SELECT * FROM worldmaparea_dbc`);
+    return this.queryToPromiseCached<WorldMapArea>('getAllWorldMapAreas', 'all', `SELECT *, 0 AS Floor FROM worldmaparea_dbc`);
   }
 
   getAllWorldMapOverlays(): Promise<WorldMapOverlay[]> {
@@ -157,6 +157,15 @@ export class SqliteQueryService extends BaseQueryService {
       'getAllWorldMapOverlays',
       'all',
       `SELECT MapAreaID AS mapAreaId, OffsetX AS x, OffsetY AS y, TextureWidth AS w, TextureHeight AS h FROM worldmapoverlay_dbc`,
+    );
+  }
+
+  getAllDungeonMapFloors(): Promise<DungeonMapFloor[]> {
+    // DungeonMap.dbc's MinX/MaxX run along the map image's horizontal axis, which is world Y (position_y).
+    return this.queryToPromiseCached<DungeonMapFloor>(
+      'getAllDungeonMapFloors',
+      'all',
+      `SELECT MapID, FloorIndex AS Floor, MaxX AS LocLeft, MinX AS LocRight, MaxY AS LocTop, MinY AS LocBottom FROM dungeonmap_dbc`,
     );
   }
 

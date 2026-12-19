@@ -1061,6 +1061,7 @@
   "MAP_VIEWER": {
     "LOADING": "Cargando datos del mapa…",
     "NO_DATA": "No hay datos de mapa disponibles",
+    "FLOOR": "Planta {{floor}}",
     "NO_MAP_IMAGE": "Estas ubicaciones no se pueden colocar en una imagen de mapa. Coordenadas:",
     "SHOW": "Mostrar mapa",
     "HIDE": "Ocultar mapa"

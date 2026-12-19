@@ -3,7 +3,69 @@ import { TableRow } from '@keira/shared/constants';
 export const MAP_CONFIG = {
   baseUrl: 'https://wow.zamimg.com/images/wow/wrath/maps/enus/original/',
   format: 'jpg' as const,
+  wowgamingUrl: 'https://wowgaming.altervista.org/aowow/static/images/wow/maps/enus/original/',
 };
+
+/**
+ * Zones the wowhead (zamimg) wrath set has no map for, the classic and TBC instances, loaded from the wowgaming AoWoW
+ * instead. AreaID -> floors with an image (0 = the zone's own bounds); tiles of these zones without one aren't drawn.
+ * AoWoW names a zone's only image `<AreaID>.jpg` whatever its floor, and the others `<AreaID>-<Floor>.jpg`.
+ */
+export const WOWGAMING_MAP_IMAGES: Readonly<Record<number, readonly number[]>> = {
+  209: [1, 2, 3, 4, 5, 6, 7], // Shadowfang Keep
+  491: [1], // Razorfen Kraul
+  717: [1], // The Stockade
+  718: [1], // Wailing Caverns
+  719: [1, 2, 3], // Blackfathom Deeps
+  721: [1, 2, 3, 4], // Gnomeregan
+  722: [1], // Razorfen Downs
+  796: [1, 2, 3, 4], // Scarlet Monastery
+  1176: [0], // Zul'Farrak
+  1337: [1, 2], // Uldaman
+  1477: [1], // The Temple of Atal'Hakkar
+  1581: [1, 2], // The Deadmines
+  1583: [1, 2, 3, 4, 5, 6, 7], // Blackrock Spire
+  1584: [1, 2], // Blackrock Depths
+  1977: [0], // Zul'Gurub (Cataclysm art)
+  2017: [1, 2], // Stratholme
+  2057: [1, 2, 3, 4], // Scholomance
+  2100: [1, 2], // Maraudon
+  2159: [1], // Onyxia's Lair
+  2366: [0], // The Black Morass
+  2367: [0], // Old Hillsbrad Foothills
+  2437: [1], // Ragefire
+  2557: [1, 2, 3, 4, 5, 6], // Dire Maul
+  2677: [1, 2, 3, 4], // Blackwing Lair
+  2717: [1], // Molten Core
+  3428: [1, 2, 3], // Temple of Ahn'Qiraj
+  3429: [0], // Ruins of Ahn'Qiraj
+  3457: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], // Karazhan
+  3562: [1], // Hellfire Ramparts
+  3606: [0], // Hyjal Summit
+  3607: [1], // Serpentshrine Cavern
+  3713: [1], // The Blood Furnace
+  3714: [1], // The Shattered Halls
+  3715: [1, 2], // The Steamvault
+  3716: [1], // The Underbog
+  3717: [1], // The Slave Pens
+  3789: [1], // Shadow Labyrinth
+  3790: [1, 2], // Auchenai Crypts
+  3791: [1, 2], // Sethekk Halls
+  3792: [1], // Mana Tombs
+  3805: [0], // Zul'Aman (Cataclysm art)
+  3836: [1], // Magtheridon's Lair
+  3845: [1], // Tempest Keep (The Eye)
+  3847: [1], // The Botanica
+  3848: [1, 2, 3], // The Arcatraz
+  3849: [1, 2], // The Mechanar
+  3923: [1], // Gruul's Lair
+  3959: [0, 1, 2, 3, 4, 5, 6, 7], // Black Temple
+  4075: [0, 1], // Sunwell Plateau
+  4131: [1, 2], // Magisters' Terrace
+};
+
+// DungeonMap floors of these continents are city levels (Dalaran) the zone maps already cover, so they're ignored.
+export const CONTINENT_MAP_IDS: ReadonlySet<number> = new Set([0, 1, 530, 571]);
 
 /**
  * WoW server coordinate axes (position_x / position_y in creature/gameobject tables):
@@ -43,6 +105,23 @@ export interface WorldMapArea extends TableRow {
   LocTop: number /** X upper bound (northern edge). Always > LocBottom. */;
   LocBottom: number /** X lower bound (southern edge). */;
   DisplayMapID: number;
+  DefaultDungeonFloor: number /** Negative when the zone's own bounds are one of its dungeon levels (Ulduar). */;
+  /** DungeonMap floor index, with LocLeft..LocBottom replaced by that floor's bounds. 0 for the zone itself. */
+  Floor: number;
+}
+
+/** A DungeonMap.dbc instance floor, with its bounds named as in WorldMapArea. */
+export interface DungeonMapFloor extends TableRow {
+  MapID: number;
+  Floor: number;
+  LocLeft: number;
+  LocRight: number;
+  LocTop: number;
+  LocBottom: number;
+}
+
+export function getMapImageKey(area: WorldMapArea): string {
+  return area.Floor ? `${area.AreaID}-${area.Floor}` : `${area.AreaID}`;
 }
 
 export interface RenderedPoint extends MapPoint {
@@ -106,8 +185,8 @@ export interface MapDisplayData {
 }
 
 /**
- * Points that can't be drawn on any map image: their map has no WorldMapArea rows (most classic/TBC
- * instances, e.g. Karazhan) or they fall outside every zone's bounds. Shown as raw coordinates instead.
+ * Points that can't be drawn on any map image: their map has no WorldMapArea rows (transports, arenas,
+ * Deeprun Tram) or they fall outside every zone's and floor's bounds. Shown as raw coordinates instead.
  */
 export interface UnmappedPoints {
   mapId: number;
