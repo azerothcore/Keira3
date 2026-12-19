@@ -307,19 +307,28 @@ describe('Model3DViewerComponent', () => {
       expect(model.method).toHaveBeenCalledWith('setAnimation', ['EmoteWave']);
     });
 
-    it('goes back to the requested animation when the model changes, without touching the old model', () => {
+    it('goes back to the requested animation when the model changes', () => {
       const { component, fixture } = setupAnimations();
-      const show3DmodelSpy = vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
-      const model = mockModel(['Walk', 'Attack1H']);
+      const model = mockModel(['Stand', 'Walk']);
       loadModel(component, model);
       component['animationControl'].setValue('Walk');
-      model.method.mockClear();
 
       fixture.componentRef.setInput('displayId', 0);
       fixture.detectChanges();
 
       expect(component['animationControl'].value).toBe('Stand');
-      expect(model.method).not.toHaveBeenCalled();
+      expect(model.method).toHaveBeenLastCalledWith('setAnimation', ['Stand']);
+    });
+
+    it('does not reload a model without Stand when the display id becomes invalid', () => {
+      const { component, fixture } = setupAnimations();
+      const show3DmodelSpy = vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
+      loadModel(component, mockModel(['Walk', 'Attack1H']));
+      component['animationControl'].setValue('Walk');
+
+      fixture.componentRef.setInput('displayId', 0);
+      fixture.detectChanges();
+
       expect(show3DmodelSpy).not.toHaveBeenCalled();
     });
 

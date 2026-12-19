@@ -102,10 +102,9 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     const displayIdChanged = changes['displayId']?.currentValue != changes['displayId']?.previousValue;
 
-    // a new model starts from the requested animation, not from the one picked for the previous model;
-    // it is applied once the new model loads, never to the old one
+    // a new model starts from the requested animation, not from the one picked for the previous model
     if (displayIdChanged || changes['animation']) {
-      this.animationControl.setValue(this.animation() || DEFAULT_ANIMATION, { emitEvent: !displayIdChanged });
+      this.animationControl.setValue(this.animation() || DEFAULT_ANIMATION);
     }
 
     if (!this.windowRef.jQuery) {
@@ -395,7 +394,7 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
     this.missingAnimation.set(animation === DEFAULT_ANIMATION ? undefined : animation);
     if (animations.includes(DEFAULT_ANIMATION)) {
       callModelMethod(this.currentModel, 'setAnimation', [DEFAULT_ANIMATION]);
-    } else if (this.animationChanged) {
+    } else if (this.animationChanged && this.displayId() > 0) {
       // the viewer can't go back to the load-time animation of a model without Stand: load the model again
       this.show3Dmodel();
     }
