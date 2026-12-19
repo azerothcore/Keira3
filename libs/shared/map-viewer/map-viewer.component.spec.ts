@@ -412,6 +412,19 @@ describe(MapViewerComponent.name, () => {
       expect(page.unmappedMaps().length).toBe(0);
     });
 
+    it('closes the full map when its image fails to load', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger]);
+      page.getDebugElementByCss<HTMLDivElement>('.map-image-container').nativeElement.click();
+      page.fixture.detectChanges();
+      expect(page.mapImageSources().length).toBe(2);
+
+      await page.failMapImage(1);
+
+      expect(page.mapImageSources().length).toBe(0);
+      expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
+    });
+
     it('moves the points only once when the same image fails twice', async () => {
       silenceConsoleError();
       const { page } = await setup([hogger]);

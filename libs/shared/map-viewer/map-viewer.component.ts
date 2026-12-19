@@ -235,6 +235,11 @@ export class MapViewerComponent {
     if (!this.maps().includes(map)) return;
     console.error(`[MapViewer] image failed to load: ${map.imageUrl}`);
 
+    if (this.modalMap() === map) {
+      this.modalMap.set(null);
+      this.closeModal();
+    }
+
     const mapId = map.area.MapID;
     this.maps.update((maps) => maps.filter((m) => m !== map));
     this.unmapped.update((groups) =>
