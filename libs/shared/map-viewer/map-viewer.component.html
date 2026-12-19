@@ -29,10 +29,12 @@
       <ul class="unmapped-list">
         @for (pt of group.points; track $index) {
           <li data-testid="unmapped-point">
-            @if (pt.name) {
-              <span class="unmapped-name" data-testid="unmapped-point-name">{{ pt.name }}</span>
-            }
-            X: {{ pt.x }}, Y: {{ pt.y }}
+            <button type="button" class="unmapped-point-btn" data-testid="unmapped-point-button" (click)="pinClick.emit(pt)">
+              @if (pt.name) {
+                <span class="unmapped-name" data-testid="unmapped-point-name">{{ pt.name }}</span>
+              }
+              X: {{ pt.x }}, Y: {{ pt.y }}
+            </button>
           </li>
         }
       </ul>
