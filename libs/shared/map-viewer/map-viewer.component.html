@@ -48,7 +48,15 @@
   }
 </div>
 
-<div bsModal #fullMapModal="bs-modal" class="modal fade" tabindex="-1" role="dialog" [config]="{ backdrop: false }">
+<div
+  bsModal
+  #fullMapModal="bs-modal"
+  class="modal fade"
+  data-testid="full-map-modal"
+  tabindex="-1"
+  role="dialog"
+  [config]="{ backdrop: false }"
+>
   <div class="modal-dialog modal-dialog-centered modal-xl">
     <div class="modal-content">
       <div class="modal-header">

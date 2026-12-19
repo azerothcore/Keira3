@@ -135,6 +135,9 @@ describe(MapViewerComponent.name, () => {
       await tickAsync();
       this.fixture.detectChanges();
     }
+    fullMapModal(): DebugHtmlElement<HTMLDivElement> {
+      return this.getDebugElementByTestId('full-map-modal');
+    }
     mapPoints(): DebugHtmlElement<HTMLDivElement>[] {
       return this.getAllDebugElementsByTestId('map-point');
     }
@@ -417,10 +420,12 @@ describe(MapViewerComponent.name, () => {
       const { page } = await setup([hogger]);
       page.getDebugElementByCss<HTMLDivElement>('.map-image-container').nativeElement.click();
       page.fixture.detectChanges();
+      expect(page.fullMapModal().nativeElement.classList).toContain('show');
       expect(page.mapImageSources().length).toBe(2);
 
       await page.failMapImage(1);
 
+      expect(page.fullMapModal().nativeElement.classList).not.toContain('show');
       expect(page.mapImageSources().length).toBe(0);
       expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
     });
