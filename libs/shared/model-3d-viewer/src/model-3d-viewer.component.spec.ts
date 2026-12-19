@@ -307,14 +307,20 @@ describe('Model3DViewerComponent', () => {
       expect(model.method).toHaveBeenCalledWith('setAnimation', ['EmoteWave']);
     });
 
-    it('goes back to the requested animation when the model changes', () => {
+    it('goes back to the requested animation when the model changes, without touching the old model', () => {
       const { component, fixture } = setupAnimations();
+      const show3DmodelSpy = vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
+      const model = mockModel(['Walk', 'Attack1H']);
+      loadModel(component, model);
       component['animationControl'].setValue('Walk');
+      model.method.mockClear();
 
-      fixture.componentRef.setInput('displayId', 3);
+      fixture.componentRef.setInput('displayId', 0);
       fixture.detectChanges();
 
       expect(component['animationControl'].value).toBe('Stand');
+      expect(model.method).not.toHaveBeenCalled();
+      expect(show3DmodelSpy).not.toHaveBeenCalled();
     });
 
     it('ignores animation changes before the model is loaded', () => {

@@ -102,9 +102,10 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     const displayIdChanged = changes['displayId']?.currentValue != changes['displayId']?.previousValue;
 
-    // a new model starts from the requested animation, not from the one picked for the previous model
+    // a new model starts from the requested animation, not from the one picked for the previous model;
+    // it is applied once the new model loads, never to the old one
     if (displayIdChanged || changes['animation']) {
-      this.animationControl.setValue(this.animation() || DEFAULT_ANIMATION);
+      this.animationControl.setValue(this.animation() || DEFAULT_ANIMATION, { emitEvent: !displayIdChanged });
     }
 
     if (!this.windowRef.jQuery) {

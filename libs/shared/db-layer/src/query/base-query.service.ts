@@ -27,7 +27,7 @@ export abstract class BaseQueryService {
     }
 
     if (!cacheEntry.get(id)) {
-      cacheEntry.set(id, lastValueFrom(this.query<T>(query)));
+      this.cachePromise(cacheEntry, id, lastValueFrom(this.query<T>(query)));
     }
 
     return cacheEntry.get(id) as Promise<T[]>;
@@ -42,10 +42,21 @@ export abstract class BaseQueryService {
     }
 
     if (!cacheEntry.get(id)) {
-      cacheEntry.set(id, lastValueFrom(this.queryValue<T>(query)));
+      this.cachePromise(cacheEntry, id, lastValueFrom(this.queryValue<T>(query)));
     }
 
     return cacheEntry.get(id) as Promise<T>;
+  }
+
+  // a failed query is not cached, so the next call for the same id runs it again
+  private cachePromise(cacheEntry: Map<string, Promise<unknown>>, id: string, promise: Promise<unknown>): void {
+    cacheEntry.set(
+      id,
+      promise.catch((error: unknown) => {
+        cacheEntry.delete(id);
+        throw error;
+      }),
+    );
   }
 
   getSearchQuery<T>(
