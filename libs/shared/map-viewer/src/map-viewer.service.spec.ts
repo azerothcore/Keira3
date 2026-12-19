@@ -47,6 +47,38 @@ describe(MapViewerService.name, () => {
     expect(getAllDungeonMapFloorsSpy).toHaveBeenCalledTimes(2);
   });
 
+  it('getAreasByMapId() skips the continent-wide entries (AreaID 0)', async () => {
+    const { service, sqliteQueryService } = setup();
+    const zone = {
+      ID: 1,
+      MapID: 0,
+      AreaID: 12,
+      AreaName: 'Elwynn',
+      LocLeft: 1,
+      LocRight: 0,
+      LocTop: 1,
+      LocBottom: 0,
+      DisplayMapID: 0,
+      DefaultDungeonFloor: 0,
+      Floor: 0,
+    };
+    vi.spyOn(sqliteQueryService, 'getAllWorldMapAreas').mockResolvedValue([{ ...zone, ID: 2, AreaID: 0, AreaName: 'Azeroth' }, zone]);
+    vi.spyOn(sqliteQueryService, 'getAllDungeonMapFloors').mockResolvedValue([]);
+
+    expect((await service.getAreasByMapId()).get(0)).toEqual([zone]);
+  });
+
+  it('getOverlaysByArea() groups the overlays of the same zone', async () => {
+    const { service, sqliteQueryService } = setup();
+    const overlays = [
+      { mapAreaId: 1, x: 0, y: 0, w: 10, h: 10 },
+      { mapAreaId: 1, x: 20, y: 20, w: 10, h: 10 },
+    ];
+    vi.spyOn(sqliteQueryService, 'getAllWorldMapOverlays').mockResolvedValue(overlays);
+
+    expect((await service.getOverlaysByArea()).get(1)).toEqual(overlays);
+  });
+
   it('getOverlaysByArea() retries a failed load instead of caching the failure, then keeps the result', async () => {
     const { service, sqliteQueryService } = setup();
     const overlay = { mapAreaId: 1, x: 0, y: 0, w: 10, h: 10 };

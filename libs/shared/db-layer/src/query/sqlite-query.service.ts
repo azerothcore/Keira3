@@ -1,6 +1,5 @@
 import { inject, Service } from '@angular/core';
-import { ItemExtendedCost, Lock } from '@keira/shared/acore-world-model';
-import { DungeonMapFloor, WorldMapArea, WorldMapOverlay } from '@keira/shared/map-viewer';
+import { DungeonMapFloor, ItemExtendedCost, Lock, WorldMapArea, WorldMapOverlay } from '@keira/shared/acore-world-model';
 import { ConfigService } from '@keira/shared/common-services';
 import { sqliteSquelConfig } from '@keira/shared/config';
 import { TableRow } from '@keira/shared/constants';

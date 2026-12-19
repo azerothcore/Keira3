@@ -1,11 +1,11 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { outputBinding, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SqliteService } from '@keira/shared/db-layer';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
 import { instance, mock } from 'ts-mockito';
 import { DebugHtmlElement, PageObjectModel, tickAsync } from 'ngx-page-object-model';
 import { MapViewerComponent } from './map-viewer.component';
-import { DungeonMapFloor, MapPoint, WorldMapArea } from './map-viewer.model';
+import { DungeonMapFloor, MapPoint, WorldMapArea, WorldMapOverlay } from './map-viewer.model';
 import { MapViewerService } from './map-viewer.service';
 
 const elwynn = {
@@ -113,6 +113,31 @@ const hellfireRampartsFloor: DungeonMapFloor = {
   LocBottom: -1492.48,
 };
 
+// Square 0..100 bounds on both axes, so the point (50, 50) sits at the centre of the map.
+const westfall = {
+  ID: 2,
+  MapID: 0,
+  AreaID: 40,
+  AreaName: 'Westfall',
+  LocLeft: 100,
+  LocRight: 0,
+  LocTop: 100,
+  LocBottom: 0,
+  DisplayMapID: -1,
+  DefaultDungeonFloor: 0,
+  Floor: 0,
+} as WorldMapArea;
+// Also covers (50, 50), but off-centre
+const stranglethorn = { ...westfall, ID: 3, AreaID: 33, AreaName: 'Stranglethorn', LocLeft: 80, LocRight: -20, LocTop: 80, LocBottom: -20 };
+const stormwind = { ...westfall, ID: 4, AreaID: 1519, AreaName: 'Stormwind City', LocLeft: 90, LocRight: 40, LocTop: 90, LocBottom: 40 };
+// (50, 50) projects to x 501, y 334 on Westfall's canvas: these overlays each miss it on one side.
+const overlaysMissingTheCentre = (mapAreaId: number): WorldMapOverlay[] => [
+  { mapAreaId, x: 0, y: 0, w: 10, h: 668 },
+  { mapAreaId, x: 900, y: 0, w: 100, h: 668 },
+  { mapAreaId, x: 0, y: 0, w: 1002, h: 10 },
+  { mapAreaId, x: 0, y: 600, w: 1002, h: 68 },
+];
+
 const ZAMIMG = 'https://wow.zamimg.com/images/wow/wrath/maps/enus/original/';
 const WOWGAMING = 'https://wowgaming.altervista.org/aowow/static/images/wow/maps/enus/original/';
 
@@ -126,6 +151,16 @@ describe(MapViewerComponent.name, () => {
     }
     mapFloor(assert = true): DebugHtmlElement<HTMLSpanElement> {
       return this.getDebugElementByTestId('map-floor', assert);
+    }
+    mapToggle(assert = true): DebugHtmlElement<HTMLButtonElement> {
+      return this.getDebugElementByTestId('map-toggle', assert);
+    }
+    mapTile(assert = true): DebugHtmlElement<HTMLDivElement> {
+      return this.getDebugElementByTestId('map-tile', assert);
+    }
+    clickMapToggle(): void {
+      this.mapToggle().nativeElement.click();
+      this.fixture.detectChanges();
     }
     mapImageSources(): string[] {
       return this.getAllDebugElementsByTestId<HTMLImageElement>('map-image').map((el) => el.nativeElement.getAttribute('src') as string);
@@ -182,7 +217,15 @@ describe(MapViewerComponent.name, () => {
 
   const setup = async (
     points: MapPoint[],
-    config: { areas?: WorldMapArea[]; floors?: DungeonMapFloor[]; areasError?: Error; areasPending?: boolean; mapNameError?: Error } = {},
+    config: {
+      areas?: WorldMapArea[];
+      floors?: DungeonMapFloor[];
+      overlays?: WorldMapOverlay[];
+      areasError?: Error;
+      areasPending?: boolean;
+      mapNameError?: Error;
+      compact?: boolean;
+    } = {},
   ) => {
     const service = TestBed.inject(MapViewerService);
     if (config.areasPending) {
@@ -193,7 +236,7 @@ describe(MapViewerComponent.name, () => {
       vi.spyOn(service, 'getAllAreas').mockResolvedValue(config.areas ?? [elwynn]);
     }
     vi.spyOn(service, 'getAllFloors').mockResolvedValue(config.floors ?? []);
-    vi.spyOn(service, 'getAllOverlays').mockResolvedValue([]);
+    vi.spyOn(service, 'getAllOverlays').mockResolvedValue(config.overlays ?? []);
     if (config.mapNameError) {
       vi.spyOn(service, 'getMapName').mockRejectedValue(config.mapNameError);
     } else {
@@ -202,9 +245,11 @@ describe(MapViewerComponent.name, () => {
       );
     }
 
-    const page = new Page(TestBed.createComponent(MapViewerComponent));
+    const pinClickSpy = vi.fn<(point: MapPoint) => void>();
+    const page = new Page(TestBed.createComponent(MapViewerComponent, { bindings: [outputBinding('pinClick', pinClickSpy)] }));
+    page.fixture.componentRef.setInput('compact', config.compact ?? false);
     await page.setPoints(points);
-    return { page };
+    return { page, service, pinClickSpy };
   };
 
   it('shows the no-data message when there are no points', async () => {
@@ -345,6 +390,120 @@ describe(MapViewerComponent.name, () => {
 
     expect(page.mapTitles()).toEqual(['Elwynn']);
     expect(page.mapImageSources()).toEqual([`${ZAMIMG}12.jpg`]);
+  });
+
+  it('hides and shows a map with its toggle button', async () => {
+    const { page } = await setup([{ mapId: 0, x: -9000, y: 0, name: 'Hogger' }]);
+    expect(page.mapToggle().nativeElement.textContent).toContain('MAP_VIEWER.HIDE');
+
+    page.clickMapToggle();
+
+    expect(page.mapTile(false)).toBeFalsy();
+    expect(page.mapToggle().nativeElement.textContent).toContain('MAP_VIEWER.SHOW');
+
+    page.clickMapToggle();
+
+    expect(page.mapTile()).toBeTruthy();
+    expect(page.mapToggle().nativeElement.textContent).toContain('MAP_VIEWER.HIDE');
+  });
+
+  it('has no toggle button in compact mode', async () => {
+    const { page } = await setup([{ mapId: 0, x: -9000, y: 0, name: 'Hogger' }], { compact: true });
+
+    expect(page.mapToggle(false)).toBeFalsy();
+    expect(page.mapTile().nativeElement.classList).toContain('compact');
+  });
+
+  it('emits the clicked pin without opening the full map', async () => {
+    const hogger: MapPoint = { mapId: 0, x: -9000, y: 0, name: 'Hogger', guid: 7 };
+    const { page, pinClickSpy } = await setup([hogger]);
+
+    page.mapPoints()[0].nativeElement.click();
+    page.fixture.detectChanges();
+
+    expect(pinClickSpy).toHaveBeenCalledTimes(1);
+    expect(pinClickSpy).toHaveBeenCalledWith(expect.objectContaining(hogger));
+    expect(page.fullMapModal().nativeElement.classList).not.toContain('show');
+  });
+
+  it('shows the name and level of a pin in its tooltip', async () => {
+    const { page } = await setup([{ mapId: 0, x: -9000, y: 0, name: 'Hogger', level: 11 }]);
+
+    const tooltip = page.mapPoints()[0].nativeElement.querySelector('.map-tooltip');
+    expect(tooltip?.textContent).toContain('Hogger');
+    expect(tooltip?.textContent).toContain('Lvl 11');
+  });
+
+  it('spreads pins on the exact same spot apart and keeps the others in place', async () => {
+    const { page } = await setup(
+      [
+        { mapId: 0, x: 50, y: 50, name: 'Quest giver' },
+        { mapId: 0, x: 50, y: 50, name: 'Quest ender' },
+        { mapId: 0, x: 30, y: 30, name: 'Elsewhere' },
+      ],
+      { areas: [westfall] },
+    );
+
+    expect(page.mapTitles()).toEqual(['Westfall']);
+    expect(page.mapPoints().map((pt) => pt.nativeElement.style.marginLeft)).toEqual(['-7px', '7px', '']);
+  });
+
+  it('draws a capital city spawn on the city map rather than on its surrounding zone', async () => {
+    const { page } = await setup([{ mapId: 0, x: 50, y: 50 }], { areas: [westfall, stormwind] });
+
+    expect(page.mapTitles()).toEqual(['Stormwind City']);
+  });
+
+  it('draws a spawn on the zone whose overlays cover it, even when another zone is more central', async () => {
+    const { page } = await setup([{ mapId: 0, x: 50, y: 50 }], {
+      areas: [westfall, stranglethorn],
+      overlays: [...overlaysMissingTheCentre(westfall.ID), { mapAreaId: stranglethorn.ID, x: 0, y: 0, w: 1002, h: 668 }],
+    });
+
+    expect(page.mapTitles()).toEqual(['Stranglethorn']);
+  });
+
+  it('draws a spawn on the most central zone when no overlay covers it', async () => {
+    const { page } = await setup([{ mapId: 0, x: 50, y: 50 }], {
+      areas: [stranglethorn, westfall, { ...stranglethorn, ID: 5, AreaID: 10, AreaName: 'Duskwood' }],
+      overlays: overlaysMissingTheCentre(westfall.ID),
+    });
+
+    expect(page.mapTitles()).toEqual(['Westfall']);
+  });
+
+  it('shows only the latest points when they change while the previous ones are still loading', async () => {
+    const { page, service } = await setup([]);
+    let resolveKarazhanName!: (name: string) => void;
+    vi.spyOn(service, 'getMapName').mockImplementation((mapId) =>
+      mapId === 532 ? new Promise<string>((resolve) => (resolveKarazhanName = resolve)) : Promise.resolve(''),
+    );
+    await page.setPoints([{ mapId: 532, x: 1, y: 1 }]);
+
+    await page.setPoints([{ mapId: 0, x: -9000, y: 0, name: 'Hogger' }]);
+    resolveKarazhanName('Karazhan');
+    await tickAsync();
+    page.fixture.detectChanges();
+
+    expect(page.mapTitles()).toEqual(['Elwynn']);
+    expect(page.unmappedMaps().length).toBe(0);
+  });
+
+  it('shows the no-data message when the map data fails to load for points that already changed', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { page, service } = await setup([]);
+    let rejectAreas!: (reason: unknown) => void;
+    vi.spyOn(service, 'getAllAreas').mockReturnValue(new Promise<WorldMapArea[]>((_, reject) => (rejectAreas = reject)));
+    await page.setPoints([{ mapId: 532, x: 1, y: 1 }]);
+    await page.setPoints([{ mapId: 0, x: -9000, y: 0 }]);
+
+    rejectAreas('db down');
+    await tickAsync();
+    page.fixture.detectChanges();
+
+    expect(page.noMapData()).toBeTruthy();
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(2);
+    expect(consoleErrorSpy).toHaveBeenCalledWith('[MapViewer] resolveMaps failed:', 'db down');
   });
 
   describe('when a map image fails to load', () => {
