@@ -22,6 +22,10 @@ import {
   WoWModel,
 } from './model-3d-viewer.model';
 import { Model3DViewerService } from './model-3d-viewer.service';
+import { AnimatedModel, callModelMethod, DEFAULT_ANIMATION, getAnimationLabel, getModelAnimations } from './model-3d-animations';
+
+const ANIMATION_POLL_MS = 100;
+const ANIMATION_POLL_MAX = 600; // stop waiting for the model files after a minute
 
 declare const ZamModelViewer: any;
 
@@ -51,6 +55,11 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
 
   protected readonly showSettings = signal(false);
 
+  protected readonly animationControl = new FormControl<string>(DEFAULT_ANIMATION, { nonNullable: true });
+  protected readonly animations = signal<string[]>([]);
+  protected readonly missingAnimation = signal<string | undefined>(undefined);
+  protected readonly getAnimationLabel = getAnimationLabel;
+
   private readonly windowRef = window as typeof window & {
     jQuery: any;
     $: any;
@@ -66,33 +75,42 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
   readonly itemClass = input<number>();
   readonly itemInventoryType = input<InventoryType>();
   readonly enableBgSettings = input<boolean>(false);
+  readonly enableAnimationSelect = input<boolean>(false);
+  /** Animation to play (AnimationData.dbc name); Stand when unset or when the model does not have it. */
+  readonly animation = input<string>();
 
   private readonly loadedViewer$ = new BehaviorSubject<boolean>(false);
   private readonly subscriptions = new Subscription();
   private readonly models3D: (typeof ZamModelViewer)[] = [];
 
   private mutex3D = false;
+  private currentModel: AnimatedModel | undefined;
+  private animationChanged = false;
+  private animationPoll: ReturnType<typeof setInterval> | undefined;
 
   ngOnInit(): void {
     this.initRaceGenderControls();
     this.initShowOnCharacterControl();
+    this.initAnimationControl();
     this.setupViewer3D();
     this.resetModel3dElement();
     this.viewerDynamic();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    const displayIdChanged = changes['displayId']?.currentValue != changes['displayId']?.previousValue;
+
+    // a new model starts from the requested animation, not from the one picked for the previous model
+    if (displayIdChanged || changes['animation']) {
+      this.animationControl.setValue(this.animation() || DEFAULT_ANIMATION);
+    }
+
     if (!this.windowRef.jQuery) {
       return;
     }
 
     const displayId = this.displayId();
-    if (
-      changes['displayId']?.currentValue != changes['displayId']?.previousValue &&
-      !!displayId &&
-      displayId > 0 &&
-      this.viewerType() != null
-    ) {
+    if (displayIdChanged && !!displayId && displayId > 0 && this.viewerType() != null) {
       setTimeout(() => this.show3Dmodel());
     }
   }
@@ -186,6 +204,8 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
     this.model3DViewerService.generateModels(1, `#model_3d_${this.uniqueId}`, model, contentPath).then((WoWModel) => {
       /* v8 ignore next */
       this.models3D.push(WoWModel);
+      this.currentModel = WoWModel;
+      this.watchAnimations(WoWModel);
       this.mutex3D = false;
     });
   }
@@ -320,8 +340,73 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
     this.subscriptions.add(this.showOnCharacterControl.valueChanges.subscribe(() => this.show3Dmodel()));
   }
 
+  private initAnimationControl(): void {
+    this.subscriptions.add(this.animationControl.valueChanges.subscribe((animation) => this.applyAnimation(animation)));
+  }
+
+  /** The model files load after the viewer is created and the viewer has no load callback, so poll until they are in. */
+  private watchAnimations(model: AnimatedModel | undefined): void {
+    this.stopAnimationPoll();
+
+    if (!model) {
+      return;
+    }
+
+    let tries = 0;
+    this.animationPoll = setInterval(() => {
+      if (model !== this.currentModel || ++tries > ANIMATION_POLL_MAX) {
+        this.stopAnimationPoll();
+        return;
+      }
+
+      if (!callModelMethod<boolean>(model, 'isLoaded')) {
+        return;
+      }
+
+      this.stopAnimationPoll();
+      this.animations.set(getModelAnimations(model));
+      this.applyAnimation(this.animationControl.value);
+    }, ANIMATION_POLL_MS);
+  }
+
+  /**
+   * Plays the animation if the model has it, otherwise Stand.
+   * Never falls back to another animation of the list: the first one by name is usually an attack.
+   */
+  private applyAnimation(animation: string): void {
+    const animations = this.animations();
+    if (!animations.length) {
+      return;
+    }
+
+    if (animations.includes(animation)) {
+      this.missingAnimation.set(undefined);
+      this.animationChanged = true;
+      callModelMethod(this.currentModel, 'setAnimation', [animation]);
+      return;
+    }
+
+    this.missingAnimation.set(animation === DEFAULT_ANIMATION ? undefined : animation);
+    if (animations.includes(DEFAULT_ANIMATION)) {
+      callModelMethod(this.currentModel, 'setAnimation', [DEFAULT_ANIMATION]);
+    } else if (this.animationChanged) {
+      // the viewer can't go back to the load-time animation of a model without Stand: load the model again
+      this.show3Dmodel();
+    }
+  }
+
+  private stopAnimationPoll(): void {
+    clearInterval(this.animationPoll);
+    this.animationPoll = undefined;
+  }
+
   private resetModel3dElement(): void {
     const modelElement = document.querySelector(`#model_3d_${this.uniqueId}`);
+    this.stopAnimationPoll();
+    this.currentModel = undefined;
+    this.animationChanged = false;
+    this.animations.set([]);
+    this.missingAnimation.set(undefined);
     this.clean3DModels();
     if (modelElement) {
       modelElement.innerHTML = '';

@@ -265,6 +265,10 @@
     "QUERY_ADDED": "查询已添加到会话！"
   },
   "CREATURE": {
+    "EMOTE_PREVIEW": {
+      "TITLE": "表情预览",
+      "NO_MODEL": "该生物在 creature_template_model 中没有模型。"
+    },
     "TEMPLATE": {
       "BASE": "基础",
       "KILL_CREDITS": "荣誉击杀",
@@ -1061,7 +1065,9 @@
     "HIDE": "隐藏地图"
   },
   "MODEL_3D_VIEWER": {
-    "SHOW_ON_CHARACTER": "在角色上显示"
+    "SHOW_ON_CHARACTER": "在角色上显示",
+    "ANIMATION": "动画",
+    "MISSING_ANIMATION": "此模型没有 {{ animation }} 动画。"
   },
   "BLP_CONVERTER": {
     "INTRO": "View World of Warcraft and Warcraft III BLP textures and convert them to and from PNG and JPEG.",

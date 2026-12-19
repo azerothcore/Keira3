@@ -120,6 +120,206 @@ describe('Model3DViewerComponent', () => {
     expect(component['resetModel3dElement']).toHaveBeenCalledTimes(1);
   });
 
+  describe('animations', () => {
+    function mockModel(animations: string[], loaded = true) {
+      const method = vi.fn((name: string, args: unknown[] = []) => {
+        switch (name) {
+          case 'isLoaded':
+            return loaded;
+          case 'getNumAnimations':
+            return animations.length;
+          case 'getAnimation':
+            return animations[args[0] as number];
+        }
+        return undefined;
+      });
+      return { method, setLoaded: (value: boolean) => (loaded = value) };
+    }
+
+    function setupAnimations(animation?: string) {
+      const result = setup({ displayId: 2, viewerType: VIEWER_TYPE.NPC, itemClass: 0, itemInventoryType: InventoryType.NON_EQUIP });
+      (result.component as any).windowRef.jQuery = undefined; // keeps ngOnChanges from loading a model
+      vi.spyOn<any>(result.component, 'viewerDynamic').mockImplementation(() => undefined);
+      result.fixture.componentRef.setInput('enableAnimationSelect', true);
+      if (animation) {
+        result.fixture.componentRef.setInput('animation', animation);
+      }
+      result.fixture.detectChanges();
+      return result;
+    }
+
+    function loadModel(component: Model3DViewerComponent, model: ReturnType<typeof mockModel>) {
+      (component as any).currentModel = model;
+      (component as any).watchAnimations(model);
+      vi.advanceTimersByTime(100);
+    }
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('lists the animations of the loaded model and plays the requested one', () => {
+      const { component, fixture } = setupAnimations('EmoteDance');
+      const model = mockModel(['Stand', 'EmoteDance', 'DressingRoom']);
+
+      loadModel(component, model);
+      fixture.detectChanges();
+
+      expect(component['animations']()).toEqual(['EmoteDance', 'Stand']);
+      expect(model.method).toHaveBeenCalledWith('setAnimation', ['EmoteDance']);
+      const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+      expect(Array.from(select.options).map((option) => option.textContent?.trim())).toEqual(['Emote Dance', 'Stand']);
+      expect(fixture.nativeElement.querySelector('.model-3d-missing-animation')).toBeNull();
+    });
+
+    it('plays the animation picked in the select', () => {
+      const { component, fixture } = setupAnimations();
+      const model = mockModel(['Stand', 'Walk']);
+      loadModel(component, model);
+      fixture.detectChanges();
+
+      const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+      select.value = 'Walk';
+      select.dispatchEvent(new Event('change'));
+
+      expect(model.method).toHaveBeenCalledWith('setAnimation', ['Walk']);
+    });
+
+    it('hides the select when the model has less than two animations', () => {
+      const { component, fixture } = setupAnimations();
+      loadModel(component, mockModel(['Stand']));
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('select')).toBeNull();
+    });
+
+    it('waits for the model files before reading the animations', () => {
+      const { component } = setupAnimations();
+      const model = mockModel(['Stand', 'Walk'], false);
+
+      loadModel(component, model);
+      expect(component['animations']()).toEqual([]);
+
+      model.setLoaded(true);
+      vi.advanceTimersByTime(100);
+      expect(component['animations']()).toEqual(['Stand', 'Walk']);
+    });
+
+    it('stops waiting when the model is replaced or after too many tries', () => {
+      const { component } = setupAnimations();
+      const model = mockModel(['Stand', 'Walk'], false);
+      loadModel(component, model);
+
+      (component as any).currentModel = undefined;
+      vi.advanceTimersByTime(100);
+      expect(component['animationPoll']).toBeUndefined();
+
+      loadModel(component, model);
+      vi.advanceTimersByTime(60_000);
+      expect(component['animationPoll']).toBeUndefined();
+      model.setLoaded(true);
+      vi.advanceTimersByTime(100);
+      expect(component['animations']()).toEqual([]);
+    });
+
+    it('does not poll without a model', () => {
+      const { component } = setupAnimations();
+
+      (component as any).watchAnimations(undefined);
+
+      expect(component['animationPoll']).toBeUndefined();
+    });
+
+    it('plays Stand and tells it when the model does not have the requested animation', () => {
+      const { component, fixture } = setupAnimations('EmoteDance');
+      const model = mockModel(['Walk', 'Stand', 'Attack1H']);
+
+      loadModel(component, model);
+      fixture.detectChanges();
+
+      expect(model.method).toHaveBeenCalledWith('setAnimation', ['Stand']);
+      expect(model.method).not.toHaveBeenCalledWith('setAnimation', ['Attack1H']);
+      expect(fixture.nativeElement.querySelector('.model-3d-missing-animation').textContent).toContain('MODEL_3D_VIEWER.MISSING_ANIMATION');
+    });
+
+    it('does not pick another animation when the model has neither the requested one nor Stand', () => {
+      const { component } = setupAnimations('EmoteDance');
+      const show3DmodelSpy = vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
+      const model = mockModel(['Walk', 'EmoteWave', 'Attack1H']);
+
+      loadModel(component, model);
+
+      expect(model.method).not.toHaveBeenCalledWith('setAnimation', expect.anything());
+      expect(show3DmodelSpy).not.toHaveBeenCalled();
+      expect(component['missingAnimation']()).toBe('EmoteDance');
+    });
+
+    it('loads the model again to leave an animation played earlier when the model has no Stand', () => {
+      const { component, fixture } = setupAnimations('EmoteWave');
+      const show3DmodelSpy = vi.spyOn<any>(component, 'show3Dmodel').mockImplementation(() => undefined);
+      const model = mockModel(['Walk', 'EmoteWave', 'Attack1H']);
+      loadModel(component, model);
+      expect(model.method).toHaveBeenCalledWith('setAnimation', ['EmoteWave']);
+
+      fixture.componentRef.setInput('animation', 'EmoteDance');
+      fixture.detectChanges();
+
+      expect(show3DmodelSpy).toHaveBeenCalledTimes(1);
+      expect(component['missingAnimation']()).toBe('EmoteDance');
+    });
+
+    it('does not tell that Stand is missing when no animation was requested', () => {
+      const { component } = setupAnimations();
+      const model = mockModel(['Walk', 'Attack1H']);
+
+      loadModel(component, model);
+
+      expect(model.method).not.toHaveBeenCalledWith('setAnimation', expect.anything());
+      expect(component['missingAnimation']()).toBeUndefined();
+    });
+
+    it('plays the new requested animation when the input changes', () => {
+      const { component, fixture } = setupAnimations('EmoteDance');
+      const model = mockModel(['Stand', 'EmoteDance', 'EmoteWave']);
+      loadModel(component, model);
+
+      fixture.componentRef.setInput('animation', 'EmoteWave');
+      fixture.detectChanges();
+
+      expect(model.method).toHaveBeenCalledWith('setAnimation', ['EmoteWave']);
+    });
+
+    it('goes back to the requested animation when the model changes', () => {
+      const { component, fixture } = setupAnimations();
+      component['animationControl'].setValue('Walk');
+
+      fixture.componentRef.setInput('displayId', 3);
+      fixture.detectChanges();
+
+      expect(component['animationControl'].value).toBe('Stand');
+    });
+
+    it('ignores animation changes before the model is loaded', () => {
+      const { component } = setupAnimations();
+      const model = mockModel(['Stand', 'Walk'], false);
+      (component as any).currentModel = model;
+
+      component['animationControl'].setValue('Walk');
+
+      expect(model.method).not.toHaveBeenCalled();
+    });
+
+    it('clears the animations when the model is reset', () => {
+      const { component } = setupAnimations('EmoteDance');
+      loadModel(component, mockModel(['Stand']));
+
+      (component as any).resetModel3dElement();
+
+      expect(component['animations']()).toEqual([]);
+      expect(component['missingAnimation']()).toBeUndefined();
+      expect(component['currentModel']).toBeUndefined();
+    });
+  });
+
   describe('viewerDynamic', () => {
     it('should call show3Dmodel when loadedViewer$ emits true', () => {
       const { component, fixture } = setup();

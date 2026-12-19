@@ -106,6 +106,11 @@ describe('CreatureSpawnAddon integration tests', () => {
       expect(page.getEditorTableRowsCount()).toBe(3);
     });
 
+    it('should preview the emote of the selected row', () => {
+      const { page } = setup(false);
+      expect(page.query<HTMLElement>('.emote-preview-emote').textContent?.trim()).toBe('ONESHOT_NONE');
+    });
+
     it('deleting rows should correctly work', () => {
       const { page } = setup(false);
       page.deleteRow(1);

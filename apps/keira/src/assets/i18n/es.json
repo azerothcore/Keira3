@@ -265,6 +265,10 @@
     "QUERY_ADDED": "¡Consulta agregada a la sesión!"
   },
   "CREATURE": {
+    "EMOTE_PREVIEW": {
+      "TITLE": "Vista previa del emote",
+      "NO_MODEL": "Esta criatura no tiene modelo en creature_template_model."
+    },
     "TEMPLATE": {
       "BASE": "Base",
       "KILL_CREDITS": "Créditos de Muerte",
@@ -1061,7 +1065,9 @@
     "HIDE": "Ocultar mapa"
   },
   "MODEL_3D_VIEWER": {
-    "SHOW_ON_CHARACTER": "Mostrar en el personaje"
+    "SHOW_ON_CHARACTER": "Mostrar en el personaje",
+    "ANIMATION": "Animación",
+    "MISSING_ANIMATION": "Este modelo no tiene la animación {{ animation }}."
   },
   "BLP_CONVERTER": {
     "INTRO": "View World of Warcraft and Warcraft III BLP textures and convert them to and from PNG and JPEG.",

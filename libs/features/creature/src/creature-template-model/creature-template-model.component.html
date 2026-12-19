@@ -94,7 +94,12 @@
             <div class="col">
               <div class="creature-preview">
                 Idx {{ row.Idx }}
-                <keira-model-3d-viewer [viewerType]="NPC_VIEWER_TYPE" [displayId]="row.CreatureDisplayID" [enableBgSettings]="true" />
+                <keira-model-3d-viewer
+                  [viewerType]="NPC_VIEWER_TYPE"
+                  [displayId]="row.CreatureDisplayID"
+                  [enableBgSettings]="true"
+                  [enableAnimationSelect]="true"
+                />
               </div>
             </div>
           }

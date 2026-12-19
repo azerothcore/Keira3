@@ -265,6 +265,10 @@
     "QUERY_ADDED": "Query added to session!"
   },
   "CREATURE": {
+    "EMOTE_PREVIEW": {
+      "TITLE": "Emote preview",
+      "NO_MODEL": "This creature has no model in creature_template_model."
+    },
     "TEMPLATE": {
       "BASE": "Base",
       "KILL_CREDITS": "KillCredits",
@@ -1061,7 +1065,9 @@
     "HIDE": "Hide map"
   },
   "MODEL_3D_VIEWER": {
-    "SHOW_ON_CHARACTER": "Show on character"
+    "SHOW_ON_CHARACTER": "Show on character",
+    "ANIMATION": "Animation",
+    "MISSING_ANIMATION": "This model has no {{ animation }} animation."
   },
   "BLP_CONVERTER": {
     "INTRO": "View World of Warcraft and Warcraft III BLP textures and convert them to and from PNG and JPEG.",
