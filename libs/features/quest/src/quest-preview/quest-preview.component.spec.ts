@@ -795,6 +795,7 @@ describe('QuestPreviewComponent', () => {
       const mapViewerService = TestBed.inject(MapViewerService);
       vi.spyOn(mapViewerService, 'getAreasByMapId').mockResolvedValue(new Map());
       vi.spyOn(mapViewerService, 'getOverlaysByArea').mockResolvedValue(new Map());
+      vi.spyOn(mapViewerService, 'getMapName').mockResolvedValue('Mock Map');
       const getMapDataSpy = vi.spyOn(service, 'getMapData');
       const objectiveSection = (label: string): HTMLDivElement =>
         Array.from(result.page.queryAll<HTMLDivElement>('.location-section')).find((section) =>

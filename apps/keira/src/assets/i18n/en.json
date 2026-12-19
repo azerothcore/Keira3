@@ -1061,6 +1061,7 @@
   "MAP_VIEWER": {
     "LOADING": "Loading map data…",
     "NO_DATA": "No map data available",
+    "NO_MAP_IMAGE": "No map image is available for this map. Raw coordinates:",
     "SHOW": "Show map",
     "HIDE": "Hide map"
   },

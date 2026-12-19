@@ -1061,6 +1061,7 @@
   "MAP_VIEWER": {
     "LOADING": "Cargando datos del mapa…",
     "NO_DATA": "No hay datos de mapa disponibles",
+    "NO_MAP_IMAGE": "No hay imagen de mapa disponible para este mapa. Coordenadas:",
     "SHOW": "Mostrar mapa",
     "HIDE": "Ocultar mapa"
   },

@@ -149,3 +149,22 @@
   color: #ffd700;
   font-size: 11px;
 }
+
+.unmapped-points {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  .unmapped-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+  }
+
+  .unmapped-name {
+    font-weight: 600;
+    margin-right: 6px;
+  }
+}
