@@ -63,7 +63,7 @@ describe(MapViewerComponent.name, () => {
     }).compileComponents();
   });
 
-  const setup = async (points: MapPoint[], config: { areasError?: Error } = {}) => {
+  const setup = async (points: MapPoint[], config: { areasError?: Error; mapNameError?: Error } = {}) => {
     const service = TestBed.inject(MapViewerService);
     if (config.areasError) {
       vi.spyOn(service, 'getAllAreas').mockRejectedValue(config.areasError);
@@ -71,7 +71,11 @@ describe(MapViewerComponent.name, () => {
       vi.spyOn(service, 'getAllAreas').mockResolvedValue([elwynn]);
     }
     vi.spyOn(service, 'getAllOverlays').mockResolvedValue([]);
-    vi.spyOn(service, 'getMapName').mockImplementation(async (mapId) => (mapId === 532 ? 'Karazhan' : (undefined as unknown as string)));
+    if (config.mapNameError) {
+      vi.spyOn(service, 'getMapName').mockRejectedValue(config.mapNameError);
+    } else {
+      vi.spyOn(service, 'getMapName').mockImplementation(async (mapId) => (mapId === 532 ? 'Karazhan' : (undefined as unknown as string)));
+    }
 
     const page = new Page(TestBed.createComponent(MapViewerComponent));
     await page.setPoints(points);
@@ -115,6 +119,7 @@ describe(MapViewerComponent.name, () => {
     expect(unnamed.nativeElement.textContent).toContain('X: -11000, Y: -1900');
 
     expect(page.unmappedTitle(outOfBounds)).toBe('Map 0 (0)');
+    expect(page.unmappedMessage(outOfBounds)).toBe('MAP_VIEWER.NO_MAP_IMAGE');
     expect(page.mapTitle(false)).toBeFalsy();
     expect(page.noMapData(false)).toBeFalsy();
   });
@@ -137,5 +142,18 @@ describe(MapViewerComponent.name, () => {
     expect(page.unmappedMaps().length).toBe(0);
     expect(page.noMapData()).toBeTruthy();
     expect(consoleErrorSpy).toHaveBeenCalledWith('[MapViewer] resolveMaps failed:', expect.any(Error));
+  });
+
+  it('keeps the drawn maps and falls back to the map id when the map name lookup fails', async () => {
+    const { page } = await setup(
+      [
+        { mapId: 0, x: -9000, y: 0, name: 'Hogger' },
+        { mapId: 532, x: 1, y: 1 },
+      ],
+      { mapNameError: new Error('db error') },
+    );
+
+    expect(page.mapTitle().nativeElement.textContent).toContain('Elwynn');
+    expect(page.unmappedTitle(page.unmappedMaps()[0])).toBe('Map 532 (532)');
   });
 });

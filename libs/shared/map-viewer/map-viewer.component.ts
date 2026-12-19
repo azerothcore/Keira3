@@ -141,7 +141,9 @@ export class MapViewerComponent {
 
       const unmapped: UnmappedPoints[] = [];
       for (const [mapId, points] of unmatchedByMap) {
-        unmapped.push({ mapId, mapName: (await this.mapViewerService.getMapName(mapId)) ?? '', points });
+        // a missing map name only costs the title, so it must not wipe the maps already resolved
+        const mapName = await this.mapViewerService.getMapName(mapId).catch(() => '');
+        unmapped.push({ mapId, mapName: mapName ?? '', points });
       }
 
       if (generation === this.resolveGeneration) {
