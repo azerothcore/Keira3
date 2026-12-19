@@ -1319,6 +1319,28 @@ describe('MysqlQueryService', () => {
       });
     });
 
+    describe('getDeleteQuery', () => {
+      it('should correctly build a DELETE from an equality condition', () => {
+        const { service } = setup();
+
+        expect(service.getDeleteQuery('my_table', '`entry` = 100')).toEqual('DELETE FROM `my_table` WHERE (`entry` = 100);\n');
+      });
+
+      it('should correctly build a DELETE from an IN condition', () => {
+        const { service } = setup();
+
+        expect(service.getDeleteQuery('my_table', '`guid` IN (1, 2, 3)')).toEqual('DELETE FROM `my_table` WHERE (`guid` IN (1, 2, 3));\n');
+      });
+
+      it('should correctly build a DELETE from a combined condition', () => {
+        const { service } = setup();
+
+        expect(service.getDeleteQuery('smart_scripts', '`entryorguid` = 100 AND `source_type` = 0')).toEqual(
+          'DELETE FROM `smart_scripts` WHERE (`entryorguid` = 100 AND `source_type` = 0);\n',
+        );
+      });
+    });
+
     describe('getUpdateMultipleKeysQuery', () => {
       for (const { id, currentRow, newRow, keys, query } of [
         { id: 0, currentRow: {}, newRow: {}, keys: [], query: '' },

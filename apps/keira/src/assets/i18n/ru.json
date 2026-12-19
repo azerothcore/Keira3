@@ -379,6 +379,11 @@
       "SEARCH_BROADCAST_TEXT": "Поиск по MaleText или FemaleText",
       "COPY_TO_ROW": "Скопировать в выбранную строку",
       "MATCHED_ROW": "Строка, найденная по вашему запросу"
+    },
+    "EXPORT_SQL": {
+      "BUTTON": "Экспортировать SQL существа",
+      "TOOLTIP": "Скачать скрипт DELETE + INSERT для этого существа: creature_template и таблицы, напрямую привязанные к его entry (model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, quest giver/ender, text, основной SAI, spawns и spawn addons), а также его шаблоны добычи (loot/pickpocketing/skinning). creature_formations и GUID-специфичные скрипты SAI не включены.",
+      "EMPTY": "Для этого существа нечего экспортировать"
     }
   },
   "QUEST": {

@@ -19,6 +19,14 @@
           (executeQuery)="save($event)"
         />
       </div>
+      @if (!editorService.isNew) {
+        <div class="content-block">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="exportCreatureSql()" id="export-creature-sql-btn">
+            <i class="fa fa-file-export fa-sm"></i> {{ 'CREATURE.EXPORT_SQL.BUTTON' | translate }}
+          </button>
+          <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'CREATURE.EXPORT_SQL.TOOLTIP' | translate"></i>
+        </div>
+      }
       <form [formGroup]="editorService.form" class="form-group edit-form">
         <div class="content-block">
           <span class="category-title" [translate]="'CREATURE.TEMPLATE.BASE'"></span>
