@@ -35,6 +35,8 @@ export class MapViewerComponent {
 
   readonly points = input<MapPoint[]>([]);
   readonly compact = input<boolean>(false);
+  /** Lets the spawns of the coordinate list be clicked like pins, for hosts that handle `pinClick`. */
+  readonly selectable = input<boolean>(false);
   readonly pinClick = output<MapPoint>();
 
   constructor() {
