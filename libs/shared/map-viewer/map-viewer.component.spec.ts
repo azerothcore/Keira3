@@ -74,7 +74,9 @@ describe(MapViewerComponent.name, () => {
     if (config.mapNameError) {
       vi.spyOn(service, 'getMapName').mockRejectedValue(config.mapNameError);
     } else {
-      vi.spyOn(service, 'getMapName').mockImplementation(async (mapId) => (mapId === 532 ? 'Karazhan' : (undefined as unknown as string)));
+      vi.spyOn(service, 'getMapName').mockImplementation((mapId) =>
+        Promise.resolve(mapId === 532 ? 'Karazhan' : (undefined as unknown as string)),
+      );
     }
 
     const page = new Page(TestBed.createComponent(MapViewerComponent));
