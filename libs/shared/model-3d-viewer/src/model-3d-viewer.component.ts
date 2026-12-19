@@ -86,6 +86,8 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
   private mutex3D = false;
   private currentModel: AnimatedModel | undefined;
   private animationChanged = false;
+  private animationsLoaded = false;
+  private destroyed = false;
   private animationPoll: ReturnType<typeof setInterval> | undefined;
 
   ngOnInit(): void {
@@ -348,7 +350,8 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
   private watchAnimations(model: AnimatedModel | undefined): void {
     this.stopAnimationPoll();
 
-    if (!model) {
+    // generateModels() can resolve after the component is destroyed
+    if (!model || this.destroyed) {
       return;
     }
 
@@ -364,6 +367,7 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
       }
 
       this.stopAnimationPoll();
+      this.animationsLoaded = true;
       this.animations.set(getModelAnimations(model));
       this.applyAnimation(this.animationControl.value);
     }, ANIMATION_POLL_MS);
@@ -374,10 +378,11 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
    * Never falls back to another animation of the list: the first one by name is usually an attack.
    */
   private applyAnimation(animation: string): void {
-    const animations = this.animations();
-    if (!animations.length) {
+    if (!this.animationsLoaded) {
       return;
     }
+
+    const animations = this.animations();
 
     if (animations.includes(animation)) {
       this.missingAnimation.set(undefined);
@@ -405,6 +410,7 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
     this.stopAnimationPoll();
     this.currentModel = undefined;
     this.animationChanged = false;
+    this.animationsLoaded = false;
     this.animations.set([]);
     this.missingAnimation.set(undefined);
     this.clean3DModels();
@@ -421,6 +427,7 @@ export class Model3DViewerComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.subscriptions.unsubscribe();
     this.resetModel3dElement();
   }

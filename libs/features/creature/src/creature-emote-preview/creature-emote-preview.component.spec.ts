@@ -72,6 +72,20 @@ describe(CreatureEmotePreviewComponent.name, () => {
     expect(getViewer()?.animation()).toBe('Stand');
   });
 
+  it('shows no model when the lookup fails, and still follows the next creature', async () => {
+    const queryService = TestBed.inject(MysqlQueryService);
+    const getDisplayIdSpy = vi.spyOn(queryService, 'getCreatureDisplayIdById').mockRejectedValueOnce(new Error('connection lost'));
+    getDisplayIdSpy.mockResolvedValue(5678);
+    const fixture = TestBed.createComponent(CreatureEmotePreviewComponent);
+    fixture.componentRef.setInput('creatureId', '1234');
+    fixture.componentRef.setInput('emoteControl', new FormControl<number>(10, { nonNullable: true }));
+    fixture.autoDetectChanges(true);
+    await vi.waitFor(() => expect(fixture.nativeElement.querySelector('.emote-preview-no-model')).not.toBeNull());
+
+    fixture.componentRef.setInput('creatureId', '5678');
+    await vi.waitFor(() => expect(fixture.debugElement.query(By.directive(Model3DViewerComponent))).not.toBeNull());
+  });
+
   it('tells when the creature has no model', async () => {
     const { getText, getViewer } = await setup(undefined, 10);
 

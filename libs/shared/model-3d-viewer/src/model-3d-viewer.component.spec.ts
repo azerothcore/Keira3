@@ -221,6 +221,25 @@ describe('Model3DViewerComponent', () => {
       expect(component['animations']()).toEqual([]);
     });
 
+    it('does not poll for a model that finished loading after the component was destroyed', () => {
+      const { component } = setupAnimations();
+      component.ngOnDestroy();
+
+      (component as any).watchAnimations(mockModel(['Stand', 'Walk']));
+
+      expect(component['animationPoll']).toBeUndefined();
+    });
+
+    it('tells when a loaded model has no animations at all', () => {
+      const { component } = setupAnimations('EmoteDance');
+      const model = mockModel([]);
+
+      loadModel(component, model);
+
+      expect(model.method).not.toHaveBeenCalledWith('setAnimation', expect.anything());
+      expect(component['missingAnimation']()).toBe('EmoteDance');
+    });
+
     it('does not poll without a model', () => {
       const { component } = setupAnimations();
 

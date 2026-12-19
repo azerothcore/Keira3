@@ -5,7 +5,7 @@ import { EMOTE } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { getAnimationLabel, getEmoteAnimation, Model3DViewerComponent, VIEWER_TYPE } from '@keira/shared/model-3d-viewer';
 import { TranslatePipe } from '@ngx-translate/core';
-import { from, startWith, switchMap } from 'rxjs';
+import { catchError, from, of, startWith, switchMap } from 'rxjs';
 
 /** The creature's first model playing the animation of the emote picked in `emoteControl`, updated as the value changes. */
 @Component({
@@ -23,7 +23,10 @@ export class CreatureEmotePreviewComponent {
   protected readonly NPC_VIEWER_TYPE = VIEWER_TYPE.NPC;
 
   protected readonly displayId = toSignal(
-    toObservable(this.creatureId).pipe(switchMap((creatureId) => from(this.queryService.getCreatureDisplayIdById(creatureId)))),
+    toObservable(this.creatureId).pipe(
+      // a failed lookup shows "no model" and keeps the stream alive for the next creature
+      switchMap((creatureId) => from(this.queryService.getCreatureDisplayIdById(creatureId)).pipe(catchError(() => of(undefined)))),
+    ),
   );
 
   // valueChanges also covers values set from the selector modal, which does not refresh this view
