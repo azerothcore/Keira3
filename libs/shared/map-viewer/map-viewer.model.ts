@@ -3,15 +3,15 @@ import { TableRow } from '@keira/shared/constants';
 export const MAP_CONFIG = {
   baseUrl: 'https://wow.zamimg.com/images/wow/wrath/maps/enus/original/',
   format: 'jpg' as const,
-  localPath: 'assets/img/maps/',
+  wowgamingUrl: 'https://wowgaming.altervista.org/aowow/static/images/wow/maps/enus/original/',
 };
 
 /**
- * Map images shipped in assets/img/maps because the wowhead (zamimg) wrath set lacks them: the classic and TBC
- * instances, extracted from the 4.3.4 client. AreaID -> floors with an image (0 = the zone's own bounds), named as
- * getMapImageKey() says. These zones load every image locally and don't draw tiles without one.
+ * Zones the wowhead (zamimg) wrath set has no map for, the classic and TBC instances, loaded from the wowgaming AoWoW
+ * instead. AreaID -> floors with an image (0 = the zone's own bounds); tiles of these zones without one aren't drawn.
+ * AoWoW names a zone's only image `<AreaID>.jpg` whatever its floor, and the others `<AreaID>-<Floor>.jpg`.
  */
-export const BUNDLED_MAP_IMAGES: Readonly<Record<number, readonly number[]>> = {
+export const WOWGAMING_MAP_IMAGES: Readonly<Record<number, readonly number[]>> = {
   209: [1, 2, 3, 4, 5, 6, 7], // Shadowfang Keep
   491: [1], // Razorfen Kraul
   717: [1], // The Stockade

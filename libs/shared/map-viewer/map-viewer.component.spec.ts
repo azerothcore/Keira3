@@ -22,7 +22,7 @@ const elwynn = {
   Floor: 0,
 } as WorldMapArea;
 
-// Karazhan's images are bundled per floor only, so its whole-instance bounds draw nothing.
+// Karazhan's wowgaming images are per floor only, so its whole-instance bounds draw nothing.
 const karazhan = {
   ID: 799,
   MapID: 532,
@@ -90,7 +90,31 @@ const ulduar = {
   Floor: 0,
 } as WorldMapArea;
 
+// Hellfire Ramparts has a single floor, which AoWoW names after the zone alone.
+const hellfireRamparts = {
+  ID: 797,
+  MapID: 543,
+  AreaID: 3562,
+  AreaName: 'Hellfire Ramparts',
+  LocLeft: 1935.417,
+  LocRight: 1277.083,
+  LocTop: -1041.667,
+  LocBottom: -1479.167,
+  DisplayMapID: -1,
+  DefaultDungeonFloor: 0,
+  Floor: 0,
+} as WorldMapArea;
+const hellfireRampartsFloor: DungeonMapFloor = {
+  MapID: 543,
+  Floor: 1,
+  LocLeft: 1989.28,
+  LocRight: 1294.72,
+  LocTop: -1029.44,
+  LocBottom: -1492.48,
+};
+
 const ZAMIMG = 'https://wow.zamimg.com/images/wow/wrath/maps/enus/original/';
+const WOWGAMING = 'https://wowgaming.altervista.org/aowow/static/images/wow/maps/enus/original/';
 
 describe(MapViewerComponent.name, () => {
   class Page extends PageObjectModel<MapViewerComponent> {
@@ -255,7 +279,7 @@ describe(MapViewerComponent.name, () => {
     expect(page.unmappedTitle(page.unmappedMaps()[0])).toBe('Map 532 (532)');
   });
 
-  it('draws instance spawns on the bundled image of the floor that covers them', async () => {
+  it('draws instance spawns on the wowgaming image of the floor that covers them', async () => {
     const { page } = await setup(
       [
         { mapId: 532, x: -10962.2, y: -2018.73, name: 'Prince Malchezaar' },
@@ -265,12 +289,22 @@ describe(MapViewerComponent.name, () => {
     );
 
     expect(page.mapTitles()).toEqual(['Karazhan MAP_VIEWER.FLOOR']);
-    expect(page.mapImageSources()).toEqual(['assets/img/maps/3457-1.jpg']);
+    expect(page.mapImageSources()).toEqual([`${WOWGAMING}3457-1.jpg`]);
     expect(page.mapPoints().length).toBe(1);
     expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
   });
 
-  it('prefers a floor over the whole-instance bounds and loads non-bundled floors from zamimg', async () => {
+  it("loads the only wowgaming image of a single-floor instance by the zone's id", async () => {
+    const { page } = await setup([{ mapId: 543, x: -1300, y: 1600, name: 'Omor the Unscarred' }], {
+      areas: [hellfireRamparts],
+      floors: [hellfireRampartsFloor],
+    });
+
+    expect(page.mapTitles()).toEqual(['Hellfire Ramparts MAP_VIEWER.FLOOR']);
+    expect(page.mapImageSources()).toEqual([`${WOWGAMING}3562.jpg`]);
+  });
+
+  it('prefers a floor over the whole-instance bounds and loads the other floors from zamimg', async () => {
     const { page } = await setup(
       [
         { mapId: 533, x: 3749.68, y: -5114.06, name: "Kel'Thuzad" },

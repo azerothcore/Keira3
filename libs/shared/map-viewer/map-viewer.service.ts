@@ -1,13 +1,13 @@
 import { inject, Service } from '@angular/core';
 import { SqliteQueryService } from '@keira/shared/db-layer';
 import {
-  BUNDLED_MAP_IMAGES,
   CONTINENT_MAP_IDS,
   DungeonMapFloor,
   getMapImageKey,
   MAP_CONFIG,
   WorldMapArea,
   WorldMapOverlay,
+  WOWGAMING_MAP_IMAGES,
 } from './map-viewer.model';
 
 @Service()
@@ -15,13 +15,17 @@ export class MapViewerService {
   private readonly sqliteQueryService = inject(SqliteQueryService);
 
   getMapImageUrl(area: WorldMapArea): string {
-    const base = area.AreaID in BUNDLED_MAP_IMAGES ? MAP_CONFIG.localPath : MAP_CONFIG.baseUrl;
-    return `${base}${getMapImageKey(area)}.${MAP_CONFIG.format}`;
+    const wowgamingFloors = WOWGAMING_MAP_IMAGES[area.AreaID];
+    if (!wowgamingFloors) {
+      return `${MAP_CONFIG.baseUrl}${getMapImageKey(area)}.${MAP_CONFIG.format}`;
+    }
+    const key = wowgamingFloors.length === 1 ? `${area.AreaID}` : `${area.AreaID}-${area.Floor}`;
+    return `${MAP_CONFIG.wowgamingUrl}${key}.${MAP_CONFIG.format}`;
   }
 
-  /** False only for tiles of a bundled zone that ship no image (e.g. Karazhan's whole-instance bounds). */
+  /** False only for tiles of a wowgaming zone that have no image (e.g. Karazhan's whole-instance bounds). */
   private hasMapImage(area: WorldMapArea): boolean {
-    return BUNDLED_MAP_IMAGES[area.AreaID]?.includes(area.Floor) ?? true;
+    return WOWGAMING_MAP_IMAGES[area.AreaID]?.includes(area.Floor) ?? true;
   }
 
   private areasByMapId?: Promise<ReadonlyMap<number, WorldMapArea[]>>;
