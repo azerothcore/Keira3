@@ -19,7 +19,7 @@ describe(MapViewerService.name, () => {
     expect(await service.getAllFloors()).toBe(floors);
   });
 
-  it('getAreasByMapId() retries a failed load instead of caching the failure', async () => {
+  it('getAreasByMapId() retries a failed load instead of caching the failure, then keeps the result', async () => {
     const { service, sqliteQueryService } = setup();
     const area = {
       ID: 1,
@@ -41,11 +41,13 @@ describe(MapViewerService.name, () => {
       .mockResolvedValue([]);
 
     await expect(service.getAreasByMapId()).rejects.toThrow('db error');
-    expect((await service.getAreasByMapId()).get(0)).toEqual([area]);
+    const areasByMapId = await service.getAreasByMapId();
+    expect(areasByMapId.get(0)).toEqual([area]);
+    expect(await service.getAreasByMapId()).toBe(areasByMapId);
     expect(getAllDungeonMapFloorsSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('getOverlaysByArea() retries a failed load instead of caching the failure', async () => {
+  it('getOverlaysByArea() retries a failed load instead of caching the failure, then keeps the result', async () => {
     const { service, sqliteQueryService } = setup();
     const overlay = { mapAreaId: 1, x: 0, y: 0, w: 10, h: 10 };
     const getAllWorldMapOverlaysSpy = vi
@@ -54,7 +56,9 @@ describe(MapViewerService.name, () => {
       .mockResolvedValue([overlay]);
 
     await expect(service.getOverlaysByArea()).rejects.toThrow('db error');
-    expect((await service.getOverlaysByArea()).get(1)).toEqual([overlay]);
+    const overlaysByArea = await service.getOverlaysByArea();
+    expect(overlaysByArea.get(1)).toEqual([overlay]);
+    expect(await service.getOverlaysByArea()).toBe(overlaysByArea);
     expect(getAllWorldMapOverlaysSpy).toHaveBeenCalledTimes(2);
   });
 
