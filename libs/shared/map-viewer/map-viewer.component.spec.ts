@@ -135,6 +135,10 @@ describe(MapViewerComponent.name, () => {
       await tickAsync();
       this.fixture.detectChanges();
     }
+    openFullMap(): void {
+      this.getDebugElementByTestId<HTMLDivElement>('map-tile').nativeElement.click();
+      this.fixture.detectChanges();
+    }
     fullMapModal(): DebugHtmlElement<HTMLDivElement> {
       return this.getDebugElementByTestId('full-map-modal');
     }
@@ -418,8 +422,7 @@ describe(MapViewerComponent.name, () => {
     it('closes the full map when its image fails to load', async () => {
       silenceConsoleError();
       const { page } = await setup([hogger]);
-      page.getDebugElementByCss<HTMLDivElement>('.map-image-container').nativeElement.click();
-      page.fixture.detectChanges();
+      page.openFullMap();
       expect(page.fullMapModal().nativeElement.classList).toContain('show');
       expect(page.mapImageSources().length).toBe(2);
 
@@ -433,8 +436,7 @@ describe(MapViewerComponent.name, () => {
     it('closes the full map when the reloaded tile fails', async () => {
       silenceConsoleError();
       const { page } = await setup([hogger]);
-      page.getDebugElementByCss<HTMLDivElement>('.map-image-container').nativeElement.click();
-      page.fixture.detectChanges();
+      page.openFullMap();
       await page.setPoints([{ ...hogger }]);
       expect(page.fullMapModal().nativeElement.classList).toContain('show');
 
@@ -447,8 +449,7 @@ describe(MapViewerComponent.name, () => {
     it('closes the full map when its own image fails after a reload', async () => {
       silenceConsoleError();
       const { page } = await setup([hogger]);
-      page.getDebugElementByCss<HTMLDivElement>('.map-image-container').nativeElement.click();
-      page.fixture.detectChanges();
+      page.openFullMap();
       await page.setPoints([{ ...hogger }]);
 
       await page.failMapImage(1);
