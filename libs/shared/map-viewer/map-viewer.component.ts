@@ -115,7 +115,12 @@ export class MapViewerComponent {
         const candidates = (areasByMapId.get(pt.mapId) ?? []).filter((a) => worldToMapPercent(pt.x, pt.y, a) !== null);
 
         if (!candidates.length) {
-          unmatchedByMap.set(pt.mapId, [...(unmatchedByMap.get(pt.mapId) ?? []), pt]);
+          let group = unmatchedByMap.get(pt.mapId);
+          if (!group) {
+            group = [];
+            unmatchedByMap.set(pt.mapId, group);
+          }
+          group.push(pt);
           continue;
         }
 
