@@ -181,12 +181,15 @@ export interface MapDisplayData {
   mapId: number;
   imageUrl: string;
   area: WorldMapArea;
+  /** Name of the instance/continent (Map.dbc), '' when unknown. */
+  mapName: string;
   points: RenderedPoint[];
 }
 
 /**
  * Points that can't be drawn on any map image: their map has no WorldMapArea rows (transports, arenas,
- * Deeprun Tram) or they fall outside every zone's and floor's bounds. Shown as raw coordinates instead.
+ * Deeprun Tram), they fall outside every zone's and floor's bounds, or their tile's image failed to load.
+ * Shown as raw coordinates instead.
  */
 export interface UnmappedPoints {
   mapId: number;

@@ -130,6 +130,18 @@ describe(MapViewerComponent.name, () => {
     mapImageSources(): string[] {
       return this.getAllDebugElementsByTestId<HTMLImageElement>('map-image').map((el) => el.nativeElement.getAttribute('src') as string);
     }
+    async failMapImage(index: number): Promise<void> {
+      this.getAllDebugElementsByTestId<HTMLImageElement>('map-image')[index].nativeElement.dispatchEvent(new Event('error'));
+      await tickAsync();
+      this.fixture.detectChanges();
+    }
+    openFullMap(): void {
+      this.getDebugElementByTestId<HTMLDivElement>('map-tile').nativeElement.click();
+      this.fixture.detectChanges();
+    }
+    fullMapModal(): DebugHtmlElement<HTMLDivElement> {
+      return this.getDebugElementByTestId('full-map-modal');
+    }
     mapPoints(): DebugHtmlElement<HTMLDivElement>[] {
       return this.getAllDebugElementsByTestId('map-point');
     }
@@ -333,5 +345,129 @@ describe(MapViewerComponent.name, () => {
 
     expect(page.mapTitles()).toEqual(['Elwynn']);
     expect(page.mapImageSources()).toEqual([`${ZAMIMG}12.jpg`]);
+  });
+
+  describe('when a map image fails to load', () => {
+    const silenceConsoleError = () => vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const malchezaar: MapPoint = { mapId: 532, x: -10962.2, y: -2018.73, name: 'Prince Malchezaar' };
+    const hogger: MapPoint = { mapId: 0, x: -9000, y: 0, name: 'Hogger' };
+
+    it("lists the tile's points with the other unmapped points of its map", async () => {
+      const consoleErrorSpy = silenceConsoleError();
+      const { page } = await setup(
+        [{ mapId: 0, x: 5000, y: 5000 }, malchezaar, { mapId: 532, x: -11500, y: -1300, name: 'Outside every floor' }],
+        { areas: [karazhan], floors: [karazhanFloor] },
+      );
+      expect(page.unmappedMaps().length).toBe(2);
+
+      await page.failMapImage(0);
+
+      expect(page.mapTitle(false)).toBeFalsy();
+      expect(page.unmappedMaps().length).toBe(2);
+      const [otherMap, group] = page.unmappedMaps();
+      expect(page.unmappedPoints(otherMap).length).toBe(1);
+      expect(page.unmappedTitle(group)).toBe('Karazhan (532)');
+      expect(page.unmappedMessage(group)).toBe('MAP_VIEWER.NO_MAP_IMAGE');
+      const points = page.unmappedPoints(group);
+      expect(points.map((pt) => page.unmappedPointName(pt)?.nativeElement.textContent)).toEqual([
+        'Outside every floor',
+        'Prince Malchezaar',
+      ]);
+      expect(points[1].nativeElement.textContent).toContain('X: -10962.2, Y: -2018.73');
+      expect(consoleErrorSpy).toHaveBeenCalledWith(`[MapViewer] image failed to load: ${WOWGAMING}3457-1.jpg`);
+    });
+
+    it('keeps the other tiles on the map', async () => {
+      silenceConsoleError();
+      const { page } = await setup(
+        [
+          { mapId: 533, x: 3749.68, y: -5114.06, name: "Kel'Thuzad" },
+          { mapId: 533, x: 2400, y: -4300, name: 'Only inside the instance bounds' },
+        ],
+        { areas: [naxxramas], floors: [naxxramasFloor1, naxxramasFloor] },
+      );
+
+      await page.failMapImage(0);
+
+      expect(page.mapTitles()).toEqual(['Naxxramas']);
+      expect(page.mapImageSources()).toEqual([`${ZAMIMG}3456.jpg`]);
+      expect(page.mapPoints().length).toBe(1);
+      const [group] = page.unmappedMaps();
+      expect(page.unmappedTitle(group)).toBe('Map 533 (533)');
+      expect(page.unmappedPoints(group).map((pt) => page.unmappedPointName(pt)?.nativeElement.textContent)).toEqual(["Kel'Thuzad"]);
+    });
+
+    it('falls back to the map id when the map name lookup fails', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger], { mapNameError: new Error('db error') });
+
+      await page.failMapImage(0);
+
+      expect(page.unmappedTitle(page.unmappedMaps()[0])).toBe('Map 0 (0)');
+    });
+
+    it('draws the map again for a new set of points', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger]);
+      await page.failMapImage(0);
+      expect(page.unmappedMaps().length).toBe(1);
+
+      await page.setPoints([{ ...hogger }]);
+
+      expect(page.mapTitles()).toEqual(['Elwynn']);
+      expect(page.mapPoints().length).toBe(1);
+      expect(page.unmappedMaps().length).toBe(0);
+    });
+
+    it('closes the full map when its image fails to load', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger]);
+      page.openFullMap();
+      expect(page.fullMapModal().nativeElement.classList).toContain('show');
+      expect(page.mapImageSources().length).toBe(2);
+
+      await page.failMapImage(1);
+
+      expect(page.fullMapModal().nativeElement.classList).not.toContain('show');
+      expect(page.mapImageSources().length).toBe(0);
+      expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
+    });
+
+    it('closes the full map when the reloaded tile fails', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger]);
+      page.openFullMap();
+      await page.setPoints([{ ...hogger }]);
+      expect(page.fullMapModal().nativeElement.classList).toContain('show');
+
+      await page.failMapImage(0);
+
+      expect(page.fullMapModal().nativeElement.classList).not.toContain('show');
+      expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
+    });
+
+    it('closes the full map when its own image fails after a reload', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger]);
+      page.openFullMap();
+      await page.setPoints([{ ...hogger }]);
+
+      await page.failMapImage(1);
+
+      expect(page.fullMapModal().nativeElement.classList).not.toContain('show');
+    });
+
+    it('moves the points only once when the same image fails twice', async () => {
+      silenceConsoleError();
+      const { page } = await setup([hogger]);
+      const image = page.getAllDebugElementsByTestId<HTMLImageElement>('map-image')[0].nativeElement;
+
+      image.dispatchEvent(new Event('error'));
+      image.dispatchEvent(new Event('error'));
+      page.fixture.detectChanges();
+
+      expect(page.unmappedMaps().length).toBe(1);
+      expect(page.unmappedPoints(page.unmappedMaps()[0]).length).toBe(1);
+    });
   });
 });
