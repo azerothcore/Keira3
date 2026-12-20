@@ -46,6 +46,7 @@ export * from './entities/lock.type';
 export * from './entities/loot-template.type';
 export * from './entities/mail-loot-template.type';
 export * from './entities/map.type';
+export * from './entities/world-map.type';
 export * from './entities/milling-loot-template.type';
 export * from './entities/npc-text.type';
 export * from './entities/npc-vendor.type';
