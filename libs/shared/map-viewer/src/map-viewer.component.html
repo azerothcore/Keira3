@@ -9,6 +9,7 @@
           <button
             type="button"
             class="map-toggle-btn"
+            data-testid="map-toggle"
             (click)="toggleVisible(map.uid)"
             [translate]="isVisible(map.uid) ? 'MAP_VIEWER.HIDE' : 'MAP_VIEWER.SHOW'"
           ></button>
@@ -93,12 +94,12 @@
       (click)="onPinClick(pt, $event)"
     >
       <img [src]="'assets/img/' + pt.icon" class="map-point-icon" />
-      @if (pt.name || pt.level != null) {
+      @if (pt.name || pt.level !== undefined) {
         <div class="map-tooltip">
           @if (pt.name) {
             <span class="tooltip-name">{{ pt.name }}</span>
           }
-          @if (pt.level != null) {
+          @if (pt.level !== undefined) {
             <span class="tooltip-level">Lvl {{ pt.level }}</span>
           }
         </div>
