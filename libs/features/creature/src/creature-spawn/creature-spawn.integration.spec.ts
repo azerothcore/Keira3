@@ -7,6 +7,7 @@ import { CreatureSpawn } from '@keira/shared/acore-world-model';
 import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 import { MultiRowEditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModalDirective } from 'ngx-bootstrap/modal';
+import { tickAsync } from 'ngx-page-object-model';
 import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
@@ -14,7 +15,11 @@ import { CreatureHandlerService } from '../creature-handler.service';
 import { SaiCreatureHandlerService } from '../sai-creature-handler.service';
 import { CreatureSpawnComponent } from './creature-spawn.component';
 
-class CreatureSpawnPage extends MultiRowEditorPageObject<CreatureSpawnComponent> {}
+class CreatureSpawnPage extends MultiRowEditorPageObject<CreatureSpawnComponent> {
+  unmappedPointButtons(): HTMLButtonElement[] {
+    return this.getAllDebugElementsByTestId<HTMLButtonElement>('unmapped-point-button').map((btn) => btn.nativeElement);
+  }
+}
 
 describe('CreatureSpawn integration tests', () => {
   const id = 1234;
@@ -396,6 +401,21 @@ describe('CreatureSpawn integration tests', () => {
       selectSpy.mockClear();
       component.onMapPinClick({ mapId: 0, x: 0, y: 0, guid: 999 });
       expect(selectSpy).not.toHaveBeenCalled();
+    });
+
+    it('clicking a spawn in the coordinate list should select its row', async () => {
+      // no map area is mocked, so every spawn is listed by its coordinates instead of drawn as a pin
+      const { page } = setup(false);
+      await tickAsync();
+      await page.whenReady();
+      const buttons = page.unmappedPointButtons();
+      expect(buttons.map((btn) => btn.textContent?.trim())).toEqual(['GUID 0 X: 0, Y: 0', 'GUID 1 X: 0, Y: 0', 'GUID 2 X: 0, Y: 0']);
+
+      page.clickElement(buttons[2]);
+      await page.whenReady();
+
+      expect(page.getInputById('guid').value).toBe('2');
+      expect(page.deleteSelectedRowBtn.disabled).toBe(false);
     });
   });
 });

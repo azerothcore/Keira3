@@ -195,6 +195,17 @@ describe(MapViewerComponent.name, () => {
     unmappedPoints(group: DebugHtmlElement): DebugHtmlElement<HTMLLIElement>[] {
       return group.queryAll((el) => el.attributes['data-testid'] === 'unmapped-point');
     }
+    unmappedPointButton(point: DebugHtmlElement, assert = true): DebugHtmlElement<HTMLButtonElement> {
+      const button = point.query((el) => el.attributes['data-testid'] === 'unmapped-point-button');
+      if (assert) {
+        expect(button).toBeTruthy();
+      }
+      return button;
+    }
+    clickUnmappedPoint(point: DebugHtmlElement): void {
+      this.unmappedPointButton(point).nativeElement.click();
+      this.fixture.detectChanges();
+    }
     unmappedPointName(point: DebugHtmlElement): DebugHtmlElement<HTMLSpanElement> | null {
       return point.query((el) => el.attributes['data-testid'] === 'unmapped-point-name');
     }
@@ -225,6 +236,7 @@ describe(MapViewerComponent.name, () => {
       areasPending?: boolean;
       mapNameError?: Error;
       compact?: boolean;
+      selectable?: boolean;
     } = {},
   ) => {
     const service = TestBed.inject(MapViewerService);
@@ -248,6 +260,7 @@ describe(MapViewerComponent.name, () => {
     const pinClickSpy = vi.fn<(point: MapPoint) => void>();
     const page = new Page(TestBed.createComponent(MapViewerComponent, { bindings: [outputBinding('pinClick', pinClickSpy)] }));
     page.fixture.componentRef.setInput('compact', config.compact ?? false);
+    page.fixture.componentRef.setInput('selectable', config.selectable ?? false);
     await page.setPoints(points);
     return { page, service, pinClickSpy };
   };
@@ -292,6 +305,37 @@ describe(MapViewerComponent.name, () => {
     expect(page.unmappedMessage(outOfBounds)).toBe('MAP_VIEWER.NO_MAP_IMAGE');
     expect(page.mapTitle(false)).toBeFalsy();
     expect(page.noMapData(false)).toBeFalsy();
+  });
+
+  it('emits a listed spawn when it is clicked, like its pin would', async () => {
+    const boss: MapPoint = { mapId: 532, x: -10962.2, y: -2018.73, name: 'GUID 135477', guid: 135477 };
+    const { page, pinClickSpy } = await setup([{ mapId: 532, x: -11000, y: -1900, guid: 1 }, boss], { selectable: true });
+
+    page.clickUnmappedPoint(page.unmappedPoints(page.unmappedMaps()[0])[1]);
+
+    expect(pinClickSpy).toHaveBeenCalledTimes(1);
+    expect(pinClickSpy).toHaveBeenCalledWith(boss);
+  });
+
+  it('lists each spawn as a button, so it can be focused and pressed from the keyboard', async () => {
+    const { page } = await setup([{ mapId: 532, x: 1, y: 1, name: 'GUID 1' }], { selectable: true });
+    const button = page.unmappedPointButton(page.unmappedPoints(page.unmappedMaps()[0])[0]).nativeElement;
+
+    button.focus();
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.type).toBe('button');
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent?.replace(/\s+/g, ' ').trim()).toBe('GUID 1 X: 1, Y: 1');
+  });
+
+  it('lists the spawns as plain text when the host does not select them', async () => {
+    const { page } = await setup([{ mapId: 532, x: 1, y: 1, name: 'GUID 1' }]);
+    const point = page.unmappedPoints(page.unmappedMaps()[0])[0];
+
+    expect(page.unmappedPointButton(point, false)).toBeNull();
+    expect(page.unmappedPointName(point)?.nativeElement.textContent).toBe('GUID 1');
+    expect(point.nativeElement.textContent).toContain('X: 1, Y: 1');
   });
 
   it('clears the coordinate list when the points are removed', async () => {
@@ -614,6 +658,16 @@ describe(MapViewerComponent.name, () => {
       await page.failMapImage(1);
 
       expect(page.fullMapModal().nativeElement.classList).not.toContain('show');
+    });
+
+    it('emits a spawn listed after its image failed, like its pin would', async () => {
+      silenceConsoleError();
+      const { page, pinClickSpy } = await setup([{ ...hogger, guid: 7 }], { selectable: true });
+      await page.failMapImage(0);
+
+      page.clickUnmappedPoint(page.unmappedPoints(page.unmappedMaps()[0])[0]);
+
+      expect(pinClickSpy).toHaveBeenCalledWith(expect.objectContaining({ ...hogger, guid: 7 }));
     });
 
     it('moves the points only once when the same image fails twice', async () => {

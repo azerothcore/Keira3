@@ -170,6 +170,27 @@
     text-align: center;
   }
 
+  // Selects the spawn like clicking its pin would
+  .unmapped-point-btn {
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgba(127, 127, 127, 0.2);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #0d6efd;
+    }
+  }
+
   .unmapped-name {
     font-weight: 600;
     margin-right: 6px;

@@ -30,10 +30,13 @@
       <ul class="unmapped-list">
         @for (pt of group.points; track $index) {
           <li data-testid="unmapped-point">
-            @if (pt.name) {
-              <span class="unmapped-name" data-testid="unmapped-point-name">{{ pt.name }}</span>
+            @if (selectable()) {
+              <button type="button" class="unmapped-point-btn" data-testid="unmapped-point-button" (click)="pinClick.emit(pt)">
+                <ng-container [ngTemplateOutlet]="unmappedPoint" [ngTemplateOutletContext]="{ $implicit: pt }" />
+              </button>
+            } @else {
+              <ng-container [ngTemplateOutlet]="unmappedPoint" [ngTemplateOutletContext]="{ $implicit: pt }" />
             }
-            X: {{ pt.x }}, Y: {{ pt.y }}
           </li>
         }
       </ul>
@@ -103,6 +106,13 @@
       }
     </div>
   }
+</ng-template>
+
+<ng-template #unmappedPoint let-pt>
+  @if (pt.name) {
+    <span class="unmapped-name" data-testid="unmapped-point-name">{{ pt.name }}</span>
+  }
+  X: {{ pt.x }}, Y: {{ pt.y }}
 </ng-template>
 
 <ng-template #mapTitle let-area>
