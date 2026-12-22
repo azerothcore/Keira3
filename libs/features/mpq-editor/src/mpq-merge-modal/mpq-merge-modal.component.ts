@@ -3,7 +3,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { Subject } from 'rxjs';
-import { MAX_CONFLICT_ROWS, MPQ_FILTERS } from '../mpq-editor.model';
+import { MAX_CONFLICT_ROWS, MPQ_FILTERS, MPQ_OPEN_FILTERS } from '../mpq-editor.model';
 import { MpqDialogService } from '../mpq-dialog.service';
 import { MpqEditorService } from '../mpq-editor.service';
 import { fileName } from '../mpq-editor.utils';
@@ -46,7 +46,7 @@ export class MpqMergeModalComponent {
   protected async addMpqs(): Promise<void> {
     const paths = await this.dialog.open({
       title: this.translateService.instant('MPQ_EDITOR.MERGE.ADD_MPQ'),
-      filters: MPQ_FILTERS,
+      filters: MPQ_OPEN_FILTERS,
       properties: ['openFile', 'multiSelections'],
     });
     this.addSources('mpq', paths);

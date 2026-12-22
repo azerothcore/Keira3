@@ -20,6 +20,8 @@ utility process, never in the renderer:
 
 ## Archive rules
 
+- The open dialogs also list the MPQ archives other Blizzard games ship under another extension (`.SC2Map`, `.w3x`,
+  `.scx`, …), see `MPQ_BASED_EXTENSIONS`. New archives and merge outputs are always `.MPQ`.
 - Archives open read-only; writing to an existing one is an explicit action behind a warning. A new patch, or a merge
   output, never replaces an existing file.
 - New archives use the 3.3.5a patch defaults: MPQ v2, `(listfile)` and `(attributes)`, zlib on every sector, no
