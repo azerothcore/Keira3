@@ -37,6 +37,7 @@ export class DbcGridComponent implements OnDestroy {
   readonly locale = input(0);
   /** Bumped by the parent after it changes the table, which signals cannot see. */
   readonly revision = input(0);
+  readonly readOnly = input(false);
   readonly selected = model<CellPosition | undefined>(undefined);
   readonly edited = output<CellEdit>();
 
@@ -193,7 +194,7 @@ export class DbcGridComponent implements OnDestroy {
 
   protected startEdit(row: number, col: number): void {
     const index = this.viewIndex().get(row);
-    if (index === undefined) {
+    if (index === undefined || this.readOnly()) {
       return;
     }
     const column = this.columns()[col];

@@ -1,13 +1,25 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { CanDeactivateFn } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { askConfirm } from '@keira/shared/base-editor-components';
-import { UnsavedWorkService } from '@keira/shared/login-config';
+import { LocalStorageService, UnsavedWorkService } from '@keira/shared/login-config';
 import { DbcCodecService } from './dbc-codec.service';
-import { CellEdit, CellPosition, DBC_BUILD, LoadedDbc, LOCALE_COUNT, SEARCH_DELAY } from './dbc-editor.model';
-import { allRows, filterRows, gridColumns, parseCell, rowsAfterDelete } from './dbc-editor.utils';
+import {
+  CellEdit,
+  CellPosition,
+  DBC_BUILD_STORAGE_KEY,
+  DBC_BUILDS,
+  DbcSource,
+  DEFAULT_DBC_BUILD,
+  LoadedDbc,
+  MAX_LOCALE_COUNT,
+  OpenedDbc,
+  SEARCH_DELAY,
+} from './dbc-editor.model';
+import { allRows, filterRows, gridColumns, idAfterEncryptedRows, parseCell, rowsAfterDelete } from './dbc-editor.utils';
 import { DbcFileService } from './dbc-file.service';
 import { DbcGridComponent } from './dbc-grid/dbc-grid.component';
 
@@ -15,7 +27,7 @@ import { DbcGridComponent } from './dbc-grid/dbc-grid.component';
   selector: 'keira-dbc-editor',
   templateUrl: './dbc-editor.component.html',
   styleUrl: './dbc-editor.component.scss',
-  imports: [TranslatePipe, DbcGridComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, DbcGridComponent],
 })
 export class DbcEditorComponent implements OnDestroy {
   private readonly codec = inject(DbcCodecService);
@@ -23,15 +35,19 @@ export class DbcEditorComponent implements OnDestroy {
   private readonly modalService = inject(BsModalService);
   private readonly toastrService = inject(ToastrService);
   private readonly translateService = inject(TranslateService);
+  private readonly storage = inject(LocalStorageService);
   private readonly unsavedWorkService = inject(UnsavedWorkService);
 
-  protected readonly DBC_BUILD = DBC_BUILD;
+  protected readonly DBC_BUILDS = DBC_BUILDS;
   protected readonly isElectron = this.files.isElectron();
-  protected readonly locales = this.codec.locales.slice(0, LOCALE_COUNT);
 
   protected readonly dragOver = signal(false);
   protected readonly error = signal('');
   protected readonly saving = signal(false);
+  /** The version the user chose, for the files that do not tell theirs. */
+  protected readonly build = signal(this.savedBuild());
+  /** The last file read, also when it could not be opened: another version may open it. */
+  private readonly source = signal<DbcSource | undefined>(undefined);
   protected readonly dbc = signal<LoadedDbc | undefined>(undefined);
   /** Bumped on every change to the table, which is mutable and invisible to signals. */
   protected readonly revision = signal(0);
@@ -50,11 +66,28 @@ export class DbcEditorComponent implements OnDestroy {
     return (this.dbc() as LoadedDbc).table.rowCount;
   });
 
+  /** Locales of the localized strings, empty when the table has none. */
+  protected readonly locales = computed(() => {
+    const { table } = this.dbc() as LoadedDbc;
+    const localized = table.columns.some((column) => column.localized);
+    return localized ? this.codec.locales.slice(0, Math.min(table.schema.locales, MAX_LOCALE_COUNT)) : [];
+  });
+  /** `dbc-ts` re-encodes WDB3 and later files, which was not checked on real files: the opened one is never overwritten. */
+  protected readonly saveAsOnly = computed(() => !!(this.dbc() as LoadedDbc).table.db2);
+
+  /** Tells apart the last read asked for from older ones that finish after it. */
+  private lastRead = 0;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private pendingDiscard: Promise<boolean> | undefined;
   private readonly unregister = this.unsavedWorkService.register(() => this.dirty());
 
+  private savedBuild(): string {
+    const saved = this.storage.getItem(DBC_BUILD_STORAGE_KEY);
+    return this.codec.isKnownBuild(saved) ? saved : DEFAULT_DBC_BUILD;
+  }
+
   ngOnDestroy(): void {
+    this.lastRead++;
     clearTimeout(this.searchTimer);
     this.unregister();
   }
@@ -83,17 +116,59 @@ export class DbcEditorComponent implements OnDestroy {
   }
 
   private async open(file: File): Promise<void> {
-    if (!(await this.confirmDiscard())) {
-      return;
+    await this.read(file.name, async () => ({
+      name: file.name,
+      sourcePath: this.files.getPath(file),
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    }));
+  }
+
+  /** Reads the file again, also one that failed to open, with the version just chosen. */
+  protected async onBuildChange(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const build = select.value;
+    const source = this.source();
+    if (!source || (await this.read(source.name, () => Promise.resolve(source), build))) {
+      this.build.set(build);
+      this.storage.setItem(DBC_BUILD_STORAGE_KEY, build);
+    } else {
+      select.value = this.build();
     }
+  }
+
+  /**
+   * Opens a file in place of the current one. False when it did not take its place: the user kept the unsaved changes, or
+   * a newer read started meanwhile.
+   */
+  private async read(name: string, getSource: () => Promise<DbcSource>, chosenBuild?: string): Promise<boolean> {
+    const read = ++this.lastRead;
     this.error.set('');
+    let source: DbcSource | undefined;
+    let opened: OpenedDbc | undefined;
+    let error = '';
     try {
-      const opened = this.codec.open(new Uint8Array(await file.arrayBuffer()), file.name);
-      this.show({ ...opened, name: file.name, sourcePath: this.files.getPath(file) });
-    } catch (error) {
-      this.show(undefined);
-      this.error.set(this.translateService.instant('DBC_EDITOR.LOAD_ERROR', { name: file.name, error: this.codec.errorMessage(error) }));
+      source = await getSource();
+      opened = await this.codec.open(source.bytes, name, chosenBuild ?? this.build(), !!chosenBuild);
+    } catch (cause) {
+      error = this.loadError(name, cause, source);
     }
+    // Asked only now, so that changes made while the file was loading count too.
+    if (read !== this.lastRead || !(await this.confirmDiscard())) {
+      return false;
+    }
+    this.show(opened && source && { ...opened, name, sourcePath: source.sourcePath });
+    this.source.set(source);
+    this.error.set(error);
+    return true;
+  }
+
+  private loadError(name: string, error: unknown, source: DbcSource | undefined): string {
+    if (source && this.codec.needsDefinition(error)) {
+      // Every bundled version was already searched for a layout hash.
+      const key = this.codec.hasLayoutHash(source.bytes) ? 'DBC_EDITOR.NEEDS_DEFINITION_FILE' : 'DBC_EDITOR.NEEDS_DEFINITION';
+      return this.translateService.instant(key, { name });
+    }
+    return this.translateService.instant('DBC_EDITOR.LOAD_ERROR', { name, error: this.codec.errorMessage(error) });
   }
 
   protected async close(): Promise<void> {
@@ -103,13 +178,19 @@ export class DbcEditorComponent implements OnDestroy {
   }
 
   private show(dbc: LoadedDbc | undefined): void {
+    this.lastRead++;
     clearTimeout(this.searchTimer);
     this.dbc.set(dbc);
+    this.source.set(undefined);
+    this.error.set('');
     this.dirty.set(false);
     this.query.set('');
     this.searchColumn.set('');
     this.selected.set(undefined);
     this.rows.set(dbc ? allRows(dbc.table) : []);
+    if (dbc && this.locales().length && this.locale() >= this.locales().length) {
+      this.locale.set(0);
+    }
   }
 
   /** Route `canDeactivate` hook: the open table lives only in this component, so leaving the page discards it. */
@@ -202,7 +283,15 @@ export class DbcEditorComponent implements OnDestroy {
   /** New rows go at the end of the file; the search is cleared so that they are in view. */
   private appendRow(values: Parameters<LoadedDbc['table']['addRow']>[0]): void {
     const { table } = this.dbc() as LoadedDbc;
-    const row = table.addRow(values);
+    const id = idAfterEncryptedRows(table);
+    let row: number;
+    try {
+      row = table.addRow(id === undefined || !table.idColumn ? values : { ...values, [table.idColumn.name]: id });
+    } catch (error) {
+      // The next ID may not fit its column: DB2 tables can have 1 or 2-byte IDs.
+      this.toastrService.error(this.translateService.instant('DBC_EDITOR.ADD_ROW_ERROR', { error: this.codec.errorMessage(error) }));
+      return;
+    }
     clearTimeout(this.searchTimer);
     this.query.set('');
     this.rows.set(allRows(table));
@@ -236,8 +325,14 @@ export class DbcEditorComponent implements OnDestroy {
     }
     this.saving.set(true);
     try {
-      await this.files.writeFile(dbc.sourcePath, this.codec.toBytes(dbc.table));
-      this.dirty.set(false);
+      const bytes = this.codec.toBytes(dbc.table);
+      const revision = this.revision();
+      await this.files.writeFile(dbc.sourcePath, bytes);
+      // While it was being written, another file may have been opened or this one changed again.
+      if (this.dbc() === dbc) {
+        this.source.set({ name: dbc.name, sourcePath: dbc.sourcePath, bytes });
+        this.dirty.set(this.revision() !== revision);
+      }
       this.toastrService.success(this.translateService.instant('DBC_EDITOR.SAVED', { path: dbc.sourcePath }));
     } catch (error) {
       this.toastrService.error(
