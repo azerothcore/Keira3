@@ -5,12 +5,18 @@
         <h5 class="file-name mb-0" data-testid="file-name">{{ dbc.name }}</h5>
         @if (dbc.definition) {
           <span class="badge text-bg-info" data-testid="definition">{{
-            'DBC_EDITOR.DEFINITION' | translate: { name: dbc.definition, build: DBC_BUILD }
+            'DBC_EDITOR.DEFINITION' | translate: { name: dbc.definition, build: dbc.build }
           }}</span>
         } @else {
           <span class="badge text-bg-warning" data-testid="fallback" [title]="'DBC_EDITOR.FALLBACK_HINT' | translate">
             {{ 'DBC_EDITOR.FALLBACK.' + dbc.fallback | translate }}
           </span>
+        }
+        @if (dbc.loadedDefinition) {
+          <span class="badge text-bg-light" data-testid="loaded-definition">{{ 'DBC_EDITOR.LOADED_DEFINITION' | translate }}</span>
+        }
+        @if (dbc.detected) {
+          <span class="badge text-bg-light" data-testid="detected">{{ 'DBC_EDITOR.DETECTED' | translate: { build: dbc.build } }}</span>
         }
         <span class="text-muted small" data-testid="counts">
           {{
@@ -27,25 +33,58 @@
       </div>
 
       <div class="toolbar mb-2">
-        <button type="button" class="btn btn-sm btn-outline-primary" data-testid="open" (click)="fileInput.click()">
+        <button type="button" class="btn btn-sm btn-outline-primary" data-testid="open" [disabled]="saving()" (click)="fileInput.click()">
           <i class="fa fa-folder-open"></i> {{ 'DBC_EDITOR.OPEN' | translate }}
         </button>
-        <button type="button" class="btn btn-sm btn-primary" data-testid="save" [disabled]="saving() || !dirty()" (click)="save()">
-          <i class="fa fa-floppy-disk"></i> {{ (dbc.sourcePath ? 'DBC_EDITOR.SAVE' : 'DBC_EDITOR.DOWNLOAD') | translate }}
-        </button>
+        @if (!dbc.sourcePath || !saveAsOnly()) {
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            data-testid="save"
+            [disabled]="saving() || !!loading() || !dirty()"
+            (click)="save()"
+          >
+            <i class="fa fa-floppy-disk"></i> {{ (dbc.sourcePath ? 'DBC_EDITOR.SAVE' : 'DBC_EDITOR.DOWNLOAD') | translate }}
+          </button>
+        }
         @if (dbc.sourcePath) {
-          <button type="button" class="btn btn-sm btn-outline-primary" data-testid="save-as" [disabled]="saving()" (click)="saveAs()">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            data-testid="save-as"
+            [disabled]="saving()"
+            [title]="saveAsOnly() ? ('DBC_EDITOR.SAVE_AS_ONLY' | translate) : ''"
+            (click)="saveAs()"
+          >
             <i class="fa fa-download"></i> {{ 'DBC_EDITOR.SAVE_AS' | translate }}
           </button>
         }
         <span class="separator"></span>
-        <button type="button" class="btn btn-sm btn-success" data-testid="add-row" (click)="addRow()">
+        <button
+          type="button"
+          class="btn btn-sm btn-success"
+          data-testid="add-row"
+          [disabled]="dbc.readOnly || !!loading()"
+          (click)="addRow()"
+        >
           <i class="fa fa-plus"></i> {{ 'DBC_EDITOR.ADD_ROW' | translate }}
         </button>
-        <button type="button" class="btn btn-sm btn-secondary" data-testid="copy-row" [disabled]="!selected()" (click)="copyRow()">
+        <button
+          type="button"
+          class="btn btn-sm btn-secondary"
+          data-testid="copy-row"
+          [disabled]="dbc.readOnly || !!loading() || !selected()"
+          (click)="copyRow()"
+        >
           <i class="fa fa-copy"></i> {{ 'DBC_EDITOR.COPY_ROW' | translate }}
         </button>
-        <button type="button" class="btn btn-sm btn-danger" data-testid="delete-row" [disabled]="!selected()" (click)="deleteRow()">
+        <button
+          type="button"
+          class="btn btn-sm btn-danger"
+          data-testid="delete-row"
+          [disabled]="dbc.readOnly || !!loading() || !selected()"
+          (click)="deleteRow()"
+        >
           <i class="fa fa-trash"></i> {{ 'DBC_EDITOR.DELETE_ROW' | translate }}
         </button>
         <span class="separator"></span>
@@ -63,16 +102,26 @@
             <option [value]="column.key" [selected]="searchColumn() === column.key">{{ column.label }}</option>
           }
         </select>
-        <label class="small text-muted ms-auto" for="dbc-locale">{{ 'DBC_EDITOR.LOCALE' | translate }}</label>
-        <select id="dbc-locale" class="form-select form-select-sm locale" data-testid="locale" (change)="onLocaleChange($event)">
-          @for (name of locales; track name; let i = $index) {
-            <option [value]="i" [selected]="locale() === i">{{ name }}</option>
-          }
-        </select>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-testid="close" (click)="close()">
+        <span class="ms-auto"></span>
+        @if (locales().length) {
+          <label class="small text-muted" for="dbc-locale">{{ 'DBC_EDITOR.LOCALE' | translate }}</label>
+          <select id="dbc-locale" class="form-select form-select-sm locale" data-testid="locale" (change)="onLocaleChange($event)">
+            @for (name of locales(); track name; let i = $index) {
+              <option [value]="i" [selected]="locale() === i">{{ name }}</option>
+            }
+          </select>
+        }
+        <ng-container [ngTemplateOutlet]="versionSelector" />
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-testid="close" [disabled]="saving()" (click)="close()">
           <i class="fa fa-xmark"></i> {{ 'DBC_EDITOR.CLOSE' | translate }}
         </button>
       </div>
+
+      @if (dbc.table.db2?.skippedRecords; as count) {
+        <div class="alert alert-warning py-2 mb-2" role="alert" data-testid="encrypted">
+          {{ 'DBC_EDITOR.ENCRYPTED' | translate: { count } }}
+        </div>
+      }
 
       <keira-dbc-grid
         class="grid"
@@ -81,16 +130,21 @@
         [rows]="rows()"
         [locale]="locale()"
         [revision]="revision()"
+        [readOnly]="!!dbc.readOnly || !!loading()"
         [(selected)]="selected"
         (edited)="onEdited($event)"
       />
       <p class="small text-muted mt-2 mb-0">
-        {{ 'DBC_EDITOR.HINT' | translate }}
+        {{ (dbc.readOnly ? 'DBC_EDITOR.READ_ONLY' : 'DBC_EDITOR.HINT') | translate }}
         {{ 'DBC_EDITOR.CREDITS' | translate }}
         <a href="https://github.com/wowdev/WoWDBDefs" target="_blank" rel="noopener">WoWDBDefs</a> (CC BY-SA 4.0).
       </p>
     } @else {
       <p class="text-muted">{{ 'DBC_EDITOR.INTRO' | translate }}</p>
+      <div class="toolbar mb-3">
+        <ng-container [ngTemplateOutlet]="versionSelector" />
+        <span class="small text-muted">{{ 'DBC_EDITOR.VERSION_HINT' | translate }}</span>
+      </div>
       <div
         class="drop-zone"
         data-testid="drop-zone"
@@ -109,7 +163,32 @@
         }
       </div>
     }
-    <input #fileInput type="file" hidden accept=".dbc" data-testid="file-input" (change)="onFilePicked($event)" />
+    <ng-template #versionSelector>
+      <div class="version">
+        <label class="small text-muted mb-0" for="dbc-version">{{ 'DBC_EDITOR.VERSION' | translate }}</label>
+        <select
+          id="dbc-version"
+          class="form-select form-select-sm"
+          data-testid="version"
+          [disabled]="saving() || loading() === 'file'"
+          (change)="onBuildChange($event)"
+        >
+          @for (option of DBC_BUILDS; track option.id) {
+            <option [value]="option.id" [selected]="build() === option.id">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+      @if (source(); as source) {
+        <keira-dbd-loader
+          [source]="source"
+          [build]="dbc()?.build ?? build()"
+          [disabled]="saving() || !!loading()"
+          (loaded)="onDefinitionLoaded(source, $event)"
+        />
+      }
+    </ng-template>
+
+    <input #fileInput type="file" hidden accept=".dbc,.db2" data-testid="file-input" (change)="onFilePicked($event)" />
 
     @if (error()) {
       <div class="alert alert-danger mt-3" role="alert" data-testid="error">{{ error() }}</div>

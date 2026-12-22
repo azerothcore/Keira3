@@ -41,6 +41,12 @@
   max-width: 100px;
 }
 
+.version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 // With a table open the card fills the window and the grid takes the height left, scrolling on its own, so the page
 // gets no second scrollbar.
 .dbc-editor.has-table {
