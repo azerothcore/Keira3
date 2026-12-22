@@ -205,9 +205,12 @@ export class DbcCodecService {
   }
 }
 
-/** What tells apart the versions of a table: its layout hash, the build in its header or else the selected build. */
+/** What tells apart the versions of a table: its layout hash or the build in its header, and the selected build when that one is used. */
 function versionOf({ db2, wdb2 }: DbcHeader, selected: string): string {
-  return db2?.layoutHash ?? (wdb2 ? String(wdb2.build) : selected);
+  if (db2) {
+    return db2.layoutHash ?? `db2 ${db2.build} ${selected}`;
+  }
+  return wdb2 ? `wdb2 ${wdb2.build}` : selected;
 }
 
 function doesNotFit(error: unknown): boolean {

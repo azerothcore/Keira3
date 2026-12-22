@@ -33,11 +33,17 @@
       </div>
 
       <div class="toolbar mb-2">
-        <button type="button" class="btn btn-sm btn-outline-primary" data-testid="open" (click)="fileInput.click()">
+        <button type="button" class="btn btn-sm btn-outline-primary" data-testid="open" [disabled]="saving()" (click)="fileInput.click()">
           <i class="fa fa-folder-open"></i> {{ 'DBC_EDITOR.OPEN' | translate }}
         </button>
         @if (!dbc.sourcePath || !saveAsOnly()) {
-          <button type="button" class="btn btn-sm btn-primary" data-testid="save" [disabled]="saving() || !dirty()" (click)="save()">
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            data-testid="save"
+            [disabled]="saving() || !!loading() || !dirty()"
+            (click)="save()"
+          >
             <i class="fa fa-floppy-disk"></i> {{ (dbc.sourcePath ? 'DBC_EDITOR.SAVE' : 'DBC_EDITOR.DOWNLOAD') | translate }}
           </button>
         }
@@ -54,14 +60,20 @@
           </button>
         }
         <span class="separator"></span>
-        <button type="button" class="btn btn-sm btn-success" data-testid="add-row" [disabled]="dbc.readOnly" (click)="addRow()">
+        <button
+          type="button"
+          class="btn btn-sm btn-success"
+          data-testid="add-row"
+          [disabled]="dbc.readOnly || !!loading()"
+          (click)="addRow()"
+        >
           <i class="fa fa-plus"></i> {{ 'DBC_EDITOR.ADD_ROW' | translate }}
         </button>
         <button
           type="button"
           class="btn btn-sm btn-secondary"
           data-testid="copy-row"
-          [disabled]="dbc.readOnly || !selected()"
+          [disabled]="dbc.readOnly || !!loading() || !selected()"
           (click)="copyRow()"
         >
           <i class="fa fa-copy"></i> {{ 'DBC_EDITOR.COPY_ROW' | translate }}
@@ -70,7 +82,7 @@
           type="button"
           class="btn btn-sm btn-danger"
           data-testid="delete-row"
-          [disabled]="dbc.readOnly || !selected()"
+          [disabled]="dbc.readOnly || !!loading() || !selected()"
           (click)="deleteRow()"
         >
           <i class="fa fa-trash"></i> {{ 'DBC_EDITOR.DELETE_ROW' | translate }}
@@ -100,7 +112,7 @@
           </select>
         }
         <ng-container [ngTemplateOutlet]="versionSelector" />
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-testid="close" (click)="close()">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-testid="close" [disabled]="saving()" (click)="close()">
           <i class="fa fa-xmark"></i> {{ 'DBC_EDITOR.CLOSE' | translate }}
         </button>
       </div>
@@ -118,7 +130,7 @@
         [rows]="rows()"
         [locale]="locale()"
         [revision]="revision()"
-        [readOnly]="!!dbc.readOnly"
+        [readOnly]="!!dbc.readOnly || !!loading()"
         [(selected)]="selected"
         (edited)="onEdited($event)"
       />
@@ -158,7 +170,7 @@
           id="dbc-version"
           class="form-select form-select-sm"
           data-testid="version"
-          [disabled]="saving()"
+          [disabled]="saving() || loading() === 'file'"
           (change)="onBuildChange($event)"
         >
           @for (option of DBC_BUILDS; track option.id) {
@@ -170,7 +182,7 @@
         <keira-dbd-loader
           [source]="source"
           [build]="dbc()?.build ?? build()"
-          [disabled]="saving()"
+          [disabled]="saving() || !!loading()"
           (loaded)="onDefinitionLoaded(source, $event)"
         />
       }

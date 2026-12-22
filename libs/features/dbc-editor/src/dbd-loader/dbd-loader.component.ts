@@ -25,6 +25,9 @@ export class DbdLoaderComponent {
   protected readonly picked = linkedSignal<DbcSource, PickedDbd | undefined>({ source: this.source, computation: () => undefined });
   protected readonly error = linkedSignal<DbcSource, string>({ source: this.source, computation: () => '' });
 
+  /** Tells apart the last file picked from older ones that are read after it. */
+  private lastPick = 0;
+
   protected async onFilePicked(event: Event): Promise<void> {
     const fileInput = event.target as HTMLInputElement;
     const file = fileInput.files?.[0];
@@ -35,13 +38,17 @@ export class DbdLoaderComponent {
     const source = this.source();
     const name = file.name.replace(/\.dbd$/i, '');
     this.cancel();
+    const pick = this.lastPick;
+    const isCurrent = () => pick === this.lastPick && source === this.source();
     try {
       const text = await file.text();
-      if (source === this.source()) {
+      if (isCurrent()) {
         this.picked.set({ name, text, build: this.codec.suggestBuild(text, source.bytes, this.build()) });
       }
     } catch (error) {
-      this.showError(error, name, this.build());
+      if (isCurrent()) {
+        this.showError(error, name, this.build());
+      }
     }
   }
 
@@ -60,6 +67,7 @@ export class DbdLoaderComponent {
   }
 
   protected cancel(): void {
+    this.lastPick++;
     this.picked.set(undefined);
     this.error.set('');
   }

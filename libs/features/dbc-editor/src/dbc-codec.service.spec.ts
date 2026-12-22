@@ -245,6 +245,21 @@ describe('DbcCodecService', () => {
       codec.forgetDefinition('Custom.dbc');
     });
 
+    it('does not use the definition of a DBC for a WDB4 file of the same name', async () => {
+      codec.rememberDefinition('Custom.dbc', dbc, WRATH, codec.readDefinition(TEST_DBD, 'Custom', dbc, WRATH));
+
+      expect((await codec.open(wdb4, 'Custom.db2', WRATH)).fallback).toBe('no-definition');
+      codec.forgetDefinition('Custom.dbc');
+    });
+
+    it('does not use the definition of a WDB4 file with another selected version', async () => {
+      codec.rememberDefinition('Custom.db2', wdb4, WRATH, codec.readDefinition(TEST_DBD, 'Custom', wdb4, WRATH));
+
+      expect((await codec.open(wdb4, 'Custom.db2', WRATH)).loadedDefinition).toBe(true);
+      expect((await codec.open(wdb4, 'Custom.db2', '7.3.5.26972')).loadedDefinition).toBeUndefined();
+      codec.forgetDefinition('Custom.db2');
+    });
+
     it('throws the errors that are not about the layout', async () => {
       codec.rememberDefinition('Custom.dbc', dbc, WRATH, { build: WRATH, schema: { locales: 0, fields: [] } });
 

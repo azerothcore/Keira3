@@ -46,6 +46,8 @@ export class DbcEditorComponent implements OnDestroy {
   protected readonly dragOver = signal(false);
   protected readonly error = signal('');
   protected readonly saving = signal(false);
+  /** What is being read, until it takes the place of the open table: edits and saves made meanwhile would be lost. */
+  protected readonly loading = signal<'file' | 'reopen' | undefined>(undefined);
   /** The version the user chose, for the files that do not tell theirs. */
   protected readonly build = signal(this.savedBuild());
   /** The last file read, also when it could not be opened: another version may open it. */
@@ -119,6 +121,7 @@ export class DbcEditorComponent implements OnDestroy {
 
   private async open(file: File): Promise<void> {
     await this.read(
+      'file',
       file.name,
       async () => ({ name: file.name, sourcePath: this.files.getPath(file), bytes: new Uint8Array(await file.arrayBuffer()) }),
       ({ bytes }) => this.codec.open(bytes, file.name, this.build()),
@@ -131,7 +134,7 @@ export class DbcEditorComponent implements OnDestroy {
     const build = select.value;
     const source = this.source();
     const reopen = ({ bytes, name }: DbcSource) => this.codec.open(bytes, name, build, true);
-    if (!source || (await this.read(source.name, () => source, reopen))) {
+    if (!source || (await this.read('reopen', source.name, () => source, reopen))) {
       if (source) {
         this.codec.forgetDefinition(source.name);
       }
@@ -145,6 +148,7 @@ export class DbcEditorComponent implements OnDestroy {
   protected async onDefinitionLoaded(source: DbcSource, { definition, opened }: DefinitionLoaded): Promise<void> {
     if (
       await this.read(
+        'reopen',
         source.name,
         () => source,
         () => opened,
@@ -159,11 +163,13 @@ export class DbcEditorComponent implements OnDestroy {
    * a newer read started meanwhile.
    */
   private async read(
+    loading: 'file' | 'reopen',
     name: string,
     getSource: () => DbcSource | Promise<DbcSource>,
     open: (source: DbcSource) => OpenedDbc | Promise<OpenedDbc>,
   ): Promise<boolean> {
     const read = ++this.lastRead;
+    this.loading.set(loading);
     this.error.set('');
     let source: DbcSource | undefined;
     let opened: OpenedDbc | undefined;
@@ -174,8 +180,16 @@ export class DbcEditorComponent implements OnDestroy {
     } catch (cause) {
       error = this.loadError(name, cause, source);
     }
-    // Asked only now, so that changes made while the file was loading count too.
-    if (read !== this.lastRead || !(await this.confirmDiscard())) {
+    if (read !== this.lastRead) {
+      return false;
+    }
+    const discard = await this.confirmDiscard();
+    // The same answer may have closed the table or left the page.
+    if (read !== this.lastRead) {
+      return false;
+    }
+    if (!discard) {
+      this.loading.set(undefined);
       return false;
     }
     this.show(opened && source && { ...opened, name, sourcePath: source.sourcePath });
@@ -201,6 +215,7 @@ export class DbcEditorComponent implements OnDestroy {
 
   private show(dbc: LoadedDbc | undefined): void {
     this.lastRead++;
+    this.loading.set(undefined);
     clearTimeout(this.searchTimer);
     this.dbc.set(dbc);
     this.source.set(undefined);

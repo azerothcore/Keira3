@@ -310,6 +310,24 @@ describe('DbcGridComponent', () => {
     expect(editor(fixture)).toBeNull();
   });
 
+  it.each([
+    { change: 'another table opens', input: 'table', value: table },
+    { change: 'the table becomes read-only', input: 'readOnly', value: () => true },
+  ])('drops the edit in progress when $change', async ({ input, value }) => {
+    const { fixture, edits } = await setup();
+    cell(fixture, 1, 0)?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settle(fixture);
+    const field = editor(fixture) as HTMLInputElement;
+    field.value = '99';
+
+    fixture.componentRef.setInput(input, value());
+    await settle(fixture);
+    field.dispatchEvent(new Event('blur'));
+
+    expect(editor(fixture)).toBeNull();
+    expect(edits).toEqual([]);
+  });
+
   it('stops observing the size when destroyed', async () => {
     const { fixture } = await setup();
 

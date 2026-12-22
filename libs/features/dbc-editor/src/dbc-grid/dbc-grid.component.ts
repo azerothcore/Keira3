@@ -5,6 +5,7 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   model,
   OnDestroy,
   output,
@@ -51,7 +52,11 @@ export class DbcGridComponent implements OnDestroy {
   private readonly scrollLeft = signal(0);
   private readonly viewportWidth = signal(0);
   private readonly viewportHeight = signal(0);
-  protected readonly editing = signal<Editing | undefined>(undefined);
+  // Dropped with its table: the text must never end up in another one.
+  protected readonly editing = linkedSignal<unknown, Editing | undefined>({
+    source: () => [this.table(), this.readOnly()],
+    computation: () => undefined,
+  });
 
   protected readonly width = computed(() => totalWidth(this.columns()));
   protected readonly height = computed(() => HEADER_HEIGHT + this.rows().length * ROW_HEIGHT);

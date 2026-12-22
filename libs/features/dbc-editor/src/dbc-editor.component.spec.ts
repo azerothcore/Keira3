@@ -697,6 +697,98 @@ describe('DbcEditorComponent', () => {
       expect(page.text('file-name')).toBe('Custom.db2');
     });
 
+    describe('while a read is pending', () => {
+      const pending = (codec: DbcCodecService) => {
+        let finish = (_opened: OpenedDbc): void => undefined;
+        vi.mocked(codec.open).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+        return (opened: OpenedDbc) => finish(opened);
+      };
+
+      it('never replaces a saved table with the bytes from before the save', async () => {
+        const { page, files, codec } = setup({ confirm: false });
+        await page.pick(family());
+        await page.edit(0, 11, 'Changed');
+        const before = await codec.open(CREATURE_FAMILY, 'CreatureFamily.dbc', '3.3.5.12340');
+        const finish = pending(codec);
+        await page.select('version', '2.4.3.8606');
+
+        await page.click('save');
+        finish(before);
+        await page.loaded();
+
+        expect(files.writeFile).not.toHaveBeenCalled();
+        expect(page.cell(0, 11)).toBe('Changed');
+        expect(page.button('save').disabled).toBe(false);
+      });
+
+      it('does not let the user open or close a file while one is being written', async () => {
+        const { page, files } = setup();
+        await page.pick(family());
+        await page.edit(0, 11, 'Changed');
+        let written = (): void => undefined;
+        files.writeFile.mockReturnValueOnce(new Promise<void>((resolve) => (written = resolve)));
+
+        await page.click('save');
+        expect(page.button('open').disabled).toBe(true);
+        expect(page.button('close').disabled).toBe(true);
+
+        written();
+        await page.loaded();
+        expect(page.button('open').disabled).toBe(false);
+        expect(page.button('close').disabled).toBe(false);
+      });
+
+      it('does not let the user type in the table that is going away', async () => {
+        const { page, codec } = setup();
+        await page.pick(family());
+        const opened = await codec.open(CREATURE_FAMILY, 'CreatureFamily.dbc', '3.3.5.12340');
+        const finish = pending(codec);
+
+        await page.select('version', '2.4.3.8606');
+        expect(page.grid.readOnly()).toBe(true);
+
+        finish(opened);
+        await page.loaded();
+        expect(page.grid.readOnly()).toBe(false);
+      });
+
+      it('does not open it after a close that was confirmed with the same question', async () => {
+        const { page, modalService, codec } = setup();
+        await page.pick(family());
+        await page.edit(0, 11, 'Changed');
+        const opened = await codec.open(CREATURE_FAMILY, 'CreatureFamily.dbc', '3.3.5.12340');
+        const finish = pending(codec);
+        await page.select('version', '2.4.3.8606');
+        const answer = new Subject<boolean>();
+        modalService.show.mockReturnValue({ content: { onClose: answer }, onHidden: NEVER });
+
+        await page.click('close');
+        finish(opened);
+        await page.settle();
+        answer.next(true);
+        await page.loaded();
+
+        expect(modalService.show).toHaveBeenCalledTimes(1);
+        expect(page.has('drop-zone')).toBe(true);
+      });
+
+      it('does not let the version of a file that is being opened change', async () => {
+        const { page, codec } = setup();
+        const opened = await codec.open(CREATURE_FAMILY, 'CreatureFamily.dbc', '3.3.5.12340');
+        const finish = pending(codec);
+        const input = page.byTestId<HTMLInputElement>('file-input');
+        Object.defineProperty(input, 'files', { value: [family()], configurable: true });
+        input.dispatchEvent(new Event('change'));
+        await page.settle();
+        await page.settle();
+        expect(page.byTestId<HTMLSelectElement>('version').disabled).toBe(true);
+
+        finish(opened);
+        await page.loaded();
+        expect(page.byTestId<HTMLSelectElement>('version').disabled).toBe(false);
+      });
+    });
+
     it('ignores an older read that finishes after a newer one, or after the file is closed', async () => {
       const { page, codec } = setup();
       const { table } = await codec.open(CREATURE_FAMILY, 'CreatureFamily.dbc', '3.3.5.12340');

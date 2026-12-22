@@ -123,6 +123,58 @@ describe('DbdLoaderComponent', () => {
     expect(query('dbd-form')).toBeNull();
   });
 
+  describe('with a slow read', () => {
+    async function pickSlow(pick: (file: File) => Promise<void>) {
+      const file = new File([], 'Slow.dbd');
+      let read = (_text: string): void => undefined;
+      let fail = (_error: Error): void => undefined;
+      vi.spyOn(file, 'text').mockReturnValue(
+        new Promise((resolve, reject) => {
+          read = resolve;
+          fail = reject;
+        }),
+      );
+      await pick(file);
+      return { read: (text: string) => read(text), fail: (error: Error) => fail(error) };
+    }
+
+    it('keeps the .dbd picked last', async () => {
+      const { loaded, settle, pick, apply } = setup();
+      const slow = await pickSlow(pick);
+      await pick(dbd());
+
+      slow.read(TEST_DBD);
+      await settle();
+      await apply('3.3.5.12340');
+
+      expect(loaded.map(({ opened }) => opened.definition)).toEqual(['MyTable']);
+    });
+
+    it('does not bring the form back after a cancel', async () => {
+      const { query, settle, pick } = setup();
+      const slow = await pickSlow(pick);
+      await pick(dbd());
+      query('dbd-cancel')?.click();
+
+      slow.read(TEST_DBD);
+      await settle();
+
+      expect(query('dbd-form')).toBeNull();
+    });
+
+    it('does not show an old error on another file', async () => {
+      const { fixture, query, settle, pick } = setup();
+      const slow = await pickSlow(pick);
+      fixture.componentRef.setInput('source', source());
+
+      slow.fail(new Error('gone'));
+      await settle();
+      await settle();
+
+      expect(query('dbd-error')).toBeNull();
+    });
+  });
+
   it('ignores a .dbd that is read after another file was opened', async () => {
     const { fixture, query, settle, pick } = setup();
     const slow = dbd();
