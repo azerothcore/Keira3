@@ -218,14 +218,19 @@ describe('MpqEditorComponent', () => {
       expect(dialog.open).not.toHaveBeenCalled();
     });
 
-    it('asks which file, with the MPQ filter', async () => {
+    it('asks which file, including the MPQ based formats of other Blizzard games', async () => {
       const { page, dialog, service } = setup();
 
       await page.click('open');
 
       expect(dialog.open).toHaveBeenCalledWith({
         title: 'MPQ_EDITOR.OPEN',
-        filters: [{ name: 'MPQ', extensions: ['mpq', 'MPQ'] }],
+        filters: [
+          {
+            name: 'MPQ',
+            extensions: expect.arrayContaining(['mpq', 'MPQ', 'SC2Map', 'sc2map', 'SC2MAP', 'SC2Mod', 'w3x', 'scx', 'StormReplay']),
+          },
+        ],
         properties: ['openFile'],
       });
       expect(service.open).not.toHaveBeenCalled();
@@ -290,7 +295,11 @@ describe('MpqEditorComponent', () => {
 
       await page.click('new-patch');
 
-      expect(dialog.save).toHaveBeenCalledWith(expect.objectContaining({ defaultPath: 'patch-4.MPQ' }));
+      expect(dialog.save).toHaveBeenCalledWith({
+        title: 'MPQ_EDITOR.NEW_PATCH',
+        defaultPath: 'patch-4.MPQ',
+        filters: [{ name: 'MPQ', extensions: ['mpq', 'MPQ'] }],
+      });
       expect(service.create).toHaveBeenCalledWith('/mods/patch-4.MPQ');
       expect(toastr.success).toHaveBeenCalledWith('MPQ_EDITOR.CREATED');
       expect(page.has('mode-writable')).toBe(true);
