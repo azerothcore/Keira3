@@ -22,12 +22,14 @@ import {
 import { allRows, filterRows, gridColumns, idAfterEncryptedRows, parseCell, rowsAfterDelete } from './dbc-editor.utils';
 import { DbcFileService } from './dbc-file.service';
 import { DbcGridComponent } from './dbc-grid/dbc-grid.component';
+import { DbdLoaderComponent } from './dbd-loader/dbd-loader.component';
+import { DefinitionLoaded } from './dbd-loader/dbd-loader.model';
 
 @Component({
   selector: 'keira-dbc-editor',
   templateUrl: './dbc-editor.component.html',
   styleUrl: './dbc-editor.component.scss',
-  imports: [NgTemplateOutlet, TranslatePipe, DbcGridComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, DbcGridComponent, DbdLoaderComponent],
 })
 export class DbcEditorComponent implements OnDestroy {
   private readonly codec = inject(DbcCodecService);
@@ -47,7 +49,7 @@ export class DbcEditorComponent implements OnDestroy {
   /** The version the user chose, for the files that do not tell theirs. */
   protected readonly build = signal(this.savedBuild());
   /** The last file read, also when it could not be opened: another version may open it. */
-  private readonly source = signal<DbcSource | undefined>(undefined);
+  protected readonly source = signal<DbcSource | undefined>(undefined);
   protected readonly dbc = signal<LoadedDbc | undefined>(undefined);
   /** Bumped on every change to the table, which is mutable and invisible to signals. */
   protected readonly revision = signal(0);
@@ -116,11 +118,11 @@ export class DbcEditorComponent implements OnDestroy {
   }
 
   private async open(file: File): Promise<void> {
-    await this.read(file.name, async () => ({
-      name: file.name,
-      sourcePath: this.files.getPath(file),
-      bytes: new Uint8Array(await file.arrayBuffer()),
-    }));
+    await this.read(
+      file.name,
+      async () => ({ name: file.name, sourcePath: this.files.getPath(file), bytes: new Uint8Array(await file.arrayBuffer()) }),
+      ({ bytes }) => this.codec.open(bytes, file.name, this.build()),
+    );
   }
 
   /** Reads the file again, also one that failed to open, with the version just chosen. */
@@ -128,7 +130,11 @@ export class DbcEditorComponent implements OnDestroy {
     const select = event.target as HTMLSelectElement;
     const build = select.value;
     const source = this.source();
-    if (!source || (await this.read(source.name, () => Promise.resolve(source), build))) {
+    const reopen = ({ bytes, name }: DbcSource) => this.codec.open(bytes, name, build, true);
+    if (!source || (await this.read(source.name, () => source, reopen))) {
+      if (source) {
+        this.codec.forgetDefinition(source.name);
+      }
       this.build.set(build);
       this.storage.setItem(DBC_BUILD_STORAGE_KEY, build);
     } else {
@@ -136,11 +142,27 @@ export class DbcEditorComponent implements OnDestroy {
     }
   }
 
+  protected async onDefinitionLoaded(source: DbcSource, { definition, opened }: DefinitionLoaded): Promise<void> {
+    if (
+      await this.read(
+        source.name,
+        () => source,
+        () => opened,
+      )
+    ) {
+      this.codec.rememberDefinition(source.name, source.bytes, this.build(), definition);
+    }
+  }
+
   /**
    * Opens a file in place of the current one. False when it did not take its place: the user kept the unsaved changes, or
    * a newer read started meanwhile.
    */
-  private async read(name: string, getSource: () => Promise<DbcSource>, chosenBuild?: string): Promise<boolean> {
+  private async read(
+    name: string,
+    getSource: () => DbcSource | Promise<DbcSource>,
+    open: (source: DbcSource) => OpenedDbc | Promise<OpenedDbc>,
+  ): Promise<boolean> {
     const read = ++this.lastRead;
     this.error.set('');
     let source: DbcSource | undefined;
@@ -148,7 +170,7 @@ export class DbcEditorComponent implements OnDestroy {
     let error = '';
     try {
       source = await getSource();
-      opened = await this.codec.open(source.bytes, name, chosenBuild ?? this.build(), !!chosenBuild);
+      opened = await open(source);
     } catch (cause) {
       error = this.loadError(name, cause, source);
     }

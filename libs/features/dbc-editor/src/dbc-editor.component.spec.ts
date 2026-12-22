@@ -15,7 +15,7 @@ import { dbcEditorCanDeactivate, DbcEditorComponent } from './dbc-editor.compone
 import { DBC_BUILD_STORAGE_KEY, GridColumn, OpenedDbc, SEARCH_DELAY } from './dbc-editor.model';
 import { cellText } from './dbc-editor.utils';
 import { DbcFileService } from './dbc-file.service';
-import { buildWdb2, buildWdb4, buildWdbc, buildWdc3, CREATURE_FAMILY, spellFocusObject } from './dbc-test-files';
+import { buildWdb2, buildWdb4, buildWdbc, buildWdc3, CREATURE_FAMILY, spellFocusObject, TEST_DBD } from './dbc-test-files';
 import { DbcGridComponent } from './dbc-grid/dbc-grid.component';
 
 class DbcEditorPage extends PageObject<DbcEditorComponent> {
@@ -764,6 +764,51 @@ describe('DbcEditorComponent', () => {
       expect(toastr.error).toHaveBeenCalledWith('DBC_EDITOR.ADD_ROW_ERROR');
       expect(page.grid.rows()).toEqual([0, 1, 2]);
       expect(page.has('modified')).toBe(false);
+    });
+  });
+
+  describe('definitions of the user', () => {
+    const custom = () => new File([buildWdbc([[1, 'Anvil']]) as Uint8Array<ArrayBuffer>], 'Custom.dbc');
+    const loadDefinition = async (page: DbcEditorPage) => {
+      const input = page.byTestId<HTMLInputElement>('dbd-input');
+      Object.defineProperty(input, 'files', { value: [new File([TEST_DBD], 'MyTable.dbd')], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await page.settle();
+      await page.settle();
+      page.byTestId('dbd-form').dispatchEvent(new Event('submit', { cancelable: true }));
+      await page.settle();
+      await page.settle();
+    };
+
+    it('reads the open file with it, and the next ones of that table until the version changes', async () => {
+      const { page } = setup();
+      expect(page.has('load-definition')).toBe(false);
+      await page.pick(custom());
+
+      await loadDefinition(page);
+      expect(page.labels()).toEqual(['ID', 'MyName']);
+      expect(page.has('loaded-definition')).toBe(true);
+
+      await page.click('close');
+      await page.pick(custom());
+      expect(page.has('loaded-definition')).toBe(true);
+
+      await page.chooseVersion('4.3.4.15595');
+      expect(page.has('loaded-definition')).toBe(false);
+      await page.chooseVersion('3.3.5.12340');
+      expect(page.has('loaded-definition')).toBe(false);
+    });
+
+    it('is not kept when the user does not discard the unsaved changes', async () => {
+      const { page, codec } = setup({ confirm: false });
+      const remember = vi.spyOn(codec, 'rememberDefinition');
+      await page.pick(custom());
+      await page.edit(0, 0, '5');
+
+      await loadDefinition(page);
+
+      expect(page.cell(0, 0)).toBe('5');
+      expect(remember).not.toHaveBeenCalled();
     });
   });
 });

@@ -61,8 +61,10 @@ export interface OpenedDbc {
   build?: string;
   /** Whether the file itself told its build. */
   detected: boolean;
-  /** Name of the bundled definition the file was read with. */
+  /** Name of the definition the file was read with. */
   definition?: string;
+  /** Whether the definition comes from a `.dbd` file of the user. */
+  loadedDefinition?: boolean;
   fallback?: DbcFallback;
   /** Editing would damage the file, see `DbcCodecService`. */
   readOnly?: boolean;
@@ -77,6 +79,12 @@ export interface DbcSource {
 }
 
 export interface LoadedDbc extends OpenedDbc, Omit<DbcSource, 'bytes'> {}
+
+/** A definition read from a `.dbd` file for one build. */
+export interface LoadedDefinition {
+  build: string;
+  schema: TableSchema;
+}
 
 /** One grid column: a table column, or one element of an array column. */
 export interface GridColumn {

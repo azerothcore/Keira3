@@ -12,6 +12,7 @@ import {
   gridColumns,
   parseCell,
   rowsAfterDelete,
+  tableName,
   totalWidth,
   visibleColumns,
   visibleRows,
@@ -27,6 +28,10 @@ describe('dbc-editor utils', () => {
     width: 100,
     left: 0,
     numeric: true,
+  });
+
+  it('names the table of a file', () => {
+    expect(['DBFilesClient\\Spell.dbc', '/data/SPELL.db2', 'spell'].map(tableName)).toEqual(['spell', 'spell', 'spell']);
   });
 
   describe('builds', () => {

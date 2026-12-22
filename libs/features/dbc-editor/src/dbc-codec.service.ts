@@ -6,13 +6,16 @@ import {
   DbcTable,
   findSchema,
   findSchemaByLayoutHash,
+  formatBuild,
   LOCALES_16,
   openDbc,
+  parseDbd,
   readDbcHeader,
+  schemaFromDbd,
   TableSchema,
 } from '@helias32/dbc-ts';
-import { DBC_BUILDS, DbcBuild, DbcFallback, OpenedDbc } from './dbc-editor.model';
-import { buildForWdb2, buildsWithLayoutHashes, findBuild } from './dbc-editor.utils';
+import { DBC_BUILDS, DbcBuild, DbcFallback, LoadedDefinition, OpenedDbc } from './dbc-editor.model';
+import { buildForWdb2, buildsWithLayoutHashes, findBuild, tableName } from './dbc-editor.utils';
 
 interface FoundDefinition {
   schema?: TableSchema;
@@ -25,24 +28,94 @@ interface FoundDefinition {
 export class DbcCodecService {
   readonly locales: readonly string[] = LOCALES_16;
 
+  /** Definitions the user loaded for a table, with the version of its file. They last until the app closes. */
+  private readonly userDefinitions = new Map<string, { version: string; definition: LoadedDefinition }>();
+
   /**
    * Opens a DBC or DB2 file with the bundled WoWDBDefs layout of the build it declares, or of the `selected` one when it
    * declares none. A table without a layout, or whose layout does not fit the file (custom server tables and columns),
-   * opens with raw number columns. `forced` reads a WDB2 file with the selected build whatever its header says.
+   * opens with raw number columns. A definition loaded by the user for this table and version comes first. `forced` reads
+   * the file with the bundled definitions, and a WDB2 one with the selected build whatever its header says.
    */
   async open(bytes: Uint8Array, fileName: string, selected: string, forced = false): Promise<OpenedDbc> {
-    const { schema, build, detected } = await this.findDefinition(readDbcHeader(bytes), fileName, selected, forced);
+    const header = readDbcHeader(bytes);
+    const loaded = this.userDefinitions.get(tableName(fileName));
+    if (loaded && !forced && loaded.version === versionOf(header, selected)) {
+      try {
+        return this.openWithDefinition(bytes, loaded.definition);
+      } catch (error) {
+        if (!doesNotFit(error)) {
+          throw error;
+        }
+      }
+    }
+    const { schema, build, detected } = await this.findDefinition(header, fileName, selected, forced);
     if (!schema) {
       return { ...this.openRaw(bytes, 'no-definition'), build, detected };
     }
     try {
       return { table: this.openWith(bytes, schema), build, detected, definition: schema.name };
     } catch (error) {
-      if (hasCode(error, 'SCHEMA_MISMATCH', 'BAD_STRING')) {
+      if (doesNotFit(error)) {
         return { ...this.openRaw(bytes, 'definition-mismatch'), build, detected };
       }
       throw error;
     }
+  }
+
+  /**
+   * The build to read a `.dbd` file with: the one of its version block with the layout hash or the build number of the
+   * open file, else `fallback`. Throws when the text is not a `.dbd` file.
+   */
+  suggestBuild(dbd: string, bytes: Uint8Array, fallback: string): string {
+    const definition = parseDbd(dbd);
+    const { wdb2, db2 } = readDbcHeader(bytes);
+    const number = wdb2?.build ?? db2?.build;
+    if (db2?.layoutHash) {
+      const { layoutHash } = db2;
+      const version = definition.versions.find(({ layoutHashes }) => layoutHashes.includes(layoutHash));
+      const build = version?.builds[0] ?? version?.buildRanges[0]?.max;
+      return build ? formatBuild(build) : fallback;
+    }
+    if (number === undefined) {
+      return fallback;
+    }
+    // The header has only the last number of the build, so a range can also hold it by chance: exact builds come first.
+    const exact = definition.versions.flatMap(({ builds }) => builds).find(({ build }) => build === number);
+    const range = definition.versions
+      .flatMap(({ buildRanges }) => buildRanges)
+      .find(({ min, max }) => min.build <= number && number <= max.build);
+    const build = exact ?? (range && { ...range.max, build: number });
+    return build ? formatBuild(build) : fallback;
+  }
+
+  /** Reads the layout of a table from a WoWDBDefs `.dbd` file, by the layout hash of the open file or else by build. */
+  readDefinition(dbd: string, name: string, bytes: Uint8Array, build: string): LoadedDefinition {
+    const { db2 } = readDbcHeader(bytes);
+    const schema = schemaFromDbd(dbd, build, { name, layoutHash: db2?.layoutHash });
+    // DB2 files have one string per `locstring`, also when the build typed by the user is an older one.
+    return { build: build.trim(), schema: db2 ? { ...schema, locales: 1 } : schema };
+  }
+
+  openWithDefinition(bytes: Uint8Array, { build, schema }: LoadedDefinition): OpenedDbc {
+    return { table: this.openWith(bytes, schema), build, detected: false, definition: schema.name, loadedDefinition: true };
+  }
+
+  /** Uses the definition again for the files of the same table and version, until the app closes. */
+  rememberDefinition(fileName: string, bytes: Uint8Array, selected: string, definition: LoadedDefinition): void {
+    this.userDefinitions.set(tableName(fileName), { version: versionOf(readDbcHeader(bytes), selected), definition });
+  }
+
+  forgetDefinition(fileName: string): void {
+    this.userDefinitions.delete(tableName(fileName));
+  }
+
+  /** Key of `DBC_EDITOR.DBD_ERROR` that explains why a `.dbd` file cannot be used. */
+  definitionErrorKey(error: unknown): string {
+    if (doesNotFit(error)) {
+      return 'MISMATCH';
+    }
+    return error instanceof DbcError && (error.code === 'BAD_DBD' || error.code === 'NO_DEFINITION') ? error.code : 'OTHER';
   }
 
   private async findDefinition(header: DbcHeader, fileName: string, selected: string, forced: boolean): Promise<FoundDefinition> {
@@ -130,6 +203,15 @@ export class DbcCodecService {
   errorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
   }
+}
+
+/** What tells apart the versions of a table: its layout hash, the build in its header or else the selected build. */
+function versionOf({ db2, wdb2 }: DbcHeader, selected: string): string {
+  return db2?.layoutHash ?? (wdb2 ? String(wdb2.build) : selected);
+}
+
+function doesNotFit(error: unknown): boolean {
+  return hasCode(error, 'SCHEMA_MISMATCH', 'BAD_STRING');
 }
 
 function hasCode(error: unknown, ...codes: DbcErrorCode[]): boolean {

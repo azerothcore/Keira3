@@ -1,6 +1,6 @@
 import { DbcError } from '@helias32/dbc-ts';
 import { DbcCodecService } from './dbc-codec.service';
-import { buildWdb2, buildWdb4, buildWdbc, buildWdc3, CREATURE_FAMILY, spellFocusObject } from './dbc-test-files';
+import { buildWdb2, buildWdb4, buildWdbc, buildWdc3, CREATURE_FAMILY, spellFocusObject, TEST_DBD } from './dbc-test-files';
 
 describe('DbcCodecService', () => {
   const codec = new DbcCodecService();
@@ -184,6 +184,91 @@ describe('DbcCodecService', () => {
 
       expect(table.rowCount).toBe(1);
       expect(table.db2?.skippedRecords).toBe(2);
+    });
+  });
+
+  describe('definitions of the user', () => {
+    const dbc = buildWdbc([[1, 'Anvil']]);
+    const wdb2 = buildWdb2(13623, [[1, 'Anvil']]);
+    const wdc3 = buildWdc3(['Anvil'], { layoutHash: 0xabcd });
+    const wdb4 = buildWdb4([[1, 0]]);
+
+    it('proposes the build of the .dbd that fits the open file, else the given one', () => {
+      expect(codec.suggestBuild(TEST_DBD, dbc, WRATH)).toBe(WRATH);
+      expect(codec.suggestBuild(TEST_DBD, wdb2, WRATH)).toBe('4.0.6.13623');
+      expect(codec.suggestBuild(TEST_DBD, wdc3, WRATH)).toBe('8.0.1.28153');
+      expect(codec.suggestBuild(TEST_DBD, buildWdc3(['Anvil']), WRATH)).toBe(WRATH);
+      expect(codec.suggestBuild(TEST_DBD, buildWdb2(14007, [[1, 'Anvil']]), WRATH)).toBe('4.2.2.14007');
+      expect(codec.suggestBuild(TEST_DBD, buildWdb2(14100, [[1, 'Anvil']]), WRATH)).toBe('5.0.1.14100');
+      expect(codec.suggestBuild(TEST_DBD, buildWdb2(15595, [[1, 'Anvil']]), WRATH)).toBe(WRATH);
+      expect(codec.suggestBuild(TEST_DBD, buildWdc3(['Anvil'], { layoutHash: 0xabce }), WRATH)).toBe('8.1.5.30706');
+      expect(codec.suggestBuild(TEST_DBD, wdb4, WRATH)).toBe(WRATH);
+      expect(() => codec.suggestBuild('nope', dbc, WRATH)).toThrow(DbcError);
+    });
+
+    it('opens a file with a definition', () => {
+      const definition = codec.readDefinition(TEST_DBD, 'Custom', dbc, ` ${WRATH} `);
+      const { table, ...opened } = codec.openWithDefinition(dbc, definition);
+
+      expect(opened).toEqual({ build: WRATH, detected: false, definition: 'Custom', loadedDefinition: true });
+      expect(table.getRow(0)).toEqual({ ID: 1, MyName: 'Anvil' });
+    });
+
+    it('finds the layout of a DB2 file by its hash, whatever the build', () => {
+      const { table } = codec.openWithDefinition(wdc3, codec.readDefinition(TEST_DBD, 'Custom', wdc3, WRATH));
+
+      expect(table.getRow(0)).toEqual({ ID: 1, MyName: 'Anvil' });
+    });
+
+    it.each([
+      { format: 'WDBC', bytes: dbc },
+      { format: 'WDB2', bytes: wdb2 },
+      { format: 'WDC3', bytes: wdc3 },
+    ])('uses it again for the $format files of that table and version, until it is forgotten', async ({ bytes }) => {
+      const loaded = async (name: string, build: string, forced = false) =>
+        !!(await codec.open(bytes, name, build, forced)).loadedDefinition;
+      codec.rememberDefinition('Custom.dbc', bytes, WRATH, codec.readDefinition(TEST_DBD, 'Custom', bytes, WRATH));
+
+      expect(await loaded('DBFilesClient\\custom.DBC', WRATH)).toBe(true);
+      expect(await loaded('Other.dbc', WRATH)).toBe(false);
+      expect(await loaded('Custom.dbc', WRATH, true)).toBe(false);
+
+      codec.forgetDefinition('custom.dbc');
+      expect(await loaded('Custom.dbc', WRATH)).toBe(false);
+    });
+
+    it('does not use it for another version, or for a file it does not fit', async () => {
+      codec.rememberDefinition('Custom.dbc', dbc, WRATH, codec.readDefinition(TEST_DBD, 'Custom', dbc, WRATH));
+
+      expect((await codec.open(dbc, 'Custom.dbc', '4.3.4.15595')).fallback).toBe('no-definition');
+      expect((await codec.open(buildWdbc([[1, 2, 3]]), 'Custom.dbc', WRATH)).fallback).toBe('no-definition');
+      codec.forgetDefinition('Custom.dbc');
+    });
+
+    it('throws the errors that are not about the layout', async () => {
+      codec.rememberDefinition('Custom.dbc', dbc, WRATH, { build: WRATH, schema: { locales: 0, fields: [] } });
+
+      await expect(codec.open(dbc, 'Custom.dbc', WRATH)).rejects.toThrow('Invalid locale count');
+      codec.forgetDefinition('Custom.dbc');
+    });
+
+    it('tells why a definition cannot be used', () => {
+      const keyOf = (run: () => unknown): string => {
+        try {
+          run();
+        } catch (error) {
+          return codec.definitionErrorKey(error);
+        }
+        return '';
+      };
+      const read = (dbd: string, bytes: Uint8Array, build = WRATH) =>
+        keyOf(() => codec.openWithDefinition(bytes, codec.readDefinition(dbd, 'Custom', bytes, build)));
+
+      expect(read('nope', dbc)).toBe('BAD_DBD');
+      expect(read(TEST_DBD, dbc, '1.12.1.5875')).toBe('NO_DEFINITION');
+      expect(read(TEST_DBD, buildWdbc([[1, 2, 3]]))).toBe('MISMATCH');
+      expect(read(TEST_DBD, dbc, 'nope')).toBe('OTHER');
+      expect(codec.definitionErrorKey(new Error('boom'))).toBe('OTHER');
     });
   });
 

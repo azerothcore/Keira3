@@ -1,6 +1,11 @@
 import type { CellValue, Column, DbcTable, LocString, ScalarValue } from '@helias32/dbc-ts';
 import { DBC_BUILDS, DbcBuild, GridColumn, ROW_HEIGHT, WIDTH_BY_TYPE } from './dbc-editor.model';
 
+/** `DBFilesClient\Spell.dbc` and `spell.dbd` are both the table `spell`. */
+export function tableName(fileName: string): string {
+  return (fileName.split(/[\\/]/).pop() as string).replace(/\.[^.]*$/, '').toLowerCase();
+}
+
 export function findBuild(id: string): DbcBuild {
   return DBC_BUILDS.find((build) => build.id === id) as DbcBuild;
 }

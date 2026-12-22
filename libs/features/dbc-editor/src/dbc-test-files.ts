@@ -115,6 +115,41 @@ export function buildWdb4(records: readonly (readonly number[])[], fieldSize = 4
   return bytes;
 }
 
+/**
+ * The `.dbd` of a table with an ID and a name. The number of the exact build 5.0.1.14100 is also inside the range before it,
+ * so keep them in this order.
+ */
+export const TEST_DBD = `COLUMNS
+int ID
+string MyName
+
+BUILD 3.3.5.12340
+$id$ID<32>
+MyName
+
+BUILD 4.0.6.13623
+$id$ID<32>
+MyName
+
+BUILD 4.1.0.13750-4.2.2.14545
+$id$ID<32>
+MyName
+
+BUILD 5.0.1.14100
+$id$ID<32>
+MyName
+
+LAYOUT 0000ABCE
+BUILD 8.1.0.28724-8.1.5.30706
+$noninline,id$ID<32>
+MyName
+
+LAYOUT 0000ABCD
+BUILD 8.0.1.28153
+$noninline,id$ID<32>
+MyName
+`;
+
 /** Layout hash of `SpellName` and `SpellFocusObject` in the 5.5.4 and 11.2.7 definitions. */
 export const NAME_LAYOUT_HASH = 0x782ee721;
 

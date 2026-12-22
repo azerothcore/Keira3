@@ -13,6 +13,8 @@ View and edit the DBC and DB2 files of every World of Warcraft client. All readi
   read-only when an edit would damage the file: a WDC2 or later file with strings, which are stored as distances, or a WDB2
   file with an index, which holds the ID and string lengths of each row. A file whose fields cannot be told apart without a
   definition does not open.
+- "Load definition" reads the open file with a WoWDBDefs `.dbd` file, for other patches and custom tables. The definition is
+  used again for the files of the same table and version until the app closes or the version is changed by hand.
 - Up to 3.x a `locstring` is one column showing the chosen locale; editing it changes only that locale. From 4.x on it is a
   plain string.
 - Rows of encrypted sections whose key the extractor did not have are not in the file: the editor shows how many.

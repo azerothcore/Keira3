@@ -12,6 +12,9 @@
             {{ 'DBC_EDITOR.FALLBACK.' + dbc.fallback | translate }}
           </span>
         }
+        @if (dbc.loadedDefinition) {
+          <span class="badge text-bg-light" data-testid="loaded-definition">{{ 'DBC_EDITOR.LOADED_DEFINITION' | translate }}</span>
+        }
         @if (dbc.detected) {
           <span class="badge text-bg-light" data-testid="detected">{{ 'DBC_EDITOR.DETECTED' | translate: { build: dbc.build } }}</span>
         }
@@ -163,6 +166,14 @@
           }
         </select>
       </div>
+      @if (source(); as source) {
+        <keira-dbd-loader
+          [source]="source"
+          [build]="dbc()?.build ?? build()"
+          [disabled]="saving()"
+          (loaded)="onDefinitionLoaded(source, $event)"
+        />
+      }
     </ng-template>
 
     <input #fileInput type="file" hidden accept=".dbc,.db2" data-testid="file-input" (change)="onFilePicked($event)" />
