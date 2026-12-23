@@ -1341,6 +1341,22 @@ describe('MysqlQueryService', () => {
       });
     });
 
+    describe('getInsertQuery', () => {
+      it('should correctly build an INSERT from the rows', () => {
+        const { service } = setup();
+
+        expect(service.getInsertQuery('my_table', [{ guid: 1 }, { guid: 2 }])).toEqual(
+          'INSERT INTO `my_table` (`guid`) VALUES\n(1),\n(2);\n',
+        );
+      });
+
+      it('should return an empty string without rows', () => {
+        const { service } = setup();
+
+        expect(service.getInsertQuery('my_table', [])).toEqual('');
+      });
+    });
+
     describe('getUpdateMultipleKeysQuery', () => {
       for (const { id, currentRow, newRow, keys, query } of [
         { id: 0, currentRow: {}, newRow: {}, keys: [], query: '' },

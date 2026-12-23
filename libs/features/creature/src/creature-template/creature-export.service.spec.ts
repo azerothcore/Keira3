@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TableRow } from '@keira/shared/constants';
 import { MysqlQueryService } from '@keira/shared/db-layer';
+import { SAI_ACTIONS } from '@keira/shared/sai-editor';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { CreatureExportService } from './creature-export.service';
@@ -137,6 +138,71 @@ describe('CreatureExportService', () => {
     expect(query).not.toContain('`creature_loot_template` WHERE (`Entry` = 500);\nINSERT');
     expect(query).toContain('DELETE FROM `pickpocketing_loot_template` WHERE (`Entry` = 501);\n');
     expect(query).toContain('DELETE FROM `skinning_loot_template` WHERE (`Entry` = 502);\n');
+  });
+
+  it('deletes the addons of all the spawns when only some of them have one', async () => {
+    const { service } = setup({
+      creature_template: [{ entry }],
+      creature: [
+        { id: entry, guid: 9001 },
+        { id: entry, guid: 9002 },
+        { id: entry, guid: 9003 },
+      ],
+      creature_addon: [{ guid: 9002, path_id: 1 }],
+    });
+
+    const query = await firstValueFrom(service.export(entry));
+
+    expect(query).toContain(
+      'DELETE FROM `creature_addon` WHERE (`guid` IN (9001, 9002, 9003));\n' +
+        'INSERT INTO `creature_addon` (`guid`, `path_id`) VALUES\n(9002, 1);\n',
+    );
+  });
+
+  it('exports the timed actionlists its scripts start, also through other actionlists that call each other in a loop', async () => {
+    const queryService = TestBed.inject(MysqlQueryService);
+    const call = (entryorguid: number, source_type: number, id: number, action_type: number, ...params: number[]): TableRow => ({
+      entryorguid,
+      source_type,
+      id,
+      action_type,
+      ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`action_param${i + 1}`, params[i] ?? 0])),
+    });
+    const { CALL_TIMED_ACTIONLIST, CALL_RANDOM_TIMED_ACTIONLIST, CALL_RANDOM_RANGE_TIMED_ACTIONLIST, TALK } = SAI_ACTIONS;
+    const results: Record<string, TableRow[]> = {
+      'FROM `creature_template` ': [{ entry }],
+      '`entryorguid` = 100 AND `source_type` = 0': [
+        call(entry, 0, 0, CALL_TIMED_ACTIONLIST, 10000),
+        call(entry, 0, 1, CALL_RANDOM_TIMED_ACTIONLIST, 777, 778),
+        call(entry, 0, 2, CALL_RANDOM_RANGE_TIMED_ACTIONLIST, 500, 509),
+        call(entry, 0, 3, TALK, 666),
+      ],
+      '`source_type` = 9 AND (`entryorguid` BETWEEN 500 AND 509 OR `entryorguid` IN (10000, 777, 778))': [
+        call(500, 9, 0, TALK),
+        call(500, 9, 1, TALK),
+        call(777, 9, 0, CALL_RANDOM_RANGE_TIMED_ACTIONLIST, 500, 509),
+        call(10000, 9, 0, CALL_TIMED_ACTIONLIST, 20000),
+      ],
+      '`source_type` = 9 AND (`entryorguid` BETWEEN 500 AND 509 OR `entryorguid` IN (20000))': [
+        call(500, 9, 0, TALK),
+        call(500, 9, 1, TALK),
+        call(20000, 9, 0, CALL_TIMED_ACTIONLIST, 10000),
+      ],
+    };
+    const querySpy = vi
+      .spyOn(queryService, 'query')
+      .mockImplementation((sql: string) => of(results[Object.keys(results).find((part) => sql.includes(part)) ?? ''] ?? []));
+
+    const query = await firstValueFrom(TestBed.inject(CreatureExportService).export(entry));
+
+    for (const id of [500, 777, 10000, 20000]) {
+      expect(query).toContain(`DELETE FROM \`smart_scripts\` WHERE (\`entryorguid\` = ${id} AND \`source_type\` = 9);\nINSERT INTO`);
+    }
+    // called by id but without rows: DELETE only, while the missing ids of a range are left alone
+    expect(query).toContain('DELETE FROM `smart_scripts` WHERE (`entryorguid` = 778 AND `source_type` = 9);\n\n');
+    expect(query.match(/`source_type` = 9\)/g)).toHaveLength(5);
+    expect(query.match(/^\(500, 9, /gm)).toHaveLength(2);
+    expect(querySpy.mock.calls.filter(([sql]) => sql.includes('`source_type` = 9'))).toHaveLength(2);
   });
 
   it('returns an empty string when the creature does not exist', async () => {

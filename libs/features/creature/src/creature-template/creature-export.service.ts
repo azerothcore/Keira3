@@ -59,12 +59,14 @@ import {
   PickpocketingLootTemplate,
   SAI_ID_FIELDS,
   SAI_TABLE,
+  SAI_TYPES,
   SKINNING_LOOT_TEMPLATE_TABLE,
   SkinningLootTemplate,
   SmartScripts,
 } from '@keira/shared/acore-world-model';
 import { TableRow } from '@keira/shared/constants';
 import { MysqlQueryService } from '@keira/shared/db-layer';
+import { SAI_ACTIONS } from '@keira/shared/sai-editor';
 import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 interface CreatureExportRows {
@@ -89,9 +91,11 @@ interface CreatureExportRows {
   skinningLootTemplate: SkinningLootTemplate[];
 }
 
-// Exports a creature_template entry and the tables directly keyed by it as one DELETE + INSERT
-// SQL script. Every included table emits its DELETE even without rows to insert back, so
-// importing the script also clears any stale row the destination already has for this creature.
+// Exports a creature_template entry, the tables directly keyed by it, the loot templates it links
+// and the timed actionlists its scripts start as one DELETE + INSERT SQL script. Every included
+// table emits its DELETE even without rows to insert back, so importing the script also clears any
+// stale row the destination already has for this creature. Only the ids missing from a random range
+// of timed actionlists are left alone.
 // creature_formations (keyed by a spawn's member guid, not by the creature entry) and
 // GUID-specific smart_scripts rows (entryorguid = -guid) are out of scope: both need the set of
 // this creature's spawn guids resolved first, each against a different, ambiguous relation.
@@ -177,20 +181,21 @@ export class CreatureExportService {
         }).pipe(
           switchMap((rows) => {
             const guids = rows.creatureSpawn.map((row) => row[CREATURE_SPAWN_ID_2]);
-            const creatureAddon$ = guids.length
+            const creatureAddon = guids.length
               ? this.queryService.query<CreatureSpawnAddon>(
                   `SELECT * FROM \`${CREATURE_SPAWN_ADDON_TABLE}\` WHERE \`guid\` IN (${guids.join(', ')})`,
                 )
               : of<CreatureSpawnAddon[]>([]);
 
-            return creatureAddon$.pipe(
-              map((creatureAddon) =>
+            return forkJoin({ creatureAddon, timedActionlists: this.timedActionlists(rows.smartScripts) }).pipe(
+              map(({ creatureAddon, timedActionlists }) =>
                 this.buildQuery(rows, entry, {
                   lootId: template[CREATURE_TEMPLATE_LOOT_ID],
                   pickpocketLootId: template[CREATURE_TEMPLATE_PICKPOCKETING_LOOT_ID],
                   skinLootId: template[CREATURE_TEMPLATE_SKINNING_LOOT_ID],
                   spawnGuids: guids,
                   creatureAddon,
+                  timedActionlists,
                 }),
               ),
             );
@@ -204,6 +209,52 @@ export class CreatureExportService {
     return lootId ? this.queryService.selectAll<T>(table, LOOT_TEMPLATE_ID, lootId) : of([]);
   }
 
+  /**
+   * The rows of every timed actionlist these scripts can start, also through another actionlist, by actionlist id.
+   * Ids are read from the actions: the `entry * 100` range is only a convention.
+   * An id a script names is kept without rows too, while a random range only yields the ids that exist.
+   */
+  private timedActionlists(scripts: SmartScripts[], found = new Map<number, SmartScripts[]>()): Observable<Map<number, SmartScripts[]>> {
+    const ids = new Set<number>();
+    const conditions: string[] = [];
+
+    for (const row of scripts) {
+      if (row.action_type === SAI_ACTIONS.CALL_TIMED_ACTIONLIST) {
+        ids.add(row.action_param1);
+      } else if (row.action_type === SAI_ACTIONS.CALL_RANDOM_TIMED_ACTIONLIST) {
+        [row.action_param1, row.action_param2, row.action_param3, row.action_param4, row.action_param5, row.action_param6].forEach((id) =>
+          ids.add(id),
+        );
+      } else if (row.action_type === SAI_ACTIONS.CALL_RANDOM_RANGE_TIMED_ACTIONLIST) {
+        conditions.push(`\`${SAI_ID_FIELDS[0]}\` BETWEEN ${row.action_param1} AND ${row.action_param2}`);
+      }
+    }
+
+    const newIds = [...ids].filter((id) => id && !found.has(id));
+    if (newIds.length > 0) {
+      conditions.push(`\`${SAI_ID_FIELDS[0]}\` IN (${newIds.join(', ')})`);
+    }
+
+    if (conditions.length === 0) {
+      return of(found);
+    }
+
+    return this.queryService
+      .query<SmartScripts>(
+        `SELECT * FROM \`${SAI_TABLE}\` WHERE \`${SAI_ID_FIELDS[1]}\` = ${SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST} AND (${conditions.join(' OR ')})`,
+      )
+      .pipe(
+        switchMap((rows) => {
+          // actionlists can call each other in a loop: only follow the ones not seen yet
+          const newRows = rows.filter((row) => !found.has(row.entryorguid));
+          newIds.forEach((id) => found.set(id, []));
+          newRows.forEach((row) => found.set(row.entryorguid, [...(found.get(row.entryorguid) ?? []), row]));
+
+          return this.timedActionlists(newRows, found);
+        }),
+      );
+  }
+
   /** `DELETE` + `INSERT` when `rows` isn't empty, otherwise a `DELETE`-only statement so a stale destination row doesn't survive an import. */
   private tableQuery<T extends TableRow>(table: string, rows: T[], primaryKey: string, value: number): string {
     return rows.length > 0
@@ -211,10 +262,10 @@ export class CreatureExportService {
       : this.queryService.getDeleteQuery(table, `\`${primaryKey}\` = ${value}`);
   }
 
-  private saiQuery(rows: SmartScripts[], entry: number): string {
+  private saiQuery(rows: SmartScripts[], entryOrGuid: number, sourceType: SAI_TYPES): string {
     return rows.length > 0
       ? this.queryService.getFullDeleteInsertQuery(SAI_TABLE, rows, SAI_ID_FIELDS[0], SAI_ID_FIELDS[1], true)
-      : this.queryService.getDeleteQuery(SAI_TABLE, `\`${SAI_ID_FIELDS[0]}\` = ${entry} AND \`${SAI_ID_FIELDS[1]}\` = 0`);
+      : this.queryService.getDeleteQuery(SAI_TABLE, `\`${SAI_ID_FIELDS[0]}\` = ${entryOrGuid} AND \`${SAI_ID_FIELDS[1]}\` = ${sourceType}`);
   }
 
   /** Scoped by every spawn guid this creature has, not only the ones with their own addon row; skipped entirely without any spawn. */
@@ -223,9 +274,10 @@ export class CreatureExportService {
       return '';
     }
 
-    return rows.length > 0
-      ? this.queryService.getFullDeleteInsertQuery(CREATURE_SPAWN_ADDON_TABLE, rows, null, CREATURE_SPAWN_ADDON_ID_2)
-      : this.queryService.getDeleteQuery(CREATURE_SPAWN_ADDON_TABLE, `\`${CREATURE_SPAWN_ADDON_ID_2}\` IN (${guids.join(', ')})`);
+    return (
+      this.queryService.getDeleteQuery(CREATURE_SPAWN_ADDON_TABLE, `\`${CREATURE_SPAWN_ADDON_ID_2}\` IN (${guids.join(', ')})`) +
+      this.queryService.getInsertQuery(CREATURE_SPAWN_ADDON_TABLE, rows)
+    );
   }
 
   /** Skipped entirely when the loot id itself is zero/undefined: there is no loot table row to scope a DELETE to. */
@@ -242,6 +294,7 @@ export class CreatureExportService {
       skinLootId: number | undefined;
       spawnGuids: number[];
       creatureAddon: CreatureSpawnAddon[];
+      timedActionlists: Map<number, SmartScripts[]>;
     },
   ): string {
     const parts = [
@@ -259,7 +312,8 @@ export class CreatureExportService {
       this.tableQuery(CREATURE_QUESTSTARTER_TABLE, rows.creatureQueststarter, CREATURE_QUESTSTARTER_ID_2, entry),
       this.tableQuery(CREATURE_QUESTENDER_TABLE, rows.creatureQuestender, CREATURE_QUESTENDER_ID_2, entry),
       this.tableQuery(CREATURE_TEXT_TABLE, rows.creatureText, CREATURE_ID, entry),
-      this.saiQuery(rows.smartScripts, entry),
+      this.saiQuery(rows.smartScripts, entry, SAI_TYPES.SAI_TYPE_CREATURE),
+      ...[...loot.timedActionlists].map(([id, actionlist]) => this.saiQuery(actionlist, id, SAI_TYPES.SAI_TYPE_TIMED_ACTIONLIST)),
       this.tableQuery(CREATURE_SPAWN_TABLE, rows.creatureSpawn, CREATURE_SPAWN_ID, entry),
       this.spawnAddonQuery(loot.creatureAddon, loot.spawnGuids),
       this.lootQuery(CREATURE_LOOT_TEMPLATE_TABLE, rows.creatureLootTemplate, loot.lootId),
