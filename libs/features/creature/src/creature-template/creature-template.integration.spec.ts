@@ -10,6 +10,7 @@ import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config'
 import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 import { EditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModalDirective } from 'ngx-bootstrap/modal';
+import { ClipboardService } from 'ngx-clipboard';
 import { ToastrModule } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
@@ -219,15 +220,24 @@ describe('CreatureTemplate integration tests', () => {
     });
 
     describe('exportCreatureSql()', () => {
-      it('downloads the generated SQL as a file named after the creature entry', async () => {
+      const query = 'DELETE FROM `creature_template` WHERE (`entry` = 1234);\n';
+
+      afterEach(() => vi.unstubAllGlobals());
+
+      function setupExport(copied: boolean) {
         const { page } = setup(false);
-        const exportSpy = vi
-          .spyOn(TestBed.inject(CreatureExportService), 'export')
-          .mockReturnValue(of('DELETE FROM `creature_template` WHERE (`entry` = 1234);\n'));
+        const exportSpy = vi.spyOn(TestBed.inject(CreatureExportService), 'export').mockReturnValue(of(query));
+        const copySpy = vi.spyOn(TestBed.inject(ClipboardService), 'copyFromContent').mockReturnValue(copied);
         const createObjectURL = vi.fn((_blob: Blob) => 'blob:creature-export');
         const revokeObjectURL = vi.fn();
         vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
         const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+        return { page, exportSpy, copySpy, createObjectURL, click };
+      }
+
+      it('downloads the generated SQL as a file named after the creature entry and copies it to the clipboard', async () => {
+        const { page, exportSpy, copySpy, createObjectURL, click } = setupExport(true);
 
         page.clickElement(page.query('#export-creature-sql-btn'));
         await page.whenReady();
@@ -236,10 +246,22 @@ describe('CreatureTemplate integration tests', () => {
         expect(createObjectURL).toHaveBeenCalledTimes(1);
         const blob = createObjectURL.mock.calls[0][0];
         expect(blob.type).toBe('application/sql');
-        await expect(blob.text()).resolves.toBe('DELETE FROM `creature_template` WHERE (`entry` = 1234);\n');
+        await expect(blob.text()).resolves.toBe(query);
         expect(click).toHaveBeenCalledTimes(1);
         expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe(`creature_${id}.sql`);
-        vi.unstubAllGlobals();
+        expect(copySpy).toHaveBeenCalledExactlyOnceWith(query);
+        page.expectSuccessToastVisible();
+      });
+
+      it('still downloads the file and shows a warning toast when the copy fails', async () => {
+        const { page, click } = setupExport(false);
+
+        page.clickElement(page.query('#export-creature-sql-btn'));
+        await page.whenReady();
+
+        expect(click).toHaveBeenCalledTimes(1);
+        expect(document.querySelector('.ngx-toastr.toast-warning')).toBeTruthy();
+        expect(document.querySelector('.ngx-toastr.toast-success')).toBeNull();
       });
 
       it('shows an info toast instead of downloading when there is nothing to export', async () => {

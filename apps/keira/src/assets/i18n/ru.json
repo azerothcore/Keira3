@@ -378,8 +378,10 @@
     },
     "EXPORT_SQL": {
       "BUTTON": "Экспортировать SQL существа",
-      "TOOLTIP": "Скачать скрипт DELETE + INSERT для этого существа: creature_template и таблицы, напрямую привязанные к его entry (model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, quest giver/ender, text, основной SAI, spawns и spawn addons), а также его шаблоны добычи (loot/pickpocketing/skinning). creature_formations и GUID-специфичные скрипты SAI не включены.",
-      "EMPTY": "Для этого существа нечего экспортировать"
+      "TOOLTIP": "Скачивает скрипт DELETE + INSERT для этого существа и копирует его в буфер обмена: creature_template, model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, quest giver/ender, text, основной SAI с его timed actionlists, spawns, spawn addons и добыча (loot/pickpocketing/skinning). Без creature_formations и GUID-специфичных скриптов SAI. Экспортируются только сохранённые данные. Импорт заменяет добычу и actionlists также для других существ, которые их используют, и останавливается, если guid спавна уже занят другим существом.",
+      "EMPTY": "Для этого существа нечего экспортировать",
+      "SUCCESS": "SQL-файл экспортирован и скопирован в буфер обмена",
+      "COPY_FAILED": "SQL-файл экспортирован, но его не удалось скопировать в буфер обмена"
     }
   },
   "QUEST": {
