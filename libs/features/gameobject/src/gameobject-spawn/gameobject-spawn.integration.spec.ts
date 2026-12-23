@@ -7,6 +7,7 @@ import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/sha
 import { MultiRowEditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { GameobjectSpawn } from '@keira/shared/acore-world-model';
 import { ModalDirective } from 'ngx-bootstrap/modal';
+import { tickAsync } from 'ngx-page-object-model';
 import { ToastrModule } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { GameobjectHandlerService } from '../gameobject-handler.service';
@@ -14,7 +15,11 @@ import { SaiGameobjectHandlerService } from '../sai-gameobject-handler.service';
 import { GameobjectSpawnComponent } from './gameobject-spawn.component';
 import { instance, mock } from 'ts-mockito';
 
-class GameobjectSpawnPage extends MultiRowEditorPageObject<GameobjectSpawnComponent> {}
+class GameobjectSpawnPage extends MultiRowEditorPageObject<GameobjectSpawnComponent> {
+  unmappedPointButtons(): HTMLButtonElement[] {
+    return this.getAllDebugElementsByTestId<HTMLButtonElement>('unmapped-point-button').map((btn) => btn.nativeElement);
+  }
+}
 
 describe('GameobjectSpawn integration tests', () => {
   const id = 1234;
@@ -54,6 +59,8 @@ describe('GameobjectSpawn integration tests', () => {
     const sqliteQueryService = TestBed.inject(SqliteQueryService);
     vi.spyOn(sqliteQueryService, 'getAllWorldMapAreas').mockResolvedValue([]);
     vi.spyOn(sqliteQueryService, 'getAllWorldMapOverlays').mockResolvedValue([]);
+    vi.spyOn(sqliteQueryService, 'getAllDungeonMapFloors').mockResolvedValue([]);
+    vi.spyOn(sqliteQueryService, 'getMapNameById').mockResolvedValue('Mock Map');
 
     const fixture = TestBed.createComponent(GameobjectSpawnComponent);
     const page = new GameobjectSpawnPage(fixture);
@@ -522,6 +529,21 @@ describe('GameobjectSpawn integration tests', () => {
       selectSpy.mockClear();
       component.onMapPinClick({ mapId: 0, x: 0, y: 0, guid: 999 });
       expect(selectSpy).not.toHaveBeenCalled();
+    });
+
+    it('clicking a spawn in the coordinate list should select its row', async () => {
+      // no map area is mocked, so every spawn is listed by its coordinates instead of drawn as a pin
+      const { page } = setup(false);
+      await tickAsync();
+      await page.whenReady();
+      const buttons = page.unmappedPointButtons();
+      expect(buttons.map((btn) => btn.textContent?.trim())).toEqual(['GUID 0 X: 0, Y: 0', 'GUID 1 X: 0, Y: 0', 'GUID 2 X: 0, Y: 0']);
+
+      page.clickElement(buttons[2]);
+      await page.whenReady();
+
+      expect(page.getInputById('guid').value).toBe('2');
+      expect(page.deleteSelectedRowBtn.disabled).toBe(false);
     });
   });
 });

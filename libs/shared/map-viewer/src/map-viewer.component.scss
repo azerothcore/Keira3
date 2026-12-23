@@ -32,6 +32,13 @@
   text-align: center;
 }
 
+.map-floor {
+  margin-left: 8px;
+  font-size: 16px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
 .map-image-container {
   position: relative;
   // Inline preview size; clicking opens the full map in a dialog.
@@ -148,4 +155,44 @@
 .tooltip-level {
   color: #ffd700;
   font-size: 11px;
+}
+
+.unmapped-points {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  .unmapped-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+  }
+
+  // Selects the spawn like clicking its pin would
+  .unmapped-point-btn {
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgba(127, 127, 127, 0.2);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #0d6efd;
+    }
+  }
+
+  .unmapped-name {
+    font-weight: 600;
+    margin-right: 6px;
+  }
 }

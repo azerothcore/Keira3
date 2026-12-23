@@ -1,8 +1,9 @@
 import { type Column, openDbc } from '@helias32/dbc-ts';
-import { DbcCodecService } from './dbc-codec.service';
-import { GridColumn, ROW_HEIGHT } from './dbc-editor.model';
+import { DBC_BUILDS, GridColumn, ROW_HEIGHT } from './dbc-editor.model';
 import {
   allRows,
+  buildForWdb2,
+  buildsWithLayoutHashes,
   CellParseError,
   cellText,
   columnTooltip,
@@ -11,14 +12,15 @@ import {
   gridColumns,
   parseCell,
   rowsAfterDelete,
+  tableName,
   totalWidth,
   visibleColumns,
   visibleRows,
 } from './dbc-editor.utils';
-import { buildWdbc, CREATURE_FAMILY } from './dbc-test-files';
+import { buildWdbc, openCreatureFamily } from './dbc-test-files';
 
 describe('dbc-editor utils', () => {
-  const family = () => new DbcCodecService().open(CREATURE_FAMILY, 'CreatureFamily.dbc').table;
+  const family = () => openCreatureFamily();
   const column = (type: Column['type'], extra: Partial<Column> = {}): GridColumn => ({
     key: 'c',
     label: 'c',
@@ -26,6 +28,54 @@ describe('dbc-editor utils', () => {
     width: 100,
     left: 0,
     numeric: true,
+  });
+
+  it('names the table of a file', () => {
+    expect(['DBFilesClient\\Spell.dbc', '/data/SPELL.db2', 'spell'].map(tableName)).toEqual(['spell', 'spell', 'spell']);
+  });
+
+  describe('builds', () => {
+    it('loads the definitions of each build', async () => {
+      const modules = await Promise.all(DBC_BUILDS.map((build) => build.load()));
+
+      expect(modules.map(({ definitions }) => Object.values(definitions)[0].build)).toEqual(DBC_BUILDS.map(({ id }) => id));
+      expect(modules.length).toBe(17);
+    });
+
+    it('finds the build of a WDB2 file, or the last one of its expansion', () => {
+      const ids = [11927, 12340, 15354, 15595, 16135, 18414, 19034, 21742, 21796].map((number) => buildForWdb2(number).id);
+
+      expect(ids).toEqual([
+        '4.3.4.15595',
+        '3.3.5.12340',
+        '4.3.4.15595',
+        '4.3.4.15595',
+        '5.4.8.18414',
+        '5.4.8.18414',
+        '6.2.4.21742',
+        '6.2.4.21742',
+        '6.2.4.21742',
+      ]);
+    });
+
+    it('lists the builds with layout hashes, the selected one first and then the newest', () => {
+      const ids = (selected: string) => buildsWithLayoutHashes(selected).map(({ id }) => id);
+
+      expect(ids('3.3.5.12340')).toEqual([
+        '5.5.4.71089',
+        '12.1.7.71087',
+        '2.5.5.68575',
+        '1.15.8.67156',
+        '11.2.7.65299',
+        '3.4.5.61934',
+        '4.4.2.60895',
+        '10.2.7.55664',
+        '9.2.7.45745',
+        '8.3.7.35662',
+        '7.3.5.26972',
+      ]);
+      expect(ids('8.3.7.35662').slice(0, 2)).toEqual(['8.3.7.35662', '5.5.4.71089']);
+    });
   });
 
   describe('gridColumns', () => {
@@ -62,10 +112,11 @@ describe('dbc-editor utils', () => {
 
   describe('cells', () => {
     it('formats values, showing one locale of a locstring', () => {
-      expect(formatCell(5, 0)).toBe('5');
-      expect(formatCell(10n, 0)).toBe('10');
-      expect(formatCell('a', 0)).toBe('a');
-      expect(formatCell({ values: ['Wolf', '', 'Loup'], flags: 0 }, 2)).toBe('Loup');
+      expect(formatCell(5, column('int32'), 0)).toBe('5');
+      expect(formatCell(10n, column('int64'), 0)).toBe('10');
+      expect(formatCell('a', column('string'), 0)).toBe('a');
+      expect(formatCell('a', column('locstring'), 2)).toBe('a');
+      expect(formatCell({ values: ['Wolf', '', 'Loup'], flags: 0 }, column('locstring', { localized: true }), 2)).toBe('Loup');
     });
 
     it('reads a cell of the table', () => {
@@ -83,10 +134,14 @@ describe('dbc-editor utils', () => {
     });
 
     it('parses a locstring into the chosen locale, keeping the others and the flags', () => {
-      expect(parseCell('Loup', column('locstring'), { values: ['Wolf', '', ''], flags: 7 }, 2)).toEqual({
+      expect(parseCell('Loup', column('locstring', { localized: true }), { values: ['Wolf', '', ''], flags: 7 }, 2)).toEqual({
         values: ['Wolf', '', 'Loup'],
         flags: 7,
       });
+    });
+
+    it('parses a locstring of 4.x and later as a plain string', () => {
+      expect(parseCell('Loup', column('locstring'), 'Wolf', 2)).toBe('Loup');
     });
 
     it('parses integers', () => {

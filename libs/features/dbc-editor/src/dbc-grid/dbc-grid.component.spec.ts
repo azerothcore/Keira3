@@ -2,10 +2,9 @@ import { vi } from 'vitest';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateTestingModule } from '@keira/shared/test-utils';
-import { DbcCodecService } from '../dbc-codec.service';
 import { CellEdit, HEADER_HEIGHT, ROW_HEIGHT } from '../dbc-editor.model';
 import { gridColumns } from '../dbc-editor.utils';
-import { buildWdbc, creatureFamily } from '../dbc-test-files';
+import { buildWdbc, creatureFamily, openCreatureFamily } from '../dbc-test-files';
 import { DbcGridComponent } from './dbc-grid.component';
 
 describe('DbcGridComponent', () => {
@@ -28,10 +27,9 @@ describe('DbcGridComponent', () => {
 
   /** 100 rows of CreatureFamily: IDs 1 to 100, names Family1… */
   const table = () =>
-    new DbcCodecService().open(
+    openCreatureFamily(
       buildWdbc(Array.from({ length: 100 }, (_, i) => creatureFamily(i + 1, `Family${i + 1}`, `Icon${i + 1}`, { 2: `Famille${i + 1}` }))),
-      'CreatureFamily.dbc',
-    ).table;
+    );
 
   async function setup({ rows = Array.from({ length: 100 }, (_, i) => i), empty = false } = {}) {
     TestBed.configureTestingModule({
@@ -300,6 +298,34 @@ describe('DbcGridComponent', () => {
     await key(fixture, viewport, 'Enter');
 
     expect(editor(fixture)).toBeNull();
+  });
+
+  it('does not edit a read-only table', async () => {
+    const { fixture } = await setup();
+    fixture.componentRef.setInput('readOnly', true);
+
+    cell(fixture, 1, 0)?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settle(fixture);
+
+    expect(editor(fixture)).toBeNull();
+  });
+
+  it.each([
+    { change: 'another table opens', input: 'table', value: table },
+    { change: 'the table becomes read-only', input: 'readOnly', value: () => true },
+  ])('drops the edit in progress when $change', async ({ input, value }) => {
+    const { fixture, edits } = await setup();
+    cell(fixture, 1, 0)?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await settle(fixture);
+    const field = editor(fixture) as HTMLInputElement;
+    field.value = '99';
+
+    fixture.componentRef.setInput(input, value());
+    await settle(fixture);
+    field.dispatchEvent(new Event('blur'));
+
+    expect(editor(fixture)).toBeNull();
+    expect(edits).toEqual([]);
   });
 
   it('stops observing the size when destroyed', async () => {

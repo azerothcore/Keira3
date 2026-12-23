@@ -7,6 +7,7 @@ import { GenericOptionSelectorComponent } from '@keira/shared/selectors';
 import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
+import { CreatureEmotePreviewComponent } from '../creature-emote-preview/creature-emote-preview.component';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { CreatureSpawnAddonService } from './creature-spawn-addon.service';
 
@@ -24,6 +25,7 @@ import { CreatureSpawnAddonService } from './creature-spawn-addon.service';
     TooltipDirective,
     NgxDatatableModule,
     GenericOptionSelectorComponent,
+    CreatureEmotePreviewComponent,
   ],
 })
 export class CreatureSpawnAddonComponent extends MultiRowEditorComponent<CreatureSpawnAddon> {

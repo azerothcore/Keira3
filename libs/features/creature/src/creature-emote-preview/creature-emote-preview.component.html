@@ -1,0 +1,13 @@
+<div class="emote-preview">
+  <div class="emote-preview-title">
+    <strong class="d-block">{{ 'CREATURE.EMOTE_PREVIEW.TITLE' | translate }}</strong>
+    <span class="emote-preview-emote">{{ emoteName() }}</span>
+    <i class="fas fa-long-arrow-alt-right mx-1"></i>
+    <span class="emote-preview-animation">{{ animationLabel() }}</span>
+  </div>
+  @if (displayId(); as displayId) {
+    <keira-model-3d-viewer [viewerType]="NPC_VIEWER_TYPE" [displayId]="displayId" [animation]="animation()" />
+  } @else {
+    <div class="emote-preview-no-model text-muted">{{ 'CREATURE.EMOTE_PREVIEW.NO_MODEL' | translate }}</div>
+  }
+</div>

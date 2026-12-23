@@ -1,0 +1,36 @@
+@if (picked(); as picked) {
+  <form data-testid="dbd-form" (submit)="apply($event, build.value)">
+    <label class="small text-muted mb-0" for="dbd-build">{{ 'DBC_EDITOR.DEFINITION_BUILD' | translate: { name: picked.name } }}</label>
+    <input
+      #build
+      id="dbd-build"
+      class="form-control form-control-sm"
+      data-testid="dbd-build"
+      required
+      pattern="\s*\d+\.\d+\.\d+\.\d+\s*"
+      title="3.3.5.12340"
+      [value]="picked.build"
+    />
+    <button type="submit" class="btn btn-sm btn-primary" data-testid="dbd-apply" [disabled]="disabled()">
+      {{ 'DBC_EDITOR.APPLY' | translate }}
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-testid="dbd-cancel" (click)="cancel()">
+      {{ 'DBC_EDITOR.CANCEL' | translate }}
+    </button>
+  </form>
+} @else {
+  <button
+    type="button"
+    class="btn btn-sm btn-outline-secondary"
+    data-testid="load-definition"
+    [disabled]="disabled()"
+    [title]="'DBC_EDITOR.LOAD_DEFINITION_HINT' | translate"
+    (click)="fileInput.click()"
+  >
+    <i class="fa fa-file-import"></i> {{ 'DBC_EDITOR.LOAD_DEFINITION' | translate }}
+  </button>
+}
+@if (error()) {
+  <span class="small text-danger" role="alert" data-testid="dbd-error">{{ error() }}</span>
+}
+<input #fileInput type="file" hidden accept=".dbd" data-testid="dbd-input" (change)="onFilePicked($event)" />

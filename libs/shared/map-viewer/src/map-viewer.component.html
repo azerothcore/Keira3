@@ -1,0 +1,123 @@
+<div class="map-viewer-container">
+  @for (map of maps(); track map.uid) {
+    <div class="map-wrapper">
+      <div class="map-header">
+        <h3 class="map-label" data-testid="map-title">
+          <ng-container [ngTemplateOutlet]="mapTitle" [ngTemplateOutletContext]="{ $implicit: map.area }" />
+        </h3>
+        @if (!compact()) {
+          <button
+            type="button"
+            class="map-toggle-btn"
+            data-testid="map-toggle"
+            (click)="toggleVisible(map.uid)"
+            [translate]="isVisible(map.uid) ? 'MAP_VIEWER.HIDE' : 'MAP_VIEWER.SHOW'"
+          ></button>
+        }
+      </div>
+      @if (isVisible(map.uid)) {
+        <div class="map-image-container" data-testid="map-tile" [class.compact]="compact()" (click)="onMapClick(map)">
+          <ng-container [ngTemplateOutlet]="mapTile" [ngTemplateOutletContext]="{ $implicit: map }" />
+        </div>
+      }
+    </div>
+  }
+
+  @for (group of unmapped(); track group.mapId) {
+    <div class="unmapped-points" data-testid="unmapped-map">
+      <h3 class="map-label" data-testid="unmapped-map-title">{{ group.mapName || 'Map ' + group.mapId }} ({{ group.mapId }})</h3>
+      <div class="no-maps-message" data-testid="unmapped-map-message" [translate]="'MAP_VIEWER.NO_MAP_IMAGE'"></div>
+      <ul class="unmapped-list">
+        @for (pt of group.points; track $index) {
+          <li data-testid="unmapped-point">
+            @if (selectable()) {
+              <button type="button" class="unmapped-point-btn" data-testid="unmapped-point-button" (click)="pinClick.emit(pt)">
+                <ng-container [ngTemplateOutlet]="unmappedPoint" [ngTemplateOutletContext]="{ $implicit: pt }" />
+              </button>
+            } @else {
+              <ng-container [ngTemplateOutlet]="unmappedPoint" [ngTemplateOutletContext]="{ $implicit: pt }" />
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (maps().length === 0 && unmapped().length === 0) {
+    @if (loading()) {
+      <div class="no-maps-message" [translate]="'MAP_VIEWER.LOADING'"></div>
+    } @else {
+      <div class="no-maps-message" data-testid="no-map-data" [translate]="'MAP_VIEWER.NO_DATA'"></div>
+    }
+  }
+</div>
+
+<div
+  bsModal
+  #fullMapModal="bs-modal"
+  class="modal fade"
+  data-testid="full-map-modal"
+  tabindex="-1"
+  role="dialog"
+  [config]="{ backdrop: false }"
+>
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          @if (modalMap(); as m) {
+            <ng-container [ngTemplateOutlet]="mapTitle" [ngTemplateOutletContext]="{ $implicit: m.area }" />
+          }
+        </h5>
+        <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()"></button>
+      </div>
+      <div class="modal-body map-modal-body">
+        @if (modalMap(); as m) {
+          <div class="map-image-container">
+            <ng-container [ngTemplateOutlet]="mapTile" [ngTemplateOutletContext]="{ $implicit: m }" />
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<ng-template #mapTile let-map>
+  <img [src]="map.imageUrl" alt="Map {{ map.mapId }}" class="map-image" data-testid="map-image" (error)="onImageError(map)" />
+  @for (pt of map.points; track $index) {
+    <div
+      class="map-point"
+      data-testid="map-point"
+      [style.left]="pt.left"
+      [style.top]="pt.top"
+      [style.margin-left.px]="pt.offsetX"
+      (click)="onPinClick(pt, $event)"
+    >
+      <img [src]="'assets/img/' + pt.icon" class="map-point-icon" />
+      @if (pt.name || pt.level !== undefined) {
+        <div class="map-tooltip">
+          @if (pt.name) {
+            <span class="tooltip-name">{{ pt.name }}</span>
+          }
+          @if (pt.level !== undefined) {
+            <span class="tooltip-level">Lvl {{ pt.level }}</span>
+          }
+        </div>
+      }
+    </div>
+  }
+</ng-template>
+
+<ng-template #unmappedPoint let-pt>
+  @if (pt.name) {
+    <span class="unmapped-name" data-testid="unmapped-point-name">{{ pt.name }}</span>
+  }
+  X: {{ pt.x }}, Y: {{ pt.y }}
+</ng-template>
+
+<ng-template #mapTitle let-area>
+  {{ area.AreaName }}
+  @if (area.Floor) {
+    <span class="map-floor" data-testid="map-floor">{{ 'MAP_VIEWER.FLOOR' | translate: { floor: area.Floor } }}</span>
+  }
+</ng-template>

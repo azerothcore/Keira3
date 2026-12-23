@@ -82,6 +82,42 @@ export const FILE_FLAGS: readonly { bit: number; key: string }[] = [
 
 export const MPQ_FILTERS = [{ name: 'MPQ', extensions: ['mpq', 'MPQ'] }];
 
+/** Extensions other Blizzard games give to files that are MPQ archives. */
+const MPQ_BASED_EXTENSIONS = [
+  // StarCraft
+  'scm',
+  'scx',
+  // Warcraft III
+  'w3m',
+  'w3x',
+  'w3n',
+  // StarCraft II
+  'SC2Map',
+  'SC2Maps',
+  'SC2Mod',
+  'SC2Campaign',
+  'SC2Archive',
+  'SC2Assets',
+  'SC2Data',
+  'SC2Interface',
+  'SC2Replay',
+  'SC2Save',
+  's2ma',
+  // Heroes of the Storm
+  'StormReplay',
+];
+
+/** For opening only: new archives are always `.MPQ`. Each case is listed because Linux dialogs can be case-sensitive. */
+export const MPQ_OPEN_FILTERS = [
+  {
+    name: 'MPQ',
+    extensions: [
+      ...MPQ_FILTERS[0].extensions,
+      ...new Set(MPQ_BASED_EXTENSIONS.flatMap((extension) => [extension, extension.toLowerCase(), extension.toUpperCase()])),
+    ],
+  },
+];
+
 /** Files bigger than this are not read for a preview. */
 export const MAX_PREVIEW_BYTES = 16 * 1024 * 1024;
 /** Text previews show at most this many characters. */

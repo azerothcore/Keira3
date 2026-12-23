@@ -13,6 +13,7 @@ import {
   MAX_PREVIEW_RATIO,
   MIN_PREVIEW_RATIO,
   MPQ_FILTERS,
+  MPQ_OPEN_FILTERS,
   MpqPreview,
 } from './mpq-editor.model';
 import { MpqDialogService } from './mpq-dialog.service';
@@ -110,7 +111,7 @@ export class MpqEditorComponent implements OnDestroy {
   protected async openArchive(writable: boolean): Promise<void> {
     const [path] = await this.dialog.open({
       title: this.translate(writable ? 'MPQ_EDITOR.OPEN_WRITABLE' : 'MPQ_EDITOR.OPEN'),
-      filters: MPQ_FILTERS,
+      filters: MPQ_OPEN_FILTERS,
       properties: ['openFile'],
     });
     if (!path) {

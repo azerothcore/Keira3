@@ -1,5 +1,38 @@
 import type { CellValue, Column, DbcTable, LocString, ScalarValue } from '@helias32/dbc-ts';
-import { GridColumn, ROW_HEIGHT, WIDTH_BY_TYPE } from './dbc-editor.model';
+import { DBC_BUILDS, DbcBuild, GridColumn, ROW_HEIGHT, WIDTH_BY_TYPE } from './dbc-editor.model';
+
+/** `DBFilesClient\Spell.dbc` and `spell.dbd` are both the table `spell`. */
+export function tableName(fileName: string): string {
+  return (fileName.split(/[\\/]/).pop() as string).replace(/\.[^.]*$/, '').toLowerCase();
+}
+
+export function findBuild(id: string): DbcBuild {
+  return DBC_BUILDS.find((build) => build.id === id) as DbcBuild;
+}
+
+function buildNumber({ id }: DbcBuild): number {
+  return Number(id.split('.')[3]);
+}
+
+/** WDB2 clients, oldest first. Each one is the last patch of its expansion. */
+const WDB2_BUILDS = ['4.3.4.15595', '5.4.8.18414', '6.2.4.21742'].map(findBuild);
+
+/** The build of a WDB2 file, whose header holds only the last number of it: that build, or the one of its expansion. */
+export function buildForWdb2(number: number): DbcBuild {
+  return (
+    DBC_BUILDS.find((build) => buildNumber(build) === number) ??
+    WDB2_BUILDS.find((build) => number < buildNumber(build)) ??
+    WDB2_BUILDS[WDB2_BUILDS.length - 1]
+  );
+}
+
+/** Builds whose definitions have layout hashes (7.x and later, modern Classic): the selected one, then the newest first. */
+export function buildsWithLayoutHashes(selected: string): DbcBuild[] {
+  const lastWithoutHashes = buildNumber(WDB2_BUILDS[WDB2_BUILDS.length - 1]);
+  return DBC_BUILDS.filter((build) => buildNumber(build) > lastWithoutHashes).sort(
+    (a, b) => Number(b.id === selected) - Number(a.id === selected) || buildNumber(b) - buildNumber(a),
+  );
+}
 
 /** Array columns are split into one grid column per element, laid out left to right. */
 export function gridColumns(columns: readonly Column[]): GridColumn[] {
@@ -23,29 +56,33 @@ export function totalWidth(columns: readonly GridColumn[]): number {
   return last ? last.left + last.width : 0;
 }
 
-/** The value of a cell as text; a `locstring` shows the string of one locale. */
-export function formatCell(value: CellValue, locale: number): string {
-  if (typeof value === 'object') {
+/** The value of a cell as text; a `locstring` with several locales shows the string of one. */
+export function formatCell(value: CellValue, { column }: GridColumn, locale: number): string {
+  if (column.localized) {
     return (value as LocString).values[locale];
   }
   return String(value);
 }
 
 export function cellText(table: DbcTable, row: number, column: GridColumn, locale: number): string {
-  return formatCell(table.getValue(row, column.column.name, column.index), locale);
+  return formatCell(table.getValue(row, column.column.name, column.index), column, locale);
 }
 
 export class CellParseError extends Error {}
 
 /**
  * The value to store for the text typed in a cell. Range checks are left to `dbc-ts`, which rejects a value that does
- * not fit its column. A `locstring` only changes the string of `locale`: the other locales and the flags are kept.
+ * not fit its column. A `locstring` with several locales only changes the string of `locale`: the others and the flags are
+ * kept. From 4.x on it is a plain string.
  */
 export function parseCell(text: string, column: GridColumn, previous: CellValue, locale: number): ScalarValue {
   switch (column.column.type) {
     case 'string':
       return text;
     case 'locstring': {
+      if (!column.column.localized) {
+        return text;
+      }
       const { values, flags } = previous as LocString;
       return { values: values.map((value, i) => (i === locale ? text : value)), flags };
     }
@@ -94,6 +131,18 @@ export function filterRows(
   }
   const searched = column ? [column] : columns;
   return rows.filter((row) => searched.some((candidate) => cellText(table, row, candidate, locale).toLowerCase().includes(needle)));
+}
+
+/**
+ * The ID for a new row when the file has encrypted rows that are not in the table: `dbc-ts` only looks at the rows it has,
+ * so it could give one of theirs. Undefined when `dbc-ts` can choose.
+ */
+export function idAfterEncryptedRows(table: DbcTable): number | undefined {
+  const { db2, idColumn } = table;
+  if (!db2?.skippedRecords || !idColumn) {
+    return undefined;
+  }
+  return allRows(table).reduce((max, row) => Math.max(max, Number(table.getValue(row, idColumn.name))), db2.maxId) + 1;
 }
 
 /** After a row is deleted, the rows after it move up by one. */

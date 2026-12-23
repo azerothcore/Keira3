@@ -12,6 +12,7 @@ import { QueryOutputComponent, TopBarComponent } from '@keira/shared/base-editor
 import { SingleValueSelectorBtnComponent } from '@keira/shared/selectors';
 import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
+import { CreatureEmotePreviewComponent } from '../creature-emote-preview/creature-emote-preview.component';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { CreatureTemplateAddonService } from './creature-template-addon.service';
 
@@ -28,6 +29,7 @@ import { CreatureTemplateAddonService } from './creature-template-addon.service'
     ReactiveFormsModule,
     TooltipDirective,
     SingleValueSelectorBtnComponent,
+    CreatureEmotePreviewComponent,
   ],
 })
 export class CreatureTemplateAddonComponent extends SingleRowEditorComponent<CreatureTemplateAddon> {

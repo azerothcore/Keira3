@@ -265,6 +265,10 @@
     "QUERY_ADDED": "Query added to session!"
   },
   "CREATURE": {
+    "EMOTE_PREVIEW": {
+      "TITLE": "Emote preview",
+      "NO_MODEL": "This creature has no model in creature_template_model."
+    },
     "TEMPLATE": {
       "BASE": "Base",
       "KILL_CREDITS": "KillCredits",
@@ -1064,11 +1068,15 @@
   "MAP_VIEWER": {
     "LOADING": "Loading map data…",
     "NO_DATA": "No map data available",
+    "FLOOR": "Floor {{floor}}",
+    "NO_MAP_IMAGE": "These locations can't be placed on a map image. Raw coordinates:",
     "SHOW": "Show map",
     "HIDE": "Hide map"
   },
   "MODEL_3D_VIEWER": {
-    "SHOW_ON_CHARACTER": "Show on character"
+    "SHOW_ON_CHARACTER": "Show on character",
+    "ANIMATION": "Animation",
+    "MISSING_ANIMATION": "This model has no {{ animation }} animation."
   },
   "BLP_CONVERTER": {
     "INTRO": "View World of Warcraft and Warcraft III BLP textures and convert them to and from PNG and JPEG.",
@@ -1154,23 +1162,42 @@
     }
   },
   "DBC_EDITOR": {
-    "INTRO": "View and edit the DBC files of the World of Warcraft 3.3.5a client (DBFilesClient folder). Columns come from the WoWDBDefs table definitions; tables without one open with a number column per field.",
-    "DROP_HERE": "Drop a .dbc file here",
+    "INTRO": "View and edit the DBC and DB2 files of every World of Warcraft client (DBFilesClient folder). Columns come from the WoWDBDefs table definitions; tables without one open with a number column per field.",
+    "DROP_HERE": "Drop a .dbc or .db2 file here",
     "CHOOSE_FILE": "Choose file",
     "WEB_SAVE": "In the browser, saving downloads the edited file.",
     "LOAD_ERROR": "Cannot read {{name}}: {{error}}",
+    "NEEDS_DEFINITION": "{{name}} can only be opened with its table definition, and none that fits was found. Choose another version, or load the definition from its .dbd file.",
+    "NEEDS_DEFINITION_FILE": "{{name}} can only be opened with its table definition, and no bundled version has it. Load the definition from its .dbd file.",
     "DEFINITION": "{{name}} definition ({{build}})",
+    "DETECTED": "Layout detected from the file: {{build}}",
     "FALLBACK": {
       "no-definition": "No definition: raw columns",
       "definition-mismatch": "Definition does not match: raw columns"
     },
-    "FALLBACK_HINT": "Each 4-byte field is shown as an unsigned number column. Saving keeps every byte you did not change.",
+    "FALLBACK_HINT": "Each field is shown as an unsigned number column. Saving keeps the values you did not change.",
+    "VERSION": "Version",
+    "VERSION_HINT": "A .dbc file does not say which client it comes from: choose the right version. Most .db2 files do, and theirs is detected.",
+    "LOAD_DEFINITION": "Load definition",
+    "LOAD_DEFINITION_HINT": "Read this file with a WoWDBDefs .dbd file, for other patches and custom tables",
+    "LOADED_DEFINITION": "From a .dbd file",
+    "DEFINITION_BUILD": "Build for {{name}}.dbd",
+    "APPLY": "Apply",
+    "CANCEL": "Cancel",
+    "DBD_ERROR": {
+      "BAD_DBD": "{{name}} is not a valid .dbd file. {{error}}",
+      "NO_DEFINITION": "{{name}}.dbd has no definition for build {{build}}.",
+      "MISMATCH": "The {{name}} definition of build {{build}} does not match this file.",
+      "OTHER": "Cannot use {{name}}.dbd: {{error}}"
+    },
+    "ENCRYPTED": "Encrypted rows not shown: {{count}}. The file was extracted without their key, so it does not hold their data.",
     "COUNTS": "{{shown}} of {{rows}} rows · {{columns}} columns · {{fields}} fields",
     "MODIFIED": "Unsaved changes",
     "OPEN": "Open",
     "SAVE": "Save",
     "DOWNLOAD": "Download",
     "SAVE_AS": "Save as…",
+    "SAVE_AS_ONLY": "This format is written again from scratch when saved, so the opened file is not overwritten. Keep a copy of the original.",
     "ADD_ROW": "Add row",
     "COPY_ROW": "Copy row",
     "DELETE_ROW": "Delete row",
@@ -1179,9 +1206,11 @@
     "LOCALE": "Locale",
     "CLOSE": "Close",
     "HINT": "Double-click a cell, or select it and press Enter, to edit it. New rows go at the end of the file.",
+    "READ_ONLY": "This table opens read-only: without its definition an edit would damage the file. Load the definition from its .dbd file to edit it.",
     "CREDITS": "Table definitions:",
     "UNVERIFIED_NAME": "unverified name",
     "INVALID_VALUE": "{{value}} is not a valid value for {{column}}: {{error}}",
+    "ADD_ROW_ERROR": "Cannot add a row: {{error}}",
     "SAVED": "Saved {{path}}",
     "SAVE_ERROR": "Cannot save {{path}}: {{error}}",
     "DISCARD_TITLE": "Discard changes?",

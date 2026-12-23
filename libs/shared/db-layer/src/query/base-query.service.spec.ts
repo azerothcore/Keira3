@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Service, provideZonelessChangeDetection } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { QueryForm } from '@keira/shared/constants';
 import { BaseQueryService } from './base-query.service';
 
@@ -43,6 +43,37 @@ describe('BaseQueryService', () => {
 
       expect(await service.queryValueToPromise(query)).toEqual(null);
       expect(service.query).toHaveBeenCalledExactlyOnceWith(query);
+    });
+  });
+
+  describe('cached queries', () => {
+    it('should cache a successful query', async () => {
+      const { service } = setup();
+      const querySpy = vi.spyOn(service, 'query').mockReturnValue(of([{ v: 5 }]) as any);
+
+      expect(await service.queryValueToPromiseCached('cacheId', '1', 'SELECT 5 AS v')).toEqual(5);
+      expect(await service.queryValueToPromiseCached('cacheId', '1', 'SELECT 5 AS v')).toEqual(5);
+      expect(await service.queryToPromiseCached('rowsId', '1', 'SELECT 5 AS v')).toEqual([{ v: 5 }]);
+      expect(await service.queryToPromiseCached('rowsId', '1', 'SELECT 5 AS v')).toEqual([{ v: 5 }]);
+
+      expect(querySpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('should run a failed query again on the next call', async () => {
+      const { service } = setup();
+      const error = new Error('connection lost');
+      const querySpy = vi
+        .spyOn(service, 'query')
+        .mockReturnValueOnce(throwError(() => error))
+        .mockReturnValueOnce(throwError(() => error))
+        .mockReturnValue(of([{ v: 5 }]) as any);
+
+      await expect(service.queryValueToPromiseCached('cacheId', '1', 'SELECT 5 AS v')).rejects.toBe(error);
+      await expect(service.queryToPromiseCached('rowsId', '1', 'SELECT 5 AS v')).rejects.toBe(error);
+      expect(await service.queryValueToPromiseCached('cacheId', '1', 'SELECT 5 AS v')).toEqual(5);
+      expect(await service.queryToPromiseCached('rowsId', '1', 'SELECT 5 AS v')).toEqual([{ v: 5 }]);
+
+      expect(querySpy).toHaveBeenCalledTimes(4);
     });
   });
 

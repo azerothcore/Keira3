@@ -77,6 +77,11 @@
               <span [innerHTML]="'UNIQUE' | translate: { ENTITY_SECOND_ID_FIELD: editorService.entitySecondIdField }"></span>
             </div>
           </div>
+          <keira-creature-emote-preview
+            class="d-block mb-3"
+            [creatureId]="handlerService.selected"
+            [emoteControl]="editorService.form.controls.emote"
+          />
         </form>
         <div class="row">
           <div class="col-12">

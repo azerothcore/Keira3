@@ -80,7 +80,12 @@ describe('MpqMergeModalComponent', () => {
     await withSources(context);
     const { page, dialog } = context;
 
-    expect(dialog.open).toHaveBeenCalledWith(expect.objectContaining({ properties: ['openFile', 'multiSelections'] }));
+    expect(dialog.open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: [{ name: 'MPQ', extensions: expect.arrayContaining(['MPQ', 'SC2Map', 'SC2Mod']) }],
+        properties: ['openFile', 'multiSelections'],
+      }),
+    );
     expect(dialog.open).toHaveBeenCalledWith(expect.objectContaining({ properties: ['openDirectory'] }));
     const rows = page.all('merge-source');
     expect(rows.map((row) => row.textContent?.replace(/\s+/g, ' ').trim())).toEqual([

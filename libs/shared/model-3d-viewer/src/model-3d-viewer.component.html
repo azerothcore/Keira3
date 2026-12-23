@@ -22,6 +22,24 @@
   }
 </div>
 
+@if (enableAnimationSelect() && animations().length > 1) {
+  <div class="d-flex align-items-center gap-2 mt-2">
+    <label class="control-label mb-0" [for]="`model_3d_animation_${uniqueId}`">{{ 'MODEL_3D_VIEWER.ANIMATION' | translate }}</label>
+    <select class="form-select form-select-sm" [id]="`model_3d_animation_${uniqueId}`" [formControl]="animationControl">
+      @for (name of animations(); track name) {
+        <option [value]="name">{{ getAnimationLabel(name) }}</option>
+      }
+    </select>
+  </div>
+}
+
+@if (missingAnimation(); as missing) {
+  <div class="form-text text-warning-emphasis model-3d-missing-animation">
+    <i class="fas fa-exclamation-triangle me-1"></i>
+    {{ 'MODEL_3D_VIEWER.MISSING_ANIMATION' | translate: { animation: getAnimationLabel(missing) } }}
+  </div>
+}
+
 @if (canShowOnCharacter()) {
   <div class="form-check mt-3">
     <input
