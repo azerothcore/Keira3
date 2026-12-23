@@ -379,6 +379,13 @@
       "SEARCH_BROADCAST_TEXT": "Search MaleText or FemaleText",
       "COPY_TO_ROW": "Copy to Selected Row",
       "MATCHED_ROW": "The row your search matched"
+    },
+    "EXPORT_SQL": {
+      "BUTTON": "Export creature SQL",
+      "TOOLTIP": "Downloads a DELETE + INSERT script for this creature and copies it to the clipboard: creature_template and the tables keyed by its entry (including quest giver/ender and text), main SAI with its timed actionlists, spawns with addons, and loot. Not included: creature_formations and GUID-specific SAI. Only saved data is exported. The import also replaces loot and actionlists shared with other creatures, and stops if another creature already uses a spawn guid.",
+      "EMPTY": "Nothing to export for this creature",
+      "SUCCESS": "SQL file exported and copied to the clipboard",
+      "COPY_FAILED": "SQL file exported, but it could not be copied to the clipboard"
     }
   },
   "QUEST": {

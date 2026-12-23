@@ -379,6 +379,13 @@
       "SEARCH_BROADCAST_TEXT": "Buscar en MaleText o FemaleText",
       "COPY_TO_ROW": "Copiar a la fila seleccionada",
       "MATCHED_ROW": "La fila que coincidió con tu búsqueda"
+    },
+    "EXPORT_SQL": {
+      "BUTTON": "Exportar SQL de la criatura",
+      "TOOLTIP": "Descarga un script DELETE + INSERT para esta criatura y lo copia al portapapeles: creature_template y las tablas vinculadas a su entry (incluidos quest giver/ender y text), SAI principal con sus timed actionlists, spawns con addons y loot. No se incluyen creature_formations ni los SAI específicos por GUID. Solo se exportan los datos guardados. La importación también reemplaza el loot y las actionlists compartidos con otras criaturas, y se detiene si otra criatura ya usa el guid de un spawn.",
+      "EMPTY": "No hay nada para exportar de esta criatura",
+      "SUCCESS": "Archivo SQL exportado y copiado al portapapeles",
+      "COPY_FAILED": "Archivo SQL exportado, pero no se pudo copiar al portapapeles"
     }
   },
   "QUEST": {

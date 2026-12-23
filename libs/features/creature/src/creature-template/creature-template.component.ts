@@ -33,10 +33,14 @@ import {
   MoneyInputComponent,
   SingleValueSelectorBtnComponent,
 } from '@keira/shared/selectors';
-import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
+import { downloadFile } from '@keira/shared/utils';
+import { TranslateDirective, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
+import { ClipboardService } from 'ngx-clipboard';
+import { ToastrService } from 'ngx-toastr';
 import { CreatureHandlerService } from '../creature-handler.service';
 import { nameFromControl } from '../utils/name-from-control';
+import { CreatureExportService } from './creature-export.service';
 import { CreatureTemplateService } from './creature-template.service';
 
 @Component({
@@ -84,9 +88,42 @@ export class CreatureTemplateComponent extends SingleRowEditorComponent<Creature
   protected override readonly editorService = inject(CreatureTemplateService);
   readonly handlerService = inject(CreatureHandlerService);
   private readonly sqliteQueryService = inject(SqliteQueryService);
+  private readonly exportService = inject(CreatureExportService);
+  private readonly clipboardService = inject(ClipboardService);
+  private readonly toastrService = inject(ToastrService);
+  private readonly translateService = inject(TranslateService);
 
   // creature_template.faction is a FactionTemplate.dbc id
   protected readonly factionName$ = nameFromControl(this.editorService.form.controls.faction, (id) =>
     this.sqliteQueryService.getFactionNameById(id),
   );
+
+  protected exportCreatureSql(): void {
+    const entry = +this.handlerService.selected;
+
+    this.subscriptions.push(
+      this.exportService.export(entry).subscribe({
+        next: (query) => {
+          if (query) {
+            downloadFile(`creature_${entry}.sql`, query, 'application/sql');
+            if (this.clipboardService.copyFromContent(query)) {
+              this.toastrService.success(this.translateService.instant('CREATURE.EXPORT_SQL.SUCCESS'));
+            } else {
+              this.toastrService.warning(this.translateService.instant('CREATURE.EXPORT_SQL.COPY_FAILED'));
+            }
+          } else {
+            this.toastrService.info(this.translateService.instant('CREATURE.EXPORT_SQL.EMPTY'));
+          }
+          this.changeDetectorRef.markForCheck();
+        },
+        error: () => {
+          this.toastrService.error(
+            this.translateService.instant('QUERY_ERROR_MESSAGE'),
+            this.translateService.instant('QUERY_ERROR_TITLE'),
+          );
+          this.changeDetectorRef.markForCheck();
+        },
+      }),
+    );
+  }
 }

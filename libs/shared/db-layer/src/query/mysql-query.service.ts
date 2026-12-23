@@ -321,6 +321,27 @@ export class MysqlQueryService extends BaseQueryService {
     return this.formatQuery(query);
   }
 
+  // Generates a DELETE-only query from an already-built WHERE condition, for exports that must keep a table
+  // in sync at the destination even when there currently are no rows of it to insert back there.
+  getDeleteQuery(
+    tableName: string, // the name of the table (example: 'npc_vendor')
+    whereCondition: string, // example: '`entry` = 100' or '`guid` IN (1, 2, 3)'
+  ): string {
+    return `${squel.delete(this.squelConfig).from(tableName).where(whereCondition).toString()};\n`;
+  }
+
+  // Generates an INSERT-only query, for when the matching DELETE has to cover more rows than the inserted ones
+  getInsertQuery<T extends TableRow>(
+    tableName: string, // the name of the table (example: 'creature_addon')
+    rows: T[], // array of the rows to insert
+  ): string {
+    if (rows.length === 0) {
+      return '';
+    }
+
+    return this.formatQuery(`${squel.insert(this.squelConfig).into(tableName).setFieldsRows(rows).toString()};\n`);
+  }
+
   private addWhereConditionsToQuery<T extends TableRow>(
     query: Delete | Update, // squel query object
     row: T, // the row, it MUST contain ALL the primaryKeys
