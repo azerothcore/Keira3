@@ -382,7 +382,7 @@
     },
     "EXPORT_SQL": {
       "BUTTON": "导出生物 SQL",
-      "TOOLTIP": "下载此生物的 DELETE + INSERT 脚本并复制到剪贴板：creature_template、model、addon、resistance、spells、movement、on-kill reputation、equip template、vendor、default trainer、quest items、quest giver/ender、text、主 SAI 及其 timed actionlists、spawns、spawn addons，以及掠夺、偷窃和剥皮战利品。不包含 creature_formations 和特定 GUID 的 SAI 脚本。仅导出已保存的数据。导入时，使用相同战利品或 actionlists 的其他生物也会受到影响（内容会被替换）；如果某个 spawn 的 guid 已被其他生物使用，导入会中止。",
+      "TOOLTIP": "下载此生物的 DELETE + INSERT 脚本并复制到剪贴板：creature_template 及通过其 entry 关联的表（包括 quest giver/ender 和 text）、主 SAI 及其 timed actionlists、spawns 及其 addons，以及战利品。不包含 creature_formations 和特定 GUID 的 SAI。仅导出已保存的数据。导入时也会替换与其他生物共用的战利品和 actionlists；如果某个 spawn 的 guid 已被其他生物使用，导入会中止。",
       "EMPTY": "此生物没有可导出的内容",
       "SUCCESS": "SQL 文件已导出并复制到剪贴板",
       "COPY_FAILED": "SQL 文件已导出，但无法复制到剪贴板"

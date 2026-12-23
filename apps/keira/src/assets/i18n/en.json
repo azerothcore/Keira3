@@ -382,7 +382,7 @@
     },
     "EXPORT_SQL": {
       "BUTTON": "Export creature SQL",
-      "TOOLTIP": "Downloads a DELETE + INSERT script for this creature and copies it to the clipboard: creature_template, model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, quest giver/ender, text, main SAI with its timed actionlists, spawns, spawn addons and loot/pickpocketing/skinning loot. Without creature_formations and GUID-specific SAI scripts. Only saved data is exported. The import replaces loot and actionlists also for the other creatures using them, and stops if a spawn guid is already used by another creature.",
+      "TOOLTIP": "Downloads a DELETE + INSERT script for this creature and copies it to the clipboard: creature_template and the tables keyed by its entry (including quest giver/ender and text), main SAI with its timed actionlists, spawns with addons, and loot. Not included: creature_formations and GUID-specific SAI. Only saved data is exported. The import also replaces loot and actionlists shared with other creatures, and stops if another creature already uses a spawn guid.",
       "EMPTY": "Nothing to export for this creature",
       "SUCCESS": "SQL file exported and copied to the clipboard",
       "COPY_FAILED": "SQL file exported, but it could not be copied to the clipboard"

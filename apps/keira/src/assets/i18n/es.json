@@ -382,7 +382,7 @@
     },
     "EXPORT_SQL": {
       "BUTTON": "Exportar SQL de la criatura",
-      "TOOLTIP": "Descarga un script DELETE + INSERT para esta criatura y lo copia al portapapeles: creature_template, model, addon, resistance, spells, movement, on-kill reputation, equip template, vendor, default trainer, quest items, quest giver/ender, text, SAI principal con sus timed actionlists, spawns, spawn addons y loot de botín, bolsillo y despellejado. Sin creature_formations ni los scripts SAI específicos por GUID. Solo se exportan los datos guardados. La importación reemplaza el loot y las actionlists también para las demás criaturas que los usan, y se detiene si otra criatura ya usa el guid de un spawn.",
+      "TOOLTIP": "Descarga un script DELETE + INSERT para esta criatura y lo copia al portapapeles: creature_template y las tablas vinculadas a su entry (incluidos quest giver/ender y text), SAI principal con sus timed actionlists, spawns con addons y loot. No se incluyen creature_formations ni los SAI específicos por GUID. Solo se exportan los datos guardados. La importación también reemplaza el loot y las actionlists compartidos con otras criaturas, y se detiene si otra criatura ya usa el guid de un spawn.",
       "EMPTY": "No hay nada para exportar de esta criatura",
       "SUCCESS": "Archivo SQL exportado y copiado al portapapeles",
       "COPY_FAILED": "Archivo SQL exportado, pero no se pudo copiar al portapapeles"
