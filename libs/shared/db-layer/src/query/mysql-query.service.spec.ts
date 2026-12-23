@@ -1535,7 +1535,7 @@ describe('MysqlQueryService', () => {
           const { service } = setup();
 
           expect(service.getDiffDeleteInsertOneKeyQuery(tableName, 'entry', [], rows)).toEqual(
-            'DELETE FROM `my_table` WHERE (`entry` IN (1234, 1234, 1234));\n' + insert,
+            'DELETE FROM `my_table` WHERE (`entry` IN (1234));\n' + insert,
           );
         });
       });
