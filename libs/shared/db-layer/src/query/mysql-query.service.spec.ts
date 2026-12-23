@@ -1504,6 +1504,41 @@ describe('MysqlQueryService', () => {
           "UPDATE `my_table` SET `name` = 'Line 1\\nLine 2' WHERE (`entry` = 1234);",
         );
       });
+
+      describe('and it looks like the end of a row', () => {
+        const rows: MockRow[] = [
+          { ...currentRow, name: 'Smile (a), (b)', subname: '(x) VALUES (y)' },
+          { ...currentRow, name: "It's (a), (b)", subname: "\\'), (" },
+          { ...currentRow, name: '(a), (b)\\', subname: '), (' },
+        ];
+        const insert =
+          'INSERT INTO `my_table` (`entry`, `name`, `subname`, `attribute1`, `attribute2`) VALUES\n' +
+          "(1234, 'Smile (a), (b)', '(x) VALUES (y)', 25, 4),\n" +
+          "(1234, 'It\\'s (a), (b)', '\\\\\\'), (', 25, 4),\n" +
+          "(1234, '(a), (b)\\\\', '), (', 25, 4);\n";
+
+        it('should not break it in an INSERT query', () => {
+          const { service } = setup();
+
+          expect(service.getInsertQuery(tableName, rows)).toEqual(insert);
+        });
+
+        it('should not break it in a full query', () => {
+          const { service } = setup();
+
+          expect(service.getFullDeleteInsertQuery(tableName, rows, 'entry')).toEqual(
+            'DELETE FROM `my_table` WHERE (`entry` = 1234);\n' + insert,
+          );
+        });
+
+        it('should not break it in a diff query', () => {
+          const { service } = setup();
+
+          expect(service.getDiffDeleteInsertOneKeyQuery(tableName, 'entry', [], rows)).toEqual(
+            'DELETE FROM `my_table` WHERE (`entry` IN (1234, 1234, 1234));\n' + insert,
+          );
+        });
+      });
     });
   });
 
