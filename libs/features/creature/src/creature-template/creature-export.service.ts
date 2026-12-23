@@ -92,10 +92,10 @@ interface CreatureExportRows {
 }
 
 // Exports a creature_template entry, the tables directly keyed by it, the loot templates it links
-// and the timed actionlists its scripts start as one DELETE + INSERT SQL script. Every included
-// table emits its DELETE even without rows to insert back, so importing the script also clears any
-// stale row the destination already has for this creature. Only the ids missing from a random range
-// of timed actionlists are left alone.
+// and the timed actionlists its scripts start as one DELETE + INSERT SQL script. Tables without rows
+// to insert back still emit their DELETE, so importing the script also clears the stale rows the
+// destination has for this creature. Left alone: the loot tables whose loot id is 0, the addons of
+// spawns that aren't in this export and the ids missing from a random range of timed actionlists.
 // creature_formations (keyed by a spawn's member guid, not by the creature entry) and
 // GUID-specific smart_scripts rows (entryorguid = -guid) are out of scope: both need the set of
 // this creature's spawn guids resolved first, each against a different, ambiguous relation.
