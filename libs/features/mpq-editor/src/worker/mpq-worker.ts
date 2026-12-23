@@ -83,7 +83,8 @@ export function extractPath(path: typeof Path, folder: string, name: string): st
 
 /**
  * Loads StormLib. Its native module fails to load where no prebuild matches the platform, or on Linux with a glibc
- * older than 2.33: the reason is then returned so that every request can report it, instead of the process dying.
+ * older than 2.33 or a libstdc++ older than GCC 14: the reason is then returned so that every request can report it,
+ * instead of the process dying.
  */
 export function loadStormLib(load: () => typeof StormLib): typeof StormLib | MpqErrorInfo {
   try {

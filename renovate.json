@@ -50,6 +50,12 @@
       "matchPackageNames": ["sqlite3"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "The install action needs the last Python with distutils, for the node-gyp 8 that builds sqlite3 from source",
+      "matchDepNames": ["python"],
+      "matchUpdateTypes": ["minor", "major"],
+      "enabled": false
     }
   ],
   "lockFileMaintenance": {

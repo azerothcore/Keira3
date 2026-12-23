@@ -28,4 +28,8 @@ utility process, never in the renderer:
   encryption. Each change is flushed right away.
 - A full hash table (`ERROR_DISK_FULL`) is grown with `setMaxFileCount` and the file retried.
 - `@jamiephan/stormlib` ships prebuilds only, so `patches/` removes its `binding.gyp`: otherwise
-  `electron-builder install-app-deps` tries to compile it from sources the package does not include.
+  `electron-builder install-app-deps` tries to compile it from sources the package does not include. For the same reason
+  `allowScripts` in `package.json` blocks its install script, which compiles when the prebuild cannot load.
+- The Linux prebuild needs glibc 2.33 and the libstdc++ of GCC 14, or newer: it loads on Ubuntu 24.04 and Debian 13, not
+  on Ubuntu 22.04 or Debian 12, where the editor says why and disables its actions. The e2e skips it on the
+  `ubuntu-22.04` runner.
