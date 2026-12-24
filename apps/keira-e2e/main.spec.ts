@@ -98,6 +98,12 @@ test.describe('Check Home Page', () => {
   });
 
   test('MPQ editor creates a patch, adds a file and reads it back', async () => {
+    // eslint-disable-next-line playwright/no-skipped-test
+    test.skip(
+      process.env['ImageOS'] === 'ubuntu22',
+      'the StormLib prebuild needs the libstdc++ of GCC 14, Ubuntu 22.04 has the one of GCC 12',
+    );
+
     const dir = FS.mkdtempSync(PATH.join(OS.tmpdir(), 'keira-e2e-mpq-'));
     const patch = PATH.join(dir, 'patch-4.MPQ');
     const source = PATH.join(dir, 'Spell.txt');
