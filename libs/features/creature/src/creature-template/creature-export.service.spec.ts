@@ -205,6 +205,20 @@ describe('CreatureExportService', () => {
     expect(querySpy.mock.calls.filter(([sql]) => sql.includes('`source_type` = 9'))).toHaveLength(2);
   });
 
+  it('keeps a text that looks like the end of a row on one line', async () => {
+    const { service } = setup({
+      creature_template: [{ entry }],
+      creature_text: [
+        { CreatureID: entry, GroupID: 0, ID: 0, Text: "It's (a), (b)" },
+        { CreatureID: entry, GroupID: 0, ID: 1, Text: '(c) VALUES (d)' },
+      ],
+    });
+
+    const query = await firstValueFrom(service.export(entry));
+
+    expect(query).toContain("VALUES\n(100, 0, 0, 'It\\'s (a), (b)'),\n(100, 0, 1, '(c) VALUES (d)');");
+  });
+
   it('returns an empty string when the creature does not exist', async () => {
     const { service } = setup({});
 

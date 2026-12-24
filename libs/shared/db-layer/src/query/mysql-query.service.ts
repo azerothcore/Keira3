@@ -187,10 +187,9 @@ export class MysqlQueryService extends BaseQueryService {
     return this.formatQuery(query);
   }
 
+  // Quoted texts are matched too, only to skip them: they can hold the same characters that separate the rows
   private formatQuery(query: string): string {
-    query = query.replace(') VALUES (', ') VALUES\n(');
-    query = query.replace(/\), \(/g, '),\n(');
-    return query;
+    return query.replace(/'(?:[^'\\]|\\.)*'|\) VALUES \(|\), \(/g, (match) => (match.startsWith("'") ? match : match.replace(' (', '\n(')));
   }
 
   // Tracks difference between two groups of rows (with TWO keys) and generate DELETE/INSERT query
