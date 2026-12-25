@@ -92,6 +92,145 @@ export enum SAI_EVENTS {
   IS_IN_MELEE_RANGE = 110,
 }
 export const SAI_EVENTS_KEYS = getEnumKeys(SAI_EVENTS);
+
+export interface SaiEventCategory {
+  label: string;
+  keys: SAI_EVENTS[];
+}
+
+/**
+ * Groups the supported event types by category (instead of their raw numeric order) for the event_type dropdown.
+ * Every key of SAI_EVENTS_KEYS must appear here exactly once; sai-event.spec.ts enforces this.
+ */
+export const SAI_EVENT_CATEGORIES: SaiEventCategory[] = [
+  {
+    label: 'Timers',
+    keys: [
+      SAI_EVENTS.UPDATE_IC,
+      SAI_EVENTS.UPDATE_OOC,
+      SAI_EVENTS.UPDATE,
+      SAI_EVENTS.HEALTH_PCT,
+      SAI_EVENTS.MANA_PCT,
+      SAI_EVENTS.RANGE,
+      SAI_EVENTS.TARGET_HEALTH_PCT,
+      SAI_EVENTS.TARGET_MANA_PCT,
+      SAI_EVENTS.VICTIM_CASTING,
+      SAI_EVENTS.IS_BEHIND_TARGET,
+      SAI_EVENTS.AREA_CASTING,
+      SAI_EVENTS.AREA_RANGE,
+      SAI_EVENTS.IS_IN_MELEE_RANGE,
+    ],
+  },
+  {
+    label: 'Hooks',
+    keys: [
+      SAI_EVENTS.AGGRO,
+      SAI_EVENTS.KILL,
+      SAI_EVENTS.DEATH,
+      SAI_EVENTS.EVADE,
+      SAI_EVENTS.RESPAWN,
+      SAI_EVENTS.RESET,
+      SAI_EVENTS.AI_INIT,
+      SAI_EVENTS.JUST_SUMMONED,
+      SAI_EVENTS.REACHED_HOME,
+      SAI_EVENTS.RECEIVE_EMOTE,
+      SAI_EVENTS.TEXT_OVER,
+      SAI_EVENTS.CORPSE_REMOVED,
+    ],
+  },
+  {
+    label: 'Other Creatures',
+    keys: [
+      SAI_EVENTS.FRIENDLY_HEALTH,
+      SAI_EVENTS.FRIENDLY_HEALTH_PCT,
+      SAI_EVENTS.FRIENDLY_IS_CC,
+      SAI_EVENTS.FRIENDLY_MISSING_BUFF,
+      SAI_EVENTS.SUMMONED_UNIT,
+      SAI_EVENTS.SUMMONED_UNIT_DIES,
+      SAI_EVENTS.SUMMONED_UNIT_EVADE,
+      SAI_EVENTS.SUMMON_DESPAWNED,
+    ],
+  },
+  {
+    label: 'Quest',
+    keys: [SAI_EVENTS.ACCEPTED_QUEST, SAI_EVENTS.REWARD_QUEST],
+  },
+  {
+    label: 'Spell / Damage / Healing',
+    keys: [
+      SAI_EVENTS.SPELLHIT,
+      SAI_EVENTS.SPELLHIT_TARGET,
+      SAI_EVENTS.HAS_AURA,
+      SAI_EVENTS.TARGET_BUFFED,
+      SAI_EVENTS.DAMAGED,
+      SAI_EVENTS.DAMAGED_TARGET,
+      SAI_EVENTS.RECEIVE_HEAL,
+      SAI_EVENTS.CHARMED,
+      SAI_EVENTS.CHARMED_TARGET,
+      SAI_EVENTS.ON_SPELLCLICK,
+    ],
+  },
+  {
+    label: 'Movement',
+    keys: [
+      SAI_EVENTS.MOVEMENTINFORM,
+      SAI_EVENTS.ESCORT_START,
+      SAI_EVENTS.ESCORT_REACHED,
+      SAI_EVENTS.ESCORT_PAUSED,
+      SAI_EVENTS.ESCORT_RESUMED,
+      SAI_EVENTS.ESCORT_STOPPED,
+      SAI_EVENTS.ESCORT_ENDED,
+      SAI_EVENTS.WAYPOINT_REACHED,
+      SAI_EVENTS.WAYPOINT_ENDED,
+      SAI_EVENTS.FOLLOW_COMPLETED,
+    ],
+  },
+  {
+    label: 'Gossip',
+    keys: [SAI_EVENTS.GOSSIP_SELECT, SAI_EVENTS.GOSSIP_HELLO],
+  },
+  {
+    label: 'Game Events',
+    keys: [SAI_EVENTS.GAME_EVENT_START, SAI_EVENTS.GAME_EVENT_END],
+  },
+  {
+    label: 'Detection / Proximity',
+    keys: [
+      SAI_EVENTS.OOC_LOS,
+      SAI_EVENTS.IC_LOS,
+      SAI_EVENTS.DISTANCE_CREATURE,
+      SAI_EVENTS.DISTANCE_GAMEOBJECT,
+      SAI_EVENTS.NEAR_PLAYERS,
+      SAI_EVENTS.NEAR_PLAYERS_NEGATION,
+      SAI_EVENTS.NEAR_UNIT,
+      SAI_EVENTS.NEAR_UNIT_NEGATION,
+    ],
+  },
+  {
+    label: 'Vehicle',
+    keys: [SAI_EVENTS.PASSENGER_BOARDED, SAI_EVENTS.PASSENGER_REMOVED],
+  },
+  {
+    label: 'Misc',
+    keys: [
+      SAI_EVENTS.LINK,
+      SAI_EVENTS.DATA_SET,
+      SAI_EVENTS.COUNTER_SET,
+      SAI_EVENTS.TIMED_EVENT_TRIGGERED,
+      SAI_EVENTS.ACTION_DONE,
+      SAI_EVENTS.EVENT_PHASE_CHANGE,
+    ],
+  },
+  {
+    label: 'Gameobject-Only Source',
+    keys: [SAI_EVENTS.JUST_CREATED, SAI_EVENTS.GO_STATE_CHANGED, SAI_EVENTS.GO_EVENT_INFORM],
+  },
+  {
+    label: 'Areatrigger Source',
+    keys: [SAI_EVENTS.AREATRIGGER_ONTRIGGER],
+  },
+];
+
 export const SAI_EVENT_TOOLTIPS: string[] = [];
 export const SAI_EVENT_PARAM1_NAMES: string[] = [];
 export const SAI_EVENT_PARAM2_NAMES: string[] = [];

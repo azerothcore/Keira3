@@ -29,8 +29,12 @@
               </div>
               <div class="form-group col">
                 <select [formControlName]="'event_type'" id="event_type" class="form-control form-control-sm">
-                  @for (key of SAI_EVENTS_KEYS; track key) {
-                    <option [ngValue]="key" [label]="key + ' - ' + SAI_EVENTS[key]"></option>
+                  @for (category of SAI_EVENT_CATEGORIES; track category.label) {
+                    <optgroup [label]="category.label">
+                      @for (key of category.keys; track key) {
+                        <option [ngValue]="key" [label]="key + ' - ' + SAI_EVENTS[key]"></option>
+                      }
+                    </optgroup>
                   }
                 </select>
               </div>
