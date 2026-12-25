@@ -1,7 +1,10 @@
 import { Component, inject, OnDestroy, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
+import { TranslatePipe } from '@ngx-translate/core';
 
 const MATCH_CLASS = 'keira-field-search-match';
 
@@ -9,13 +12,23 @@ const MATCH_CLASS = 'keira-field-search-match';
   selector: 'keira-field-search',
   templateUrl: './field-search.component.html',
   styleUrls: ['./field-search.component.scss'],
-  imports: [FormsModule, TranslateDirective, TranslatePipe],
+  imports: [FormsModule, TranslatePipe],
 })
 export class FieldSearchComponent implements OnDestroy {
   private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router);
 
   readonly term = signal('');
   readonly matchCount = signal(0);
+
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.clear());
+  }
 
   onInput(value: string): void {
     this.term.set(value);

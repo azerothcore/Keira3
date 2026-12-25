@@ -1,7 +1,9 @@
 import { vi } from 'vitest';
 import { Component, viewChild, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideLocationMocks } from '@angular/common/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, Router } from '@angular/router';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { FieldSearchComponent } from './field-search.component';
 
@@ -30,11 +32,17 @@ describe(FieldSearchComponent.name, () => {
   let entryGroup: HTMLElement;
   let nameGroup: HTMLElement;
   let looseLabel: HTMLElement;
+  let scrollIntoView: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [FieldSearchComponent, TestHostComponent, TranslateTestingModule],
-      providers: [provideZonelessChangeDetection(), provideNoopAnimations()],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideNoopAnimations(),
+        provideRouter([{ path: 'other-editor', children: [] }]),
+        provideLocationMocks(),
+      ],
     }).compileComponents();
 
     pageContent = document.createElement('main');
@@ -56,7 +64,8 @@ describe(FieldSearchComponent.name, () => {
     document.body.append(pageContent);
 
     // jsdom does not implement scrollIntoView at all.
-    HTMLElement.prototype.scrollIntoView = vi.fn();
+    scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
   });
 
   afterEach(() => {
@@ -94,7 +103,8 @@ describe(FieldSearchComponent.name, () => {
 
     expect(entryGroup.classList).toContain(MATCH_CLASS);
     expect(nameGroup.classList).not.toContain(MATCH_CLASS);
-    expect(entryGroup.querySelector('.control-label')?.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts).toEqual([entryGroup.querySelector('.control-label')]);
   });
 
   it('should highlight the label itself when it has no .form-group ancestor', () => {
@@ -115,6 +125,8 @@ describe(FieldSearchComponent.name, () => {
     expect(page.count).toBeTruthy();
     expect(host.child().matchCount()).toBe(2);
     expect(page.clearBtn).toBeTruthy();
+    // the first match (entry), not the last (name), is the one scrolled into view
+    expect(scrollIntoView.mock.contexts).toEqual([entryGroup.querySelector('.control-label')]);
   });
 
   it('should show a count of 0 when nothing matches', () => {
@@ -166,5 +178,20 @@ describe(FieldSearchComponent.name, () => {
     fixture.destroy();
 
     expect(entryGroup.classList).not.toContain(MATCH_CLASS);
+  });
+
+  it('navigating to another editor should clear the term and remove every highlight', async () => {
+    const { page, fixture } = setup();
+
+    page.setInputValue(page.input, 'entry');
+    page.detectChanges();
+    expect(entryGroup.classList).toContain(MATCH_CLASS);
+
+    await TestBed.inject(Router).navigateByUrl('/other-editor');
+    await fixture.whenStable();
+
+    expect(page.input.value).toBe('');
+    expect(entryGroup.classList).not.toContain(MATCH_CLASS);
+    expect(page.count).toBeFalsy();
   });
 });
