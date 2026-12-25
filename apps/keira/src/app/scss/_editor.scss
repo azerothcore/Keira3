@@ -63,3 +63,10 @@
     color: red;
   }
 }
+
+// Highlight added by keira-field-search (libs/shared/base-editor-components) around the .form-group of a matching field.
+.keira-field-search-match {
+  outline: 2px solid #ffc107;
+  outline-offset: 2px;
+  border-radius: 4px;
+}

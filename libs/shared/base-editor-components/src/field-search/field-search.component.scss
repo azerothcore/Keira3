@@ -1,0 +1,22 @@
+.field-search {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 4px 8px;
+  border-radius: 4px;
+
+  input {
+    width: 180px;
+  }
+
+  .field-search-count {
+    color: #fff;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+}
