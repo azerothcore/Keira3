@@ -696,7 +696,7 @@ describe('SaiEditorComponent integration tests', () => {
       expect(page.event4Name.innerText).toContain('RepeatMax');
       expect(page.event5Name.innerText).toContain('param5');
 
-      page.setSelectValueById('event_type', 10);
+      page.setSelectValueById('event_type', '59: 10'); // OOC_LOS (10) is no longer at DOM index 10 now that events are grouped by category
 
       expect(page.event1Name.innerText).toContain('NoHostile');
       expect(page.event2Name.innerText).toContain('MaxRange');
