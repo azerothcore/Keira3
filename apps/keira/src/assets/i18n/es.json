@@ -14,9 +14,9 @@
     "DISCARD_CONTENT": "Un editor del cliente del juego tiene cambios sin guardar. ¿Descartarlos?"
   },
   "FIELD_SEARCH": {
-    "PLACEHOLDER": "Search fields...",
-    "MATCHES": "{{count}} found",
-    "CLEAR": "Clear search"
+    "PLACEHOLDER": "Buscar campos...",
+    "MATCHES": "{{count}} encontrados",
+    "CLEAR": "Borrar búsqueda"
   },
   "CREATE": {
     "CREATE_NEW": "Crear nuevo",

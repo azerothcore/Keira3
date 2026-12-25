@@ -26,8 +26,6 @@ describe(FieldSearchComponent.name, () => {
     }
   }
 
-  // `.page-content .control-label` elements outside the fixture, mimicking an open editor, since the
-  // component searches and highlights the real document rather than its own view.
   let pageContent: HTMLElement;
   let entryGroup: HTMLElement;
   let nameGroup: HTMLElement;
@@ -50,7 +48,6 @@ describe(FieldSearchComponent.name, () => {
     nameGroup.className = 'form-group';
     nameGroup.innerHTML = '<label class="control-label" for="name">name</label>';
 
-    // Not wrapped in a .form-group, to cover the fallback that highlights the label itself.
     looseLabel = document.createElement('label');
     looseLabel.className = 'control-label';
     looseLabel.textContent = 'orphan';
@@ -112,7 +109,7 @@ describe(FieldSearchComponent.name, () => {
   it('should show the match count and the clear button once there is a term', () => {
     const { page, host } = setup();
 
-    page.setInputValue(page.input, 'e'); // matches both "entry" and "name"
+    page.setInputValue(page.input, 'e');
     page.detectChanges();
 
     expect(page.count).toBeTruthy();

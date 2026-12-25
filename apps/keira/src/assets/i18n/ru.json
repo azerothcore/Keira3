@@ -14,9 +14,9 @@
     "DISCARD_CONTENT": "В редакторе файлов клиента есть несохранённые изменения. Отменить их?"
   },
   "FIELD_SEARCH": {
-    "PLACEHOLDER": "Search fields...",
-    "MATCHES": "{{count}} found",
-    "CLEAR": "Clear search"
+    "PLACEHOLDER": "Поиск полей...",
+    "MATCHES": "Найдено: {{count}}",
+    "CLEAR": "Очистить поиск"
   },
   "CREATE": {
     "CREATE_NEW": "Создать новый",

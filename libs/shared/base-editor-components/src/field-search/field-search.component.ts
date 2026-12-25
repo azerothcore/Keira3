@@ -5,12 +5,6 @@ import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 
 const MATCH_CLASS = 'keira-field-search-match';
 
-/**
- * Floating search box, rendered once in the main window shell, that highlights and jumps to a field of the
- * currently open editor by its label text. Scoped to `.control-label` elements under `.page-content`: every
- * single-row/multi-row editor template follows that convention (see .agents/docs/conventions.md), so this works
- * for any editor without that editor needing to know about it.
- */
 @Component({
   selector: 'keira-field-search',
   templateUrl: './field-search.component.html',
