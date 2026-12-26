@@ -625,6 +625,7 @@
       "BUTTON": "Tablas de Botín",
       "TITLE": "Tablas de botín que contienen este objeto",
       "EMPTY": "Este objeto no aparece en ninguna tabla de botín.",
+      "ERROR": "No se pudieron buscar las tablas de botín de este objeto.",
       "SCOPE_NOTE": "Solo se muestran coincidencias directas: una fila que apunta a un grupo de botín de referencia no se sigue para revisar su contenido.",
       "CLOSE": "Cerrar",
       "TABLES": {

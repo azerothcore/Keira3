@@ -20,12 +20,21 @@ export class ItemLootLookupModalComponent implements OnInit {
   itemId!: number;
 
   protected readonly loading = signal(true);
+  protected readonly error = signal(false);
   protected readonly results = signal<ItemLootLookupResult[]>([]);
 
   ngOnInit(): void {
-    this.lookupService.lookup(this.itemId).subscribe((results) => {
-      this.results.set(results.filter((result) => result.rows.length > 0));
-      this.loading.set(false);
+    this.lookupService.lookup(this.itemId).subscribe({
+      next: (results) => {
+        this.results.set(results.filter((result) => result.rows.length > 0));
+      },
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
+      complete: () => {
+        this.loading.set(false);
+      },
     });
   }
 

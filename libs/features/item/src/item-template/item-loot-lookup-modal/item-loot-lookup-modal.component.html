@@ -8,6 +8,8 @@
 <div class="modal-body">
   @if (loading()) {
     <span [translate]="'LOADING'"></span>
+  } @else if (error()) {
+    <p id="item-loot-lookup-error" class="text-danger" [translate]="'ITEM.LOOT_LOOKUP.ERROR'"></p>
   } @else if (results().length === 0) {
     <p id="item-loot-lookup-empty" [translate]="'ITEM.LOOT_LOOKUP.EMPTY'"></p>
   } @else {

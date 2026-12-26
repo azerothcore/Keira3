@@ -9,7 +9,7 @@ import {
 } from '@keira/shared/acore-world-model';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { NEVER, of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ItemLootLookupResult, ItemLootLookupService } from '../item-loot-lookup.service';
 import { ItemLootLookupModalComponent } from './item-loot-lookup-modal.component';
@@ -51,6 +51,26 @@ describe('ItemLootLookupModalComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('LOADING');
+  });
+
+  it('shows an error message and clears the loading state when the lookup fails', () => {
+    const lookup = vi.fn(() => throwError(() => new Error('db down')));
+    TestBed.configureTestingModule({
+      imports: [ItemLootLookupModalComponent, TranslateTestingModule],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        BsModalRef,
+        { provide: ItemLootLookupService, useValue: { lookup } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ItemLootLookupModalComponent);
+    fixture.componentInstance.itemId = 5000;
+    fixture.detectChanges();
+    const page = new ItemLootLookupModalPage(fixture);
+
+    expect(fixture.nativeElement.textContent).not.toContain('LOADING');
+    expect(page.query('#item-loot-lookup-error')).toBeTruthy();
   });
 
   it('shows the empty message when the item appears in no loot table', () => {

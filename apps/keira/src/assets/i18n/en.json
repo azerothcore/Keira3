@@ -625,6 +625,7 @@
       "BUTTON": "Loot Tables",
       "TITLE": "Loot tables containing this item",
       "EMPTY": "This item does not appear in any loot table.",
+      "ERROR": "Failed to look up loot tables for this item.",
       "SCOPE_NOTE": "Only direct matches are shown: a loot table row that points to a reference loot group isn't followed to check its contents.",
       "CLOSE": "Close",
       "TABLES": {
