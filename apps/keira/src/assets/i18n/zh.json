@@ -13,6 +13,11 @@
     "DISCARD_TITLE": "放弃更改？",
     "DISCARD_CONTENT": "游戏客户端编辑器中有未保存的更改。要放弃吗？"
   },
+  "FIELD_SEARCH": {
+    "PLACEHOLDER": "搜索字段...",
+    "MATCHES": "找到 {{count}} 个",
+    "CLEAR": "清除搜索"
+  },
   "CREATE": {
     "CREATE_NEW": "新建",
     "CREATE_A_NEW": "新建一个 <strong>{{ ENTITY_TABLE }}</strong>，选择一个未使用的 <strong>{{ ENTITY_ID_FIELD }}</strong>:",

@@ -13,6 +13,11 @@
     "DISCARD_TITLE": "¿Descartar los cambios?",
     "DISCARD_CONTENT": "Un editor del cliente del juego tiene cambios sin guardar. ¿Descartarlos?"
   },
+  "FIELD_SEARCH": {
+    "PLACEHOLDER": "Buscar campos...",
+    "MATCHES": "{{count}} encontrados",
+    "CLEAR": "Borrar búsqueda"
+  },
   "CREATE": {
     "CREATE_NEW": "Crear nuevo",
     "CREATE_A_NEW": "Crear nuevo <strong>{{ ENTITY_TABLE }}</strong> seleccionando un <strong>{{ ENTITY_ID_FIELD }}</strong>:",
