@@ -1,0 +1,20 @@
+<div class="field-search">
+  <input
+    id="field-search-input"
+    type="text"
+    class="form-control form-control-sm"
+    [ngModel]="term()"
+    (ngModelChange)="onInput($event)"
+    [placeholder]="'FIELD_SEARCH.PLACEHOLDER' | translate"
+  />
+  @if (term()) {
+    <span id="field-search-count" class="field-search-count">{{ 'FIELD_SEARCH.MATCHES' | translate: { count: matchCount() } }}</span>
+    <button
+      id="field-search-clear-btn"
+      type="button"
+      class="btn-close"
+      [attr.aria-label]="'FIELD_SEARCH.CLEAR' | translate"
+      (click)="clear()"
+    ></button>
+  }
+</div>
