@@ -620,6 +620,27 @@
       "SPELL_CATEGORY_COOLDOWNS": "El Tiempo de Enfriamiento (la recarga) en milisegundos que es aplicada a todos los demás Hechizos que caben dentro de la Categoría a la que también pertenece el Hechizo. Utilice el valor -1 en este campo para el Tiempo de Reutilización de Hechizos que viene por defecto en el mismo.",
       "REQUIRED_FACTION": "Facción requerida para poder usar el objeto, cuando se refiere al ID de Facción del Objeto requerido, es la columna de la izquierda 'ID' en el selector, para más información consulta 'faction' en la wiki.",
       "REQUIRED_FACTION_RANK": "El rango requerido para la facción especificada."
+    },
+    "LOOT_LOOKUP": {
+      "BUTTON": "Tablas de Botín",
+      "TITLE": "Tablas de botín que contienen este objeto",
+      "EMPTY": "Este objeto no aparece en ninguna tabla de botín.",
+      "SCOPE_NOTE": "Solo se muestran coincidencias directas: una fila que apunta a un grupo de botín de referencia no se sigue para revisar su contenido.",
+      "CLOSE": "Cerrar",
+      "TABLES": {
+        "CREATURE": "Botín de Criatura",
+        "PICKPOCKETING": "Botín de Robo",
+        "SKINNING": "Botín de Desuello",
+        "GAMEOBJECT": "Botín de Objeto de Juego",
+        "ITEM": "Botín de Objeto",
+        "DISENCHANT": "Botín de Desencantamiento",
+        "MILLING": "Botín de Molienda",
+        "PROSPECTING": "Botín de Prospección",
+        "FISHING": "Botín de Pesca",
+        "MAIL": "Botín de Correo",
+        "SPELL": "Botín de Hechizo",
+        "REFERENCE": "Botín de Referencia"
+      }
     }
   },
   "LOOT_EDITOR": {

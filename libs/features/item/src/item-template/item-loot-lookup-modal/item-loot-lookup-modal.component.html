@@ -1,0 +1,59 @@
+<div class="modal-header">
+  <h4 class="modal-title" [translate]="'ITEM.LOOT_LOOKUP.TITLE'"></h4>
+  <button type="button" class="btn close" aria-label="Close" id="item-loot-lookup-close-x" (click)="close()">
+    <span aria-hidden="true">&times;</span>
+  </button>
+</div>
+
+<div class="modal-body">
+  @if (loading()) {
+    <span [translate]="'LOADING'"></span>
+  } @else if (results().length === 0) {
+    <p id="item-loot-lookup-empty" [translate]="'ITEM.LOOT_LOOKUP.EMPTY'"></p>
+  } @else {
+    <p class="text-muted" [translate]="'ITEM.LOOT_LOOKUP.SCOPE_NOTE'"></p>
+    @for (result of results(); track result.table) {
+      <div class="loot-lookup-table">
+        <span class="category-title">{{ result.labelKey | translate }}</span>
+        <table class="table table-sm table-striped">
+          <thead>
+            <tr>
+              <th>Entry</th>
+              <th>Chance</th>
+              <th>LootMode</th>
+              <th>GroupId</th>
+              <th>MinCount</th>
+              <th>MaxCount</th>
+              <th>Comment</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of result.rows; track row.Entry + '-' + row.Reference + '-' + row.GroupId) {
+              <tr>
+                <td>
+                  @if (isReferenceTable(result)) {
+                    <button type="button" class="btn btn-link p-0" (click)="openReference(row.Entry)">{{ row.Entry }}</button>
+                  } @else {
+                    {{ row.Entry }}
+                  }
+                </td>
+                <td>{{ row.Chance }}</td>
+                <td>{{ row.LootMode }}</td>
+                <td>{{ row.GroupId }}</td>
+                <td>{{ row.MinCount }}</td>
+                <td>{{ row.MaxCount }}</td>
+                <td>{{ row.Comment }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary" id="item-loot-lookup-close-btn" (click)="close()">
+    {{ 'ITEM.LOOT_LOOKUP.CLOSE' | translate }}
+  </button>
+</div>

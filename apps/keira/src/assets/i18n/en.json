@@ -620,6 +620,27 @@
       "SPELL_CATEGORY_COOLDOWNS": "The cooldown time in milliseconds that is applied to all other spells in the category that the triggered spell is also in. Use -1 to use the default spell cooldown.",
       "REQUIRED_FACTION": "Required Faction to be able to use the item, when refering to the Item Faction ID required, it's the column on the left 'ID' in the selector, more information check 'faction' in the wiki.",
       "REQUIRED_FACTION_RANK": "The rank value required for the specified faction."
+    },
+    "LOOT_LOOKUP": {
+      "BUTTON": "Loot Tables",
+      "TITLE": "Loot tables containing this item",
+      "EMPTY": "This item does not appear in any loot table.",
+      "SCOPE_NOTE": "Only direct matches are shown: a loot table row that points to a reference loot group isn't followed to check its contents.",
+      "CLOSE": "Close",
+      "TABLES": {
+        "CREATURE": "Creature Loot",
+        "PICKPOCKETING": "Pickpocketing Loot",
+        "SKINNING": "Skinning Loot",
+        "GAMEOBJECT": "Gameobject Loot",
+        "ITEM": "Item Loot",
+        "DISENCHANT": "Disenchant Loot",
+        "MILLING": "Milling Loot",
+        "PROSPECTING": "Prospecting Loot",
+        "FISHING": "Fishing Loot",
+        "MAIL": "Mail Loot",
+        "SPELL": "Spell Loot",
+        "REFERENCE": "Reference Loot"
+      }
     }
   },
   "LOOT_EDITOR": {

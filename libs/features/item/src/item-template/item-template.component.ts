@@ -45,10 +45,12 @@ import {
 } from '@keira/shared/selectors';
 import { compareObjFn } from '@keira/shared/utils';
 import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { ItemHandlerService } from '../item-handler.service';
 import { SPELL_TRIGGERS } from './item-constants';
+import { ItemLootLookupModalComponent } from './item-loot-lookup-modal/item-loot-lookup-modal.component';
 import { ItemPreviewService } from './item-preview.service';
 import { ItemTemplateService } from './item-template.service';
 
@@ -86,6 +88,7 @@ export class ItemTemplateComponent extends SingleRowEditorComponent<ItemTemplate
   readonly handlerService = inject(ItemHandlerService);
   private readonly itemPreviewService = inject(ItemPreviewService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly modalService = inject(BsModalService);
 
   readonly ITEM_CLASS = ITEM_CLASS;
   readonly ITEM_SUBCLASS = ITEM_SUBCLASS;
@@ -157,5 +160,12 @@ export class ItemTemplateComponent extends SingleRowEditorComponent<ItemTemplate
 
     this.loadItemPreview();
     this.loadItemPreviewDynamic();
+  }
+
+  protected openLootLookup(): void {
+    this.modalService.show(ItemLootLookupModalComponent, {
+      initialState: { itemId: +this.handlerService.selected },
+      class: 'modal-lg',
+    });
   }
 }
