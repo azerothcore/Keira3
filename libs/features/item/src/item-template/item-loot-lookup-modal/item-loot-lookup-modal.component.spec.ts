@@ -103,6 +103,27 @@ describe('ItemLootLookupModalComponent', () => {
     expect(tables[0].textContent).toContain('100');
   });
 
+  it('highlights the row matching the item among its sibling rows', () => {
+    const matchingRow = {
+      Entry: 100,
+      Item: 5000,
+      Chance: 50,
+      LootMode: 1,
+      GroupId: 0,
+      MinCount: 1,
+      MaxCount: 1,
+      Comment: '',
+    } as LootTemplate;
+    const siblingRow = { ...matchingRow, Item: 6000 } as LootTemplate;
+    const { page } = setup([
+      { table: CREATURE_LOOT_TEMPLATE_TABLE, labelKey: 'ITEM.LOOT_LOOKUP.TABLES.CREATURE', rows: [matchingRow, siblingRow] },
+    ]);
+
+    const rows = page.fixture.nativeElement.querySelectorAll('.loot-lookup-table tbody tr');
+    expect(rows[0].classList).toContain('table-active');
+    expect(rows[1].classList).not.toContain('table-active');
+  });
+
   it('opens a reference loot row through its select page and closes the modal', () => {
     const referenceRow = {
       Entry: 300,

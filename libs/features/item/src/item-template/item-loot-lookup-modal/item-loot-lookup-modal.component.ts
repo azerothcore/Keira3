@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { REFERENCE_LOOT_TEMPLATE_TABLE } from '@keira/shared/acore-world-model';
+import { LootTemplate, REFERENCE_LOOT_TEMPLATE_TABLE } from '@keira/shared/acore-world-model';
 import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Router } from '@angular/router';
@@ -40,6 +40,10 @@ export class ItemLootLookupModalComponent implements OnInit {
 
   protected isReferenceTable(result: ItemLootLookupResult): boolean {
     return result.table === REFERENCE_LOOT_TEMPLATE_TABLE;
+  }
+
+  protected isMatchingRow(row: LootTemplate): boolean {
+    return row.Item === this.itemId;
   }
 
   /** Reference loot groups are shared across many loot tables, so only this one can be opened directly, through its select page. */

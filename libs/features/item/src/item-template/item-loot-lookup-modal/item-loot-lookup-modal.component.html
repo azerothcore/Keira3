@@ -30,8 +30,8 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of result.rows; track row.Entry + '-' + row.Reference + '-' + row.GroupId) {
-              <tr>
+            @for (row of result.rows; track row.Entry + '-' + row.Item + '-' + row.GroupId) {
+              <tr [class.table-active]="isMatchingRow(row)">
                 <td>
                   @if (isReferenceTable(result)) {
                     <button type="button" class="btn btn-link p-0" (click)="openReference(row.Entry)">{{ row.Entry }}</button>

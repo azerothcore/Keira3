@@ -15,7 +15,7 @@ import {
   SPELL_LOOT_TEMPLATE_TABLE,
 } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
-import { forkJoin, map, Observable } from 'rxjs';
+import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 export interface ItemLootLookupResult {
   table: string;
@@ -38,18 +38,26 @@ const LOOT_TABLES: { table: string; labelKey: string }[] = [
   { table: REFERENCE_LOOT_TEMPLATE_TABLE, labelKey: 'ITEM.LOOT_LOOKUP.TABLES.REFERENCE' },
 ];
 
-// Only rows whose own `Item` column matches: a loot table entry that instead points to a
-// reference_loot_template group (via `Reference`) is not followed, since that would require
-// resolving which other loot tables share that group too.
+// A row pointing to a reference_loot_template group (via `Reference`) is not followed, since that group
+// can be shared by many unrelated loot tables and resolving it is a bigger feature on its own.
 @Service()
 export class ItemLootLookupService {
   private readonly queryService = inject(MysqlQueryService);
 
   lookup(itemId: number): Observable<ItemLootLookupResult[]> {
-    return forkJoin(
-      LOOT_TABLES.map(({ table, labelKey }) =>
-        this.queryService.selectAll<LootTemplate>(table, 'Item', itemId).pipe(map((rows) => ({ table, labelKey, rows }))),
-      ),
+    return forkJoin(LOOT_TABLES.map(({ table, labelKey }) => this.lookupTable(table, labelKey, itemId)));
+  }
+
+  private lookupTable(table: string, labelKey: string, itemId: number): Observable<ItemLootLookupResult> {
+    return this.queryService.selectAll<LootTemplate>(table, 'Item', itemId).pipe(
+      switchMap((matches) => {
+        const entries = [...new Set(matches.map((row) => row.Entry))];
+        return entries.length === 0
+          ? of({ table, labelKey, rows: [] })
+          : forkJoin(entries.map((entry) => this.queryService.selectAll<LootTemplate>(table, 'Entry', entry))).pipe(
+              map((rowsByEntry) => ({ table, labelKey, rows: rowsByEntry.flat() })),
+            );
+      }),
     );
   }
 }
