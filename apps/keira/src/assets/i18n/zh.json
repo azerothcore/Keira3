@@ -625,6 +625,27 @@
       "SPELL_CATEGORY_COOLDOWNS": "冷却时间(以毫秒为单位)，该冷却时间适用于触发法术所在类别的所有其他法术。使用-1使用默认的法术冷却时间。",
       "REQUIRED_FACTION": "使用物品所需的阵营，当引用物品所需的阵营ID时，它是选择器中左侧的'ID'列，更多信息请查看wiki中的'faction'。",
       "REQUIRED_FACTION_RANK": "指定阵营所需的等级值。"
+    },
+    "LOOT_LOOKUP": {
+      "BUTTON": "战利品表",
+      "TITLE": "包含该物品的战利品表",
+      "EMPTY": "该物品未出现在任何战利品表中。",
+      "SCOPE_NOTE": "仅显示直接匹配项：指向引用战利品组的行不会被展开以检查其内容。",
+      "CLOSE": "关闭",
+      "TABLES": {
+        "CREATURE": "生物战利品",
+        "PICKPOCKETING": "扒窃战利品",
+        "SKINNING": "剥皮战利品",
+        "GAMEOBJECT": "游戏对象战利品",
+        "ITEM": "物品战利品",
+        "DISENCHANT": "分解战利品",
+        "MILLING": "草药研磨战利品",
+        "PROSPECTING": "矿石鉴定战利品",
+        "FISHING": "钓鱼战利品",
+        "MAIL": "邮件战利品",
+        "SPELL": "法术战利品",
+        "REFERENCE": "引用战利品"
+      }
     }
   },
   "LOOT_EDITOR": {

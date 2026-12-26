@@ -10,12 +10,13 @@ import { KEIRA_APP_CONFIG_TOKEN, KEIRA_MOCK_CONFIG } from '@keira/shared/config'
 import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 import { Model3DViewerService } from '@keira/shared/model-3d-viewer';
 import { EditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
-import { ModalDirective } from 'ngx-bootstrap/modal';
+import { BsModalService, ModalDirective } from 'ngx-bootstrap/modal';
 import { tickAsync } from 'ngx-page-object-model';
 import { ToastrModule } from 'ngx-toastr';
 import { lastValueFrom, of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
 import { ItemHandlerService } from '../item-handler.service';
+import { ItemLootLookupModalComponent } from './item-loot-lookup-modal/item-loot-lookup-modal.component';
 import { ItemPreviewService } from './item-preview.service';
 import { ItemTemplateComponent } from './item-template.component';
 
@@ -150,6 +151,7 @@ describe('ItemTemplate integration tests', () => {
       page.expectQuerySwitchToBeHidden();
       page.expectFullQueryToBeShown();
       page.expectFullQueryToContain(expectedFullCreateQuery);
+      expect(page.query('#item-loot-lookup-btn', false)).toBeNull();
     });
 
     it('should correctly update the unsaved status', async () => {
@@ -186,6 +188,7 @@ describe('ItemTemplate integration tests', () => {
       page.expectDiffQueryToBeShown();
       page.expectDiffQueryToBeEmpty();
       page.expectFullQueryToContain(expectedFullCreateQuery);
+      expect(page.query('#item-loot-lookup-btn')).toBeTruthy();
     });
 
     it('changing all properties and executing the query should correctly work', async () => {
@@ -791,6 +794,18 @@ describe('ItemTemplate integration tests', () => {
         fixture.whenStable().then(() => {
           expect(itemPreviewService.getNpcDisplayIdBySpell).toHaveBeenCalledExactlyOnceWith(123);
         });
+      });
+    });
+
+    describe('openLootLookup()', () => {
+      it('opens the loot lookup modal for the selected item', async () => {
+        const { page } = setup(false);
+        await tickAsync();
+        const showSpy = vi.spyOn(TestBed.inject(BsModalService), 'show').mockReturnValue({} as any);
+
+        page.clickElement(page.query('#item-loot-lookup-btn'));
+
+        expect(showSpy).toHaveBeenCalledWith(ItemLootLookupModalComponent, { initialState: { itemId: id }, class: 'modal-lg' });
       });
     });
   });
