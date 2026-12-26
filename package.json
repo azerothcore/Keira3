@@ -58,7 +58,7 @@
     "ngx-ui-switch": "16.1.0",
     "serialize-javascript": "7.1.5",
     "sqlite3": "5.1.7",
-    "ssh2": "1.17.0",
+    "ssh2": "2.0.0",
     "tslib": "2.9.1"
   },
   "devDependencies": {
