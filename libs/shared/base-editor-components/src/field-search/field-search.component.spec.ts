@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideLocationMocks } from '@angular/common/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { FieldSearchComponent } from './field-search.component';
 
@@ -63,15 +64,21 @@ describe(FieldSearchComponent.name, () => {
     pageContent.append(entryGroup, nameGroup, looseLabel);
     document.body.append(pageContent);
 
-    // jsdom does not implement scrollIntoView at all.
+    // vi.spyOn can't override these on jsdom; assign them directly instead.
     scrollIntoView = vi.fn();
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    HTMLElement.prototype.getClientRects = vi.fn(() => [{} as DOMRect] as unknown as DOMRectList);
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { FIELD_SEARCH: { MATCHES: '{{count}} found' } });
+    translate.use('en');
   });
 
   afterEach(() => {
     pageContent.remove();
     vi.restoreAllMocks();
     delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    delete (HTMLElement.prototype as { getClientRects?: unknown }).getClientRects;
   });
 
   const setup = () => {
@@ -107,6 +114,17 @@ describe(FieldSearchComponent.name, () => {
     expect(scrollIntoView.mock.contexts).toEqual([entryGroup.querySelector('.control-label')]);
   });
 
+  it('should scroll to the first rendered match, skipping one hidden inside e.g. an inactive tab', () => {
+    const { page } = setup();
+    entryGroup.querySelector('.control-label')!.getClientRects = vi.fn(() => [] as unknown as DOMRectList);
+
+    page.setInputValue(page.input, 'e');
+    page.detectChanges();
+
+    expect(entryGroup.classList).toContain(MATCH_CLASS);
+    expect(scrollIntoView.mock.contexts).toEqual([nameGroup.querySelector('.control-label')]);
+  });
+
   it('should highlight the label itself when it has no .form-group ancestor', () => {
     const { page } = setup();
 
@@ -117,27 +135,25 @@ describe(FieldSearchComponent.name, () => {
   });
 
   it('should show the match count and the clear button once there is a term', () => {
-    const { page, host } = setup();
+    const { page } = setup();
 
     page.setInputValue(page.input, 'e');
     page.detectChanges();
 
-    expect(page.count).toBeTruthy();
-    expect(host.child().matchCount()).toBe(2);
+    expect(page.count?.textContent).toContain('2 found');
     expect(page.clearBtn).toBeTruthy();
-    // the first match (entry), not the last (name), is the one scrolled into view
     expect(scrollIntoView.mock.contexts).toEqual([entryGroup.querySelector('.control-label')]);
   });
 
   it('should show a count of 0 when nothing matches', () => {
-    const { page, host } = setup();
+    const { page } = setup();
 
     page.setInputValue(page.input, 'does-not-exist');
     page.detectChanges();
 
     expect(entryGroup.classList).not.toContain(MATCH_CLASS);
     expect(nameGroup.classList).not.toContain(MATCH_CLASS);
-    expect(host.child().matchCount()).toBe(0);
+    expect(page.count?.textContent).toContain('0 found');
   });
 
   it('should re-run the search (clearing stale highlights first) on every keystroke', () => {

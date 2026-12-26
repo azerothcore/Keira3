@@ -57,7 +57,8 @@ export class FieldSearchComponent implements OnDestroy {
     }
 
     this.matchCount.set(matches.length);
-    matches[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const rendered = matches.filter((label) => label.getClientRects().length > 0);
+    rendered[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   private labelText(label: HTMLElement): string {
