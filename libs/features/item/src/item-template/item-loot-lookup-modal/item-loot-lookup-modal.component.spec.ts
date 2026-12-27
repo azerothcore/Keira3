@@ -124,6 +124,22 @@ describe('ItemLootLookupModalComponent', () => {
     expect(rows[1].classList).not.toContain('table-active');
   });
 
+  it('colors the group ids like the loot editors do', () => {
+    const row = {
+      Entry: 100,
+      Item: 5000,
+      Chance: 50,
+      LootMode: 1,
+      GroupId: 3,
+      MinCount: 1,
+      MaxCount: 1,
+      Comment: '',
+    } as LootTemplate;
+    const { page } = setup([{ table: CREATURE_LOOT_TEMPLATE_TABLE, labelKey: 'ITEM.LOOT_LOOKUP.TABLES.CREATURE', rows: [row] }]);
+
+    expect(page.query('keira-loot-group-id .group-3').textContent).toBe('3');
+  });
+
   it('opens a reference loot row through its select page and closes the modal', () => {
     const referenceRow = {
       Entry: 300,

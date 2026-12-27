@@ -1,5 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { LootTemplate, REFERENCE_LOOT_TEMPLATE_TABLE } from '@keira/shared/acore-world-model';
+import { LootGroupIdComponent } from '@keira/shared/loot-editor';
 import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { Router } from '@angular/router';
@@ -9,7 +10,7 @@ import { ItemLootLookupResult, ItemLootLookupService } from '../item-loot-lookup
   selector: 'keira-item-loot-lookup-modal',
   templateUrl: './item-loot-lookup-modal.component.html',
   styleUrl: './item-loot-lookup-modal.component.scss',
-  imports: [TranslateDirective, TranslatePipe],
+  imports: [LootGroupIdComponent, TranslateDirective, TranslatePipe],
 })
 export class ItemLootLookupModalComponent implements OnInit {
   private readonly bsModalRef = inject(BsModalRef);

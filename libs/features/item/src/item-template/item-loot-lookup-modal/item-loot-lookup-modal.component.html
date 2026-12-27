@@ -23,7 +23,7 @@
               <th>Entry</th>
               <th>Chance</th>
               <th>LootMode</th>
-              <th>GroupId</th>
+              <th class="text-center">GroupId</th>
               <th>MinCount</th>
               <th>MaxCount</th>
               <th>Comment</th>
@@ -41,7 +41,7 @@
                 </td>
                 <td>{{ row.Chance }}</td>
                 <td>{{ row.LootMode }}</td>
-                <td>{{ row.GroupId }}</td>
+                <td class="text-center"><keira-loot-group-id [groupId]="row.GroupId" /></td>
                 <td>{{ row.MinCount }}</td>
                 <td>{{ row.MaxCount }}</td>
                 <td>{{ row.Comment }}</td>
