@@ -10,13 +10,14 @@ import { SubscriptionHandler } from '@keira/shared/utils';
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
+import { LootGroupIdComponent } from './loot-group-id.component';
 import { ReferenceViewerService } from './reference-viewer.service';
 
 @Component({
   selector: 'keira-reference-viewer',
   templateUrl: './reference-viewer.component.html',
   styleUrls: ['./loot-editor.component.scss'],
-  imports: [TooltipDirective, NgxDatatableModule, IconComponent, AsyncPipe, TranslatePipe],
+  imports: [TooltipDirective, NgxDatatableModule, IconComponent, LootGroupIdComponent, AsyncPipe, TranslatePipe],
 })
 export class ReferenceViewerComponent extends SubscriptionHandler implements OnChanges {
   readonly referenceId = input.required<number>();

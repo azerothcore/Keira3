@@ -12,6 +12,13 @@
 
   @if (editorService.form && !!editorService.loadedEntityId && !editorService.loading) {
     <div>
+      @if (!editorService.isNew) {
+        <div class="content-block">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openLootLookup()" id="item-loot-lookup-btn">
+            <i class="fa fa-search fa-sm"></i> {{ 'ITEM.LOOT_LOOKUP.BUTTON' | translate }}
+          </button>
+        </div>
+      }
       <div class="content-block">
         <keira-query-output
           [docUrl]="docUrl"

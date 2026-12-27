@@ -14,6 +14,7 @@ import { compareObjFn, SubscriptionHandler } from '@keira/shared/utils';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NgxDatatableModule } from '@siemens/ngx-datatable';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
+import { LootGroupIdComponent } from './loot-group-id.component';
 import { ReferenceViewerComponent } from './reference-viewer.component';
 
 @Component({
@@ -30,6 +31,7 @@ import { ReferenceViewerComponent } from './reference-viewer.component';
     FlagsSelectorBtnComponent,
     EditorButtonsComponent,
     NgxDatatableModule,
+    LootGroupIdComponent,
     ReferenceViewerComponent,
     AsyncPipe,
     TranslatePipe,
