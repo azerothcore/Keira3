@@ -5,6 +5,8 @@ import {
   FISHING_LOOT_TEMPLATE_TABLE,
   GAMEOBJECT_LOOT_TEMPLATE_TABLE,
   ITEM_LOOT_TEMPLATE_TABLE,
+  LOOT_TEMPLATE_ID,
+  LOOT_TEMPLATE_ID_2,
   LootTemplate,
   MAIL_LOOT_TEMPLATE_TABLE,
   MILLING_LOOT_TEMPLATE_TABLE,
@@ -15,12 +17,18 @@ import {
   SPELL_LOOT_TEMPLATE_TABLE,
 } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
-import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { forkJoin, map, Observable } from 'rxjs';
+
+export interface ItemLootLookupEntry {
+  entry: number;
+  /** Only the rows of the looked up item. */
+  rows: LootTemplate[];
+}
 
 export interface ItemLootLookupResult {
   table: string;
   labelKey: string;
-  rows: LootTemplate[];
+  entries: ItemLootLookupEntry[];
 }
 
 const LOOT_TABLES: { table: string; labelKey: string }[] = [
@@ -48,15 +56,20 @@ export class ItemLootLookupService {
     return forkJoin(LOOT_TABLES.map(({ table, labelKey }) => this.lookupTable(table, labelKey, itemId)));
   }
 
+  /** All the rows of one entry of a loot table, whatever their item is. */
+  getEntryRows(table: string, entry: number): Observable<LootTemplate[]> {
+    return this.queryService.selectAll<LootTemplate>(table, LOOT_TEMPLATE_ID, entry);
+  }
+
   private lookupTable(table: string, labelKey: string, itemId: number): Observable<ItemLootLookupResult> {
-    return this.queryService.selectAll<LootTemplate>(table, 'Item', itemId).pipe(
-      switchMap((matches) => {
-        const entries = [...new Set(matches.map((row) => row.Entry))];
-        return entries.length === 0
-          ? of({ table, labelKey, rows: [] })
-          : forkJoin(entries.map((entry) => this.queryService.selectAll<LootTemplate>(table, 'Entry', entry))).pipe(
-              map((rowsByEntry) => ({ table, labelKey, rows: rowsByEntry.flat() })),
-            );
+    return this.queryService.selectAll<LootTemplate>(table, LOOT_TEMPLATE_ID_2, itemId).pipe(
+      map((rows) => {
+        const entries = new Map<number, LootTemplate[]>();
+        // The core ignores the Item of a reference row, it is often just a placeholder that is also the id of an unrelated item
+        for (const row of rows.filter(({ Reference }) => Reference === 0)) {
+          entries.set(row.Entry, [...(entries.get(row.Entry) ?? []), row]);
+        }
+        return { table, labelKey, entries: [...entries].map(([entry, entryRows]) => ({ entry, rows: entryRows })) };
       }),
     );
   }

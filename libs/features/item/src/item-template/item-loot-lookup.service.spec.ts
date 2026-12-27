@@ -43,82 +43,61 @@ describe('ItemLootLookupService', () => {
     }),
   );
 
-  type TableFixture = { matches: LootTemplate[]; fullTable?: Record<number, LootTemplate[]> };
-
-  function setup(fixtures: Record<string, TableFixture>) {
-    const queryService = TestBed.inject(MysqlQueryService);
+  function setup(rowsByTable: Record<string, LootTemplate[]>) {
     const selectAllSpy = vi
-      .spyOn(queryService, 'selectAll')
-      .mockImplementation((table: string, idField: string, idValue: string | number) => {
-        const fixture = fixtures[table];
-        if (!fixture) {
-          return of([]);
-        }
-        return of(idField === 'Item' ? fixture.matches : (fixture.fullTable?.[idValue as number] ?? []));
-      });
+      .spyOn(TestBed.inject(MysqlQueryService), 'selectAll')
+      .mockImplementation((table: string) => of(rowsByTable[table] ?? []));
     const service = TestBed.inject(ItemLootLookupService);
 
     return { service, selectAllSpy };
   }
 
-  it('queries every loot table filtered by Item, then the full loot table for each matching Entry', async () => {
-    const creatureMatch = { Entry: 100, Item: 5000 } as LootTemplate;
-    const creatureSibling = { Entry: 100, Item: 6000 } as LootTemplate;
-    const gameobjectMatch = { Entry: 200, Item: 5000 } as LootTemplate;
-    const { service, selectAllSpy } = setup({
-      [CREATURE_LOOT_TEMPLATE_TABLE]: { matches: [creatureMatch], fullTable: { 100: [creatureMatch, creatureSibling] } },
-      [GAMEOBJECT_LOOT_TEMPLATE_TABLE]: { matches: [gameobjectMatch], fullTable: { 200: [gameobjectMatch] } },
-    });
+  async function lookupCreatureEntries(rows: LootTemplate[]) {
+    const { service } = setup({ [CREATURE_LOOT_TEMPLATE_TABLE]: rows });
+    const results = await firstValueFrom(service.lookup(5000));
+    return results.find(({ table }) => table === CREATURE_LOOT_TEMPLATE_TABLE)?.entries;
+  }
+
+  it('runs a single query per loot table, filtered by Item', async () => {
+    const creatureRow = { Entry: 100, Item: 5000, Reference: 0 } as LootTemplate;
+    const { service, selectAllSpy } = setup({ [CREATURE_LOOT_TEMPLATE_TABLE]: [creatureRow] });
 
     const results = await firstValueFrom(service.lookup(5000));
 
-    expect(results.map(({ table, labelKey }) => ({ table, labelKey }))).toEqual(EXPECTED_TABLES);
-    expect(selectAllSpy).toHaveBeenCalledTimes(EXPECTED_TABLES.length + 2);
-    for (const { table } of EXPECTED_TABLES) {
-      expect(selectAllSpy).toHaveBeenCalledWith(table, 'Item', 5000);
-    }
-    expect(selectAllSpy).toHaveBeenCalledWith(CREATURE_LOOT_TEMPLATE_TABLE, 'Entry', 100);
-    expect(selectAllSpy).toHaveBeenCalledWith(GAMEOBJECT_LOOT_TEMPLATE_TABLE, 'Entry', 200);
-
-    const creatureResult = results.find((result) => result.table === CREATURE_LOOT_TEMPLATE_TABLE);
-    expect(creatureResult?.rows).toEqual([creatureMatch, creatureSibling]);
-
-    const emptyResult = results.find((result) => result.table === ITEM_LOOT_TEMPLATE_TABLE);
-    expect(emptyResult?.rows).toEqual([]);
+    expect(results).toEqual(
+      EXPECTED_TABLES.map((expected) => ({
+        ...expected,
+        entries: expected.table === CREATURE_LOOT_TEMPLATE_TABLE ? [{ entry: 100, rows: [creatureRow] }] : [],
+      })),
+    );
+    expect(selectAllSpy.mock.calls).toEqual(EXPECTED_TABLES.map(({ table }) => [table, 'Item', 5000]));
   });
 
-  it('queries the full loot table for each distinct Entry when several sources drop the item', async () => {
-    const firstSourceMatch = { Entry: 100, Item: 5000 } as LootTemplate;
-    const secondSourceMatch = { Entry: 200, Item: 5000 } as LootTemplate;
-    const { service, selectAllSpy } = setup({
-      [CREATURE_LOOT_TEMPLATE_TABLE]: {
-        matches: [firstSourceMatch, secondSourceMatch],
-        fullTable: { 100: [firstSourceMatch], 200: [secondSourceMatch] },
-      },
-    });
+  it('groups the rows by entry', async () => {
+    const rows = [
+      { Entry: 100, Item: 5000, Reference: 0, GroupId: 0 },
+      { Entry: 100, Item: 5000, Reference: 0, GroupId: 1 },
+      { Entry: 200, Item: 5000, Reference: 0, GroupId: 0 },
+    ] as LootTemplate[];
 
-    const results = await firstValueFrom(service.lookup(5000));
-    const creatureResult = results.find((result) => result.table === CREATURE_LOOT_TEMPLATE_TABLE);
-
-    expect(creatureResult?.rows).toEqual([firstSourceMatch, secondSourceMatch]);
-    expect(selectAllSpy).toHaveBeenCalledWith(CREATURE_LOOT_TEMPLATE_TABLE, 'Entry', 100);
-    expect(selectAllSpy).toHaveBeenCalledWith(CREATURE_LOOT_TEMPLATE_TABLE, 'Entry', 200);
+    expect(await lookupCreatureEntries(rows)).toEqual([
+      { entry: 100, rows: [rows[0], rows[1]] },
+      { entry: 200, rows: [rows[2]] },
+    ]);
   });
 
-  it('queries each matching Entry only once, even when several matching rows share it', async () => {
-    const firstGroupRow = { Entry: 100, Item: 5000, GroupId: 0 } as LootTemplate;
-    const secondGroupRow = { Entry: 100, Item: 5000, GroupId: 1 } as LootTemplate;
-    const { service, selectAllSpy } = setup({
-      [CREATURE_LOOT_TEMPLATE_TABLE]: {
-        matches: [firstGroupRow, secondGroupRow],
-        fullTable: { 100: [firstGroupRow, secondGroupRow] },
-      },
-    });
+  it('skips the reference rows that only have the item id as a placeholder', async () => {
+    expect(await lookupCreatureEntries([{ Entry: 100, Item: 5000, Reference: 34171 } as LootTemplate])).toEqual([]);
+  });
 
-    const results = await firstValueFrom(service.lookup(5000));
-    const creatureResult = results.find((result) => result.table === CREATURE_LOOT_TEMPLATE_TABLE);
+  it('gets all the rows of an entry', async () => {
+    const rows = [
+      { Entry: 100, Item: 5000 },
+      { Entry: 100, Item: 6000 },
+    ] as LootTemplate[];
+    const { service, selectAllSpy } = setup({ [CREATURE_LOOT_TEMPLATE_TABLE]: rows });
 
-    expect(creatureResult?.rows).toEqual([firstGroupRow, secondGroupRow]);
-    expect(selectAllSpy).toHaveBeenCalledTimes(EXPECTED_TABLES.length + 1);
+    expect(await firstValueFrom(service.getEntryRows(CREATURE_LOOT_TEMPLATE_TABLE, 100))).toEqual(rows);
+    expect(selectAllSpy).toHaveBeenCalledExactlyOnceWith(CREATURE_LOOT_TEMPLATE_TABLE, 'Entry', 100);
   });
 });

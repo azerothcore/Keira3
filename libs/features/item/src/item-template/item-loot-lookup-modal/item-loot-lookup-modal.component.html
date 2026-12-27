@@ -8,48 +8,82 @@
 <div class="modal-body">
   @if (loading()) {
     <span [translate]="'LOADING'"></span>
-  } @else if (error()) {
-    <p id="item-loot-lookup-error" class="text-danger" [translate]="'ITEM.LOOT_LOOKUP.ERROR'"></p>
-  } @else if (results().length === 0) {
-    <p id="item-loot-lookup-empty" [translate]="'ITEM.LOOT_LOOKUP.EMPTY'"></p>
   } @else {
-    <p class="text-muted" [translate]="'ITEM.LOOT_LOOKUP.SCOPE_NOTE'"></p>
-    @for (result of results(); track result.table) {
-      <div class="loot-lookup-table">
-        <span class="category-title">{{ result.labelKey | translate }}</span>
-        <table class="table table-sm table-striped">
-          <thead>
-            <tr>
-              <th>Entry</th>
-              <th>Chance</th>
-              <th>LootMode</th>
-              <th class="text-center">GroupId</th>
-              <th>MinCount</th>
-              <th>MaxCount</th>
-              <th>Comment</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of result.rows; track row.Entry + '-' + row.Item + '-' + row.GroupId) {
-              <tr [class.table-active]="isMatchingRow(row)">
-                <td>
-                  @if (isReferenceTable(result)) {
-                    <button type="button" class="btn btn-link p-0" (click)="openReference(row.Entry)">{{ row.Entry }}</button>
-                  } @else {
-                    {{ row.Entry }}
-                  }
-                </td>
-                <td>{{ row.Chance }}</td>
-                <td>{{ row.LootMode }}</td>
-                <td class="text-center"><keira-loot-group-id [groupId]="row.GroupId" /></td>
-                <td>{{ row.MinCount }}</td>
-                <td>{{ row.MaxCount }}</td>
-                <td>{{ row.Comment }}</td>
+    @if (error()) {
+      <p id="item-loot-lookup-error" class="text-danger" [translate]="'ITEM.LOOT_LOOKUP.ERROR'"></p>
+    }
+    @if (results().length > 0) {
+      <p class="text-muted" [translate]="'ITEM.LOOT_LOOKUP.SCOPE_NOTE'"></p>
+      @for (result of results(); track result.table) {
+        <div class="loot-lookup-table table-responsive">
+          <span class="category-title">{{ result.labelKey | translate }}</span>
+          <table class="table table-sm table-striped">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Entry</th>
+                <th>Item</th>
+                <th>Name</th>
+                <th>Reference</th>
+                <th>Chance</th>
+                <th>LootMode</th>
+                <th class="text-center">GroupId</th>
+                <th>MinCount</th>
+                <th>MaxCount</th>
+                <th>Comment</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (lootEntry of result.entries; track lootEntry.entry) {
+                @let allRows = getAllRows(result.table, lootEntry.entry);
+                @for (row of allRows ?? lootEntry.rows; track row.Item + '-' + row.Reference + '-' + row.GroupId) {
+                  <tr [class.table-active]="allRows && isMatchingRow(row)">
+                    <td>
+                      @if ($first) {
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-link p-0 toggle-entry"
+                          [title]="(allRows ? 'ITEM.LOOT_LOOKUP.HIDE_OTHER_ROWS' : 'ITEM.LOOT_LOOKUP.SHOW_ALL_ROWS') | translate"
+                          [attr.aria-expanded]="!!allRows"
+                          (click)="toggleEntry(result.table, lootEntry.entry)"
+                        >
+                          <i class="fa" [class.fa-caret-down]="allRows" [class.fa-caret-right]="!allRows"></i>
+                        </button>
+                      }
+                    </td>
+                    <td>
+                      @if (isReferenceTable(result)) {
+                        <button type="button" class="btn btn-link p-0 open-reference" (click)="openReference(row.Entry)">
+                          {{ row.Entry }}
+                        </button>
+                      } @else {
+                        {{ row.Entry }}
+                      }
+                    </td>
+                    <td>{{ row.Item }}</td>
+                    <td>
+                      @if (row.Reference === 0) {
+                        {{ queryService.getItemNameById(row.Item) | async }}
+                      } @else {
+                        <strong>REFERENCE</strong>
+                      }
+                    </td>
+                    <td [class.fw-bold]="row.Reference !== 0">{{ row.Reference }}</td>
+                    <td>{{ row.Chance }}</td>
+                    <td>{{ row.LootMode }}</td>
+                    <td class="text-center"><keira-loot-group-id [groupId]="row.GroupId" /></td>
+                    <td>{{ row.MinCount }}</td>
+                    <td>{{ row.MaxCount }}</td>
+                    <td>{{ row.Comment }}</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else if (!error()) {
+      <p id="item-loot-lookup-empty" [translate]="'ITEM.LOOT_LOOKUP.EMPTY'"></p>
     }
   }
 </div>

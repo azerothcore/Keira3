@@ -165,7 +165,7 @@ export class ItemTemplateComponent extends SingleRowEditorComponent<ItemTemplate
   protected openLootLookup(): void {
     this.modalService.show(ItemLootLookupModalComponent, {
       initialState: { itemId: +this.handlerService.selected },
-      class: 'modal-lg',
+      class: 'modal-xl',
     });
   }
 }

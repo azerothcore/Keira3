@@ -805,7 +805,7 @@ describe('ItemTemplate integration tests', () => {
 
         page.clickElement(page.query('#item-loot-lookup-btn'));
 
-        expect(showSpy).toHaveBeenCalledWith(ItemLootLookupModalComponent, { initialState: { itemId: id }, class: 'modal-lg' });
+        expect(showSpy).toHaveBeenCalledWith(ItemLootLookupModalComponent, { initialState: { itemId: id }, class: 'modal-xl' });
       });
     });
   });

@@ -1,5 +1,7 @@
+import { AsyncPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { LootTemplate, REFERENCE_LOOT_TEMPLATE_TABLE } from '@keira/shared/acore-world-model';
+import { MysqlQueryService } from '@keira/shared/db-layer';
 import { LootGroupIdComponent } from '@keira/shared/loot-editor';
 import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
@@ -10,12 +12,13 @@ import { ItemLootLookupResult, ItemLootLookupService } from '../item-loot-lookup
   selector: 'keira-item-loot-lookup-modal',
   templateUrl: './item-loot-lookup-modal.component.html',
   styleUrl: './item-loot-lookup-modal.component.scss',
-  imports: [LootGroupIdComponent, TranslateDirective, TranslatePipe],
+  imports: [AsyncPipe, LootGroupIdComponent, TranslateDirective, TranslatePipe],
 })
 export class ItemLootLookupModalComponent implements OnInit {
   private readonly bsModalRef = inject(BsModalRef);
   private readonly lookupService = inject(ItemLootLookupService);
   private readonly router = inject(Router);
+  protected readonly queryService = inject(MysqlQueryService);
 
   /** Set through the modal's `initialState`. */
   itemId!: number;
@@ -23,11 +26,13 @@ export class ItemLootLookupModalComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
   protected readonly results = signal<ItemLootLookupResult[]>([]);
+  /** The entries showing also the rows of other items, by `getEntryKey()`. */
+  private readonly expandedEntries = signal<ReadonlyMap<string, LootTemplate[]>>(new Map());
 
   ngOnInit(): void {
     this.lookupService.lookup(this.itemId).subscribe({
       next: (results) => {
-        this.results.set(results.filter((result) => result.rows.length > 0));
+        this.results.set(results.filter((result) => result.entries.length > 0));
       },
       error: () => {
         this.error.set(true);
@@ -44,7 +49,40 @@ export class ItemLootLookupModalComponent implements OnInit {
   }
 
   protected isMatchingRow(row: LootTemplate): boolean {
-    return row.Item === this.itemId;
+    return row.Reference === 0 && row.Item === this.itemId;
+  }
+
+  protected getAllRows(table: string, entry: number): LootTemplate[] | undefined {
+    return this.expandedEntries().get(this.getEntryKey(table, entry));
+  }
+
+  protected toggleEntry(table: string, entry: number): void {
+    if (this.getAllRows(table, entry)) {
+      this.setAllRows(table, entry, undefined);
+      return;
+    }
+
+    this.error.set(false);
+    this.lookupService.getEntryRows(table, entry).subscribe({
+      next: (rows) => this.setAllRows(table, entry, rows),
+      error: () => this.error.set(true),
+    });
+  }
+
+  private setAllRows(table: string, entry: number, rows: LootTemplate[] | undefined): void {
+    this.expandedEntries.update((current) => {
+      const updated = new Map(current);
+      if (rows) {
+        updated.set(this.getEntryKey(table, entry), rows);
+      } else {
+        updated.delete(this.getEntryKey(table, entry));
+      }
+      return updated;
+    });
+  }
+
+  private getEntryKey(table: string, entry: number): string {
+    return `${table}-${entry}`;
   }
 
   /** Reference loot groups are shared across many loot tables, so only this one can be opened directly, through its select page. */
