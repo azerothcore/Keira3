@@ -6,7 +6,7 @@ import { MysqlQueryService } from '@keira/shared/db-layer';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ItemLootLookupResult, ItemLootLookupService } from '../item-loot-lookup.service';
 import { ItemLootLookupModalComponent } from './item-loot-lookup-modal.component';
@@ -85,7 +85,7 @@ describe('ItemLootLookupModalComponent', () => {
   it('shows only the tables with matching entries, and only the rows of the item', async () => {
     const { fixture, page } = setup(
       of([
-        creatureLoot(lootRow({ Chance: 50, GroupId: 3, Comment: 'Boss - Sword' })),
+        creatureLoot(lootRow({ Chance: 50, QuestRequired: 1, LootMode: 2, GroupId: 3, Comment: 'Boss - Sword' })),
         { table: REFERENCE_LOOT_TEMPLATE_TABLE, labelKey: 'ITEM.LOOT_LOOKUP.TABLES.REFERENCE', entries: [] },
       ]),
     );
@@ -96,7 +96,7 @@ describe('ItemLootLookupModalComponent', () => {
     expect(tables).toHaveLength(1);
     expect(tables[0].textContent).toContain('ITEM.LOOT_LOOKUP.TABLES.CREATURE');
     expect(page.rows).toHaveLength(1);
-    expect(page.cells(0)).toEqual(['', '100', '5000', 'Item 5000', '0', '50', '1', '3', '1', '1', 'Boss - Sword']);
+    expect(page.cells(0)).toEqual(['', '100', '5000', 'Item 5000', '0', '50', '1', '2', '3', '1', '1', 'Boss - Sword']);
     expect(page.rows[0].classList).not.toContain('table-active');
   });
 
@@ -136,8 +136,52 @@ describe('ItemLootLookupModalComponent', () => {
     expect(getEntryRows).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the row of the item and its toggle when the entry has no rows anymore', () => {
+    const { page } = setup(of([creatureLoot(lootRow({}))]), of([]));
+
+    page.clickElement(page.toggles[0]);
+
+    expect(page.rows).toHaveLength(1);
+    expect(page.toggles[0].getAttribute('aria-expanded')).toBe('true');
+
+    page.clickElement(page.toggles[0]);
+
+    expect(page.toggles[0].getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('does not load an entry twice while its rows are still loading', () => {
+    const entryRows = new Subject<LootTemplate[]>();
+    const { fixture, page, getEntryRows } = setup(of([creatureLoot(lootRow({}))]), entryRows);
+
+    page.clickElement(page.toggles[0]);
+    page.clickElement(page.toggles[0]);
+
+    expect(getEntryRows).toHaveBeenCalledTimes(1);
+
+    entryRows.next([lootRow({}), lootRow({ Item: 6000 })]);
+    entryRows.complete();
+    fixture.detectChanges();
+    expect(page.rows).toHaveLength(2);
+
+    page.clickElement(page.toggles[0]);
+    page.clickElement(page.toggles[0]);
+
+    expect(getEntryRows).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows no error when the rows of an entry fail to load after the modal is closed', () => {
+    const entryRows = new Subject<LootTemplate[]>();
+    const { fixture, page, toastError } = setup(of([creatureLoot(lootRow({}))]), entryRows);
+    page.clickElement(page.toggles[0]);
+
+    fixture.destroy();
+    entryRows.error(new Error('db down'));
+
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it('shows an error and keeps the results when the rows of an entry cannot be loaded', () => {
-    const { page, toastError } = setup(
+    const { page, getEntryRows, toastError } = setup(
       of([creatureLoot(lootRow({}))]),
       throwError(() => new Error('db down')),
     );
@@ -146,6 +190,10 @@ describe('ItemLootLookupModalComponent', () => {
 
     expect(toastError).toHaveBeenCalledExactlyOnceWith('ITEM.LOOT_LOOKUP.ENTRY_ERROR');
     expect(page.rows).toHaveLength(1);
+
+    page.clickElement(page.toggles[0]);
+
+    expect(getEntryRows).toHaveBeenCalledTimes(2);
   });
 
   it('opens a reference loot row through its select page and closes the modal', () => {

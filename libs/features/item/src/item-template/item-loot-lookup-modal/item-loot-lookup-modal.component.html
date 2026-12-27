@@ -26,6 +26,7 @@
               <th>Name</th>
               <th>Reference</th>
               <th>Chance</th>
+              <th>QuestRequired</th>
               <th>LootMode</th>
               <th class="text-center">GroupId</th>
               <th>MinCount</th>
@@ -36,7 +37,7 @@
           <tbody>
             @for (lootEntry of result.entries; track lootEntry.entry) {
               @let allRows = getAllRows(result.table, lootEntry.entry);
-              @for (row of allRows ?? lootEntry.rows; track row.Item + '-' + row.Reference + '-' + row.GroupId) {
+              @for (row of allRows?.length ? allRows : lootEntry.rows; track row.Item + '-' + row.Reference + '-' + row.GroupId) {
                 <tr [class.table-active]="allRows && isMatchingRow(row)">
                   <td>
                     @if ($first) {
@@ -70,6 +71,7 @@
                   </td>
                   <td [class.fw-bold]="row.Reference !== 0">{{ row.Reference }}</td>
                   <td>{{ row.Chance }}</td>
+                  <td>{{ row.QuestRequired }}</td>
                   <td>{{ row.LootMode }}</td>
                   <td class="text-center"><keira-loot-group-id [groupId]="row.GroupId" /></td>
                   <td>{{ row.MinCount }}</td>

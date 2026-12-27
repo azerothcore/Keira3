@@ -1,5 +1,6 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LootTemplate, REFERENCE_LOOT_TEMPLATE_TABLE } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { LootGroupIdComponent } from '@keira/shared/loot-editor';
@@ -7,6 +8,7 @@ import { TranslateDirective, TranslatePipe, TranslateService } from '@ngx-transl
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { ItemLootLookupResult, ItemLootLookupService } from '../item-loot-lookup.service';
 
 @Component({
@@ -17,6 +19,7 @@ import { ItemLootLookupResult, ItemLootLookupService } from '../item-loot-lookup
 })
 export class ItemLootLookupModalComponent implements OnInit {
   private readonly bsModalRef = inject(BsModalRef);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly lookupService = inject(ItemLootLookupService);
   private readonly router = inject(Router);
   private readonly toastrService = inject(ToastrService);
@@ -31,6 +34,7 @@ export class ItemLootLookupModalComponent implements OnInit {
   protected readonly results = signal<ItemLootLookupResult[]>([]);
   /** The entries showing also the rows of other items, by `getEntryKey()`. */
   private readonly expandedEntries = signal<ReadonlyMap<string, LootTemplate[]>>(new Map());
+  private readonly loadingEntries = new Set<string>();
 
   ngOnInit(): void {
     this.lookupService.lookup(this.itemId).subscribe({
@@ -65,10 +69,22 @@ export class ItemLootLookupModalComponent implements OnInit {
       return;
     }
 
-    this.lookupService.getEntryRows(table, entry).subscribe({
-      next: (rows) => this.setAllRows(table, entry, rows),
-      error: () => this.toastrService.error(this.translateService.instant('ITEM.LOOT_LOOKUP.ENTRY_ERROR')),
-    });
+    const key = this.getEntryKey(table, entry);
+    if (this.loadingEntries.has(key)) {
+      return;
+    }
+
+    this.loadingEntries.add(key);
+    this.lookupService
+      .getEntryRows(table, entry)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loadingEntries.delete(key)),
+      )
+      .subscribe({
+        next: (rows) => this.setAllRows(table, entry, rows),
+        error: () => this.toastrService.error(this.translateService.instant('ITEM.LOOT_LOOKUP.ENTRY_ERROR')),
+      });
   }
 
   private setAllRows(table: string, entry: number, rows: LootTemplate[] | undefined): void {
