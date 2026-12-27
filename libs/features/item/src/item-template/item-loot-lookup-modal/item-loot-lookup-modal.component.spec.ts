@@ -5,6 +5,7 @@ import { CREATURE_LOOT_TEMPLATE_TABLE, LootTemplate, REFERENCE_LOOT_TEMPLATE_TAB
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ItemLootLookupResult, ItemLootLookupService } from '../item-loot-lookup.service';
@@ -41,6 +42,7 @@ describe('ItemLootLookupModalComponent', () => {
   function setup(results: Observable<ItemLootLookupResult[]>, entryRows: Observable<LootTemplate[]> = NEVER) {
     const lookup = vi.fn(() => results);
     const getEntryRows = vi.fn(() => entryRows);
+    const toastError = vi.fn();
     TestBed.configureTestingModule({
       imports: [ItemLootLookupModalComponent, TranslateTestingModule],
       providers: [
@@ -48,6 +50,7 @@ describe('ItemLootLookupModalComponent', () => {
         provideRouter([]),
         BsModalRef,
         { provide: ItemLootLookupService, useValue: { lookup, getEntryRows } },
+        { provide: ToastrService, useValue: { error: toastError } },
         { provide: MysqlQueryService, useValue: { getItemNameById: (id: number) => itemNames[id] } },
       ],
     });
@@ -55,7 +58,7 @@ describe('ItemLootLookupModalComponent', () => {
     const fixture = TestBed.createComponent(ItemLootLookupModalComponent);
     fixture.componentInstance.itemId = itemId;
     fixture.detectChanges();
-    return { fixture, page: new ItemLootLookupModalPage(fixture), lookup, getEntryRows, hide };
+    return { fixture, page: new ItemLootLookupModalPage(fixture), lookup, getEntryRows, toastError, hide };
   }
 
   it('shows the loading message before the lookup resolves', () => {
@@ -134,14 +137,14 @@ describe('ItemLootLookupModalComponent', () => {
   });
 
   it('shows an error and keeps the results when the rows of an entry cannot be loaded', () => {
-    const { page } = setup(
+    const { page, toastError } = setup(
       of([creatureLoot(lootRow({}))]),
       throwError(() => new Error('db down')),
     );
 
     page.clickElement(page.toggles[0]);
 
-    expect(page.query('#item-loot-lookup-error')).toBeTruthy();
+    expect(toastError).toHaveBeenCalledExactlyOnceWith('ITEM.LOOT_LOOKUP.ENTRY_ERROR');
     expect(page.rows).toHaveLength(1);
   });
 

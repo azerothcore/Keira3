@@ -65,7 +65,7 @@ export class ItemLootLookupService {
     return this.queryService.selectAll<LootTemplate>(table, LOOT_TEMPLATE_ID_2, itemId).pipe(
       map((rows) => {
         const entries = new Map<number, LootTemplate[]>();
-        // The core ignores the Item of a reference row, it is often just a placeholder that is also the id of an unrelated item
+        // The core never drops the Item of a reference row, it is often just a placeholder that is also the id of an unrelated item
         for (const row of rows.filter(({ Reference }) => Reference === 0)) {
           entries.set(row.Entry, [...(entries.get(row.Entry) ?? []), row]);
         }

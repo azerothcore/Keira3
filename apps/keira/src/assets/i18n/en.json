@@ -632,6 +632,7 @@
       "EMPTY": "This item does not appear in any loot table.",
       "ERROR": "Failed to look up loot tables for this item.",
       "SCOPE_NOTE": "Only direct matches are shown: a loot table row that points to a reference loot group isn't followed to check its contents.",
+      "ENTRY_ERROR": "Failed to load the rows of this entry.",
       "SHOW_ALL_ROWS": "Show all the rows of this entry",
       "HIDE_OTHER_ROWS": "Show only the rows of this item",
       "CLOSE": "Close",

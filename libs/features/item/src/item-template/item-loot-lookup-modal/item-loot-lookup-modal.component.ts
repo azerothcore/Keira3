@@ -3,8 +3,9 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { LootTemplate, REFERENCE_LOOT_TEMPLATE_TABLE } from '@keira/shared/acore-world-model';
 import { MysqlQueryService } from '@keira/shared/db-layer';
 import { LootGroupIdComponent } from '@keira/shared/loot-editor';
-import { TranslateDirective, TranslatePipe } from '@ngx-translate/core';
+import { TranslateDirective, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 import { ItemLootLookupResult, ItemLootLookupService } from '../item-loot-lookup.service';
 
@@ -18,6 +19,8 @@ export class ItemLootLookupModalComponent implements OnInit {
   private readonly bsModalRef = inject(BsModalRef);
   private readonly lookupService = inject(ItemLootLookupService);
   private readonly router = inject(Router);
+  private readonly toastrService = inject(ToastrService);
+  private readonly translateService = inject(TranslateService);
   protected readonly queryService = inject(MysqlQueryService);
 
   /** Set through the modal's `initialState`. */
@@ -62,10 +65,9 @@ export class ItemLootLookupModalComponent implements OnInit {
       return;
     }
 
-    this.error.set(false);
     this.lookupService.getEntryRows(table, entry).subscribe({
       next: (rows) => this.setAllRows(table, entry, rows),
-      error: () => this.error.set(true),
+      error: () => this.toastrService.error(this.translateService.instant('ITEM.LOOT_LOOKUP.ENTRY_ERROR')),
     });
   }
 
