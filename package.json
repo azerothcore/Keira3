@@ -9,6 +9,7 @@
     "url": "https://github.com/FrancescoBorzi"
   },
   "main": "main.js",
+  "desktopName": "keira3.desktop",
   "private": true,
   "scripts": {
     "postinstall": "patch-package && electron-builder install-app-deps",
