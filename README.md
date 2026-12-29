@@ -44,6 +44,18 @@ To use Keira3, you don't need to install any dependency. Just [download](https:/
 
 ### Troubleshooting
 
+#### macOS says that Keira3 can't be verified or is damaged
+
+Keira3 is not notarized by Apple, so macOS blocks it the first time you open it. Go to **System Settings > Privacy & Security**, scroll down to the message about Keira3 and click **Open Anyway**.
+
+If macOS says that Keira3 is damaged, move it to the Applications folder and run this in the Terminal:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Keira3.app
+```
+
+#### Keira3 does not start on Linux
+
 If Keira3 does not start after installing it on Linux via a package (e.g., `.deb`), try launching it from the terminal for debugging:  
 
 ```bash

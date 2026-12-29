@@ -1,5 +1,7 @@
 {
   "productName": "Keira3",
+  "icon": "apps/keira/src/favicon.512x512.png",
+  "afterPack": "./scripts/check-app-icon.js",
   "asarUnpack": ["dist/browser/assets/sqlite.db"],
   "directories": {
     "output": "release/"
@@ -13,15 +15,14 @@
     "mpq-worker/**/*.js"
   ],
   "win": {
-    "icon": "dist/browser",
     "target": ["portable"]
   },
   "mac": {
-    "icon": "dist/browser",
+    "identity": "-",
+    "hardenedRuntime": false,
     "target": ["dmg"]
   },
   "linux": {
-    "icon": "dist/browser",
     "category": "Development",
     "target": ["AppImage", "deb", "snap", "rpm", "AppImage"]
   }
