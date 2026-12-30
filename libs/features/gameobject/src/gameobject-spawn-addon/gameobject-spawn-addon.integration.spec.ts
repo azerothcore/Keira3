@@ -41,7 +41,7 @@ describe('GameobjectSpawnAddon integration tests', () => {
     }).compileComponents();
   });
 
-  function setup(creatingNew: boolean) {
+  function setup(creatingNew: boolean, rows: GameobjectSpawnAddon[] = [originalRow0, originalRow1, originalRow2]) {
     const handlerService = TestBed.inject(GameobjectHandlerService);
     handlerService['_selected'] = `${id}`;
     handlerService.isNew = creatingNew;
@@ -49,9 +49,7 @@ describe('GameobjectSpawnAddon integration tests', () => {
     const queryService = TestBed.inject(MysqlQueryService);
     const querySpy = vi.spyOn(queryService, 'query').mockReturnValue(of([]));
 
-    vi.spyOn(TestBed.inject(GameobjectSpawnAddonService), 'selectQuery').mockReturnValue(
-      of(creatingNew ? [] : [originalRow0, originalRow1, originalRow2]),
-    );
+    vi.spyOn(TestBed.inject(GameobjectSpawnAddonService), 'selectQuery').mockReturnValue(of(creatingNew ? [] : rows));
 
     const fixture = TestBed.createComponent(GameobjectSpawnAddonComponent);
     const component = fixture.componentInstance;
@@ -71,6 +69,10 @@ describe('GameobjectSpawnAddon integration tests', () => {
       expect(page.addNewRowBtn.disabled).toBe(true); // because ADD feature is missing
       expect(page.deleteSelectedRowBtn.disabled).toBe(true);
       expect(page.getInputById('guid').disabled).toBe(true);
+      expect(page.getInputById('parent_rotation0').disabled).toBe(true);
+      expect(page.getInputById('parent_rotation1').disabled).toBe(true);
+      expect(page.getInputById('parent_rotation2').disabled).toBe(true);
+      expect(page.getInputById('parent_rotation3').disabled).toBe(true);
       expect(page.getInputById('invisibilityType').disabled).toBe(true);
       expect(page.getInputById('invisibilityValue').disabled).toBe(true);
       expect(page.getEditorTableRowsCount()).toBe(0);
@@ -94,10 +96,10 @@ describe('GameobjectSpawnAddon integration tests', () => {
       page.expectDiffQueryToBeEmpty();
       page.expectFullQueryToContain(
         'DELETE FROM `gameobject_addon` WHERE (`guid` IN (0, 1, 2));\n' +
-          'INSERT INTO `gameobject_addon` (`guid`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
-          '(0, 0, 0),\n' +
-          '(1, 0, 0),\n' +
-          '(2, 0, 0);',
+          'INSERT INTO `gameobject_addon` (`guid`, `parent_rotation0`, `parent_rotation1`, `parent_rotation2`, `parent_rotation3`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
+          '(0, 0, 0, 0, 1, 0, 0),\n' +
+          '(1, 0, 0, 0, 1, 0, 0),\n' +
+          '(2, 0, 0, 0, 1, 0, 0);',
       );
       expect(page.getEditorTableRowsCount()).toBe(3);
     });
@@ -109,9 +111,9 @@ describe('GameobjectSpawnAddon integration tests', () => {
       page.expectDiffQueryToContain('DELETE FROM `gameobject_addon` WHERE (`guid` IN (1));');
       page.expectFullQueryToContain(
         'DELETE FROM `gameobject_addon` WHERE (`guid` IN (0, 2));\n' +
-          'INSERT INTO `gameobject_addon` (`guid`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
-          '(0, 0, 0),\n' +
-          '(2, 0, 0);',
+          'INSERT INTO `gameobject_addon` (`guid`, `parent_rotation0`, `parent_rotation1`, `parent_rotation2`, `parent_rotation3`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
+          '(0, 0, 0, 0, 1, 0, 0),\n' +
+          '(2, 0, 0, 0, 1, 0, 0);',
       );
 
       page.deleteRow(1);
@@ -119,8 +121,8 @@ describe('GameobjectSpawnAddon integration tests', () => {
       page.expectDiffQueryToContain('DELETE FROM `gameobject_addon` WHERE (`guid` IN (1, 2));');
       page.expectFullQueryToContain(
         'DELETE FROM `gameobject_addon` WHERE (`guid` IN (0));\n' +
-          'INSERT INTO `gameobject_addon` (`guid`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
-          '(0, 0, 0);',
+          'INSERT INTO `gameobject_addon` (`guid`, `parent_rotation0`, `parent_rotation1`, `parent_rotation2`, `parent_rotation3`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
+          '(0, 0, 0, 0, 1, 0, 0);',
       );
 
       page.deleteRow(0);
@@ -139,17 +141,30 @@ describe('GameobjectSpawnAddon integration tests', () => {
 
       page.expectDiffQueryToContain(
         'DELETE FROM `gameobject_addon` WHERE (`guid` IN (1, 2));\n' +
-          'INSERT INTO `gameobject_addon` (`guid`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
-          '(1, 1, 0),\n' +
-          '(2, 0, 2);',
+          'INSERT INTO `gameobject_addon` (`guid`, `parent_rotation0`, `parent_rotation1`, `parent_rotation2`, `parent_rotation3`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
+          '(1, 0, 0, 0, 1, 1, 0),\n' +
+          '(2, 0, 0, 0, 1, 0, 2);',
       );
       page.expectFullQueryToContain(
         'DELETE FROM `gameobject_addon` WHERE (`guid` IN (0, 1, 2));\n' +
-          'INSERT INTO `gameobject_addon` (`guid`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
-          '(0, 0, 0),\n' +
-          '(1, 1, 0),\n' +
-          '(2, 0, 2);',
+          'INSERT INTO `gameobject_addon` (`guid`, `parent_rotation0`, `parent_rotation1`, `parent_rotation2`, `parent_rotation3`, `invisibilityType`, `invisibilityValue`) VALUES\n' +
+          '(0, 0, 0, 0, 1, 0, 0),\n' +
+          '(1, 0, 0, 0, 1, 1, 0),\n' +
+          '(2, 0, 0, 0, 1, 0, 2);',
       );
+    });
+
+    it('editing a field should keep the parent rotation of every row', () => {
+      const rotation = { parent_rotation0: 0.1, parent_rotation1: -0.1, parent_rotation2: 0.7, parent_rotation3: -0.7 };
+      const { page } = setup(false, [
+        { ...originalRow0, ...rotation },
+        { ...originalRow1, ...rotation },
+      ]);
+      page.clickRowOfDatatable(0);
+      page.setInputValueById('invisibilityValue', 5);
+
+      page.expectDiffQueryToContain('(0, 0.1, -0.1, 0.7, -0.7, 0, 5);');
+      page.expectFullQueryToContain('(0, 0.1, -0.1, 0.7, -0.7, 0, 5),\n' + '(1, 0.1, -0.1, 0.7, -0.7, 0, 0);');
     });
 
     // it('combining add, edit and delete should correctly work', () => {
