@@ -16,7 +16,7 @@
   "FIELD_SEARCH": {
     "PLACEHOLDER": "Поиск полей...",
     "MATCHES": "Найдено: {{count}}",
-    "CLEAR": "Очистить поиск"
+    "CLOSE": "Закрыть поиск полей"
   },
   "CREATE": {
     "CREATE_NEW": "Создать новый",

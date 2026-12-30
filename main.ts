@@ -168,6 +168,13 @@ try {
           { role: 'delete' },
           { type: 'separator' },
           { role: 'selectAll' },
+          { type: 'separator' },
+          {
+            label: 'Find',
+            // 'field-search:find' is FIND_CHANNEL in libs/shared/base-editor-components/src/field-search
+            click: () => win?.webContents.send('field-search:find'),
+            accelerator: 'CmdOrCtrl+F',
+          },
         ],
       },
       {

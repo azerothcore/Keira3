@@ -16,7 +16,7 @@
   "FIELD_SEARCH": {
     "PLACEHOLDER": "Buscar campos...",
     "MATCHES": "{{count}} encontrados",
-    "CLEAR": "Borrar búsqueda"
+    "CLOSE": "Cerrar la búsqueda de campos"
   },
   "CREATE": {
     "CREATE_NEW": "Crear nuevo",
