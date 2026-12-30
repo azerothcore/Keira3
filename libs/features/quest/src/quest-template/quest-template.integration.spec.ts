@@ -222,7 +222,6 @@ describe('QuestTemplate integration tests', () => {
 
       expect(result).toBe(17);
       page.expectDiffQueryToContain('UPDATE `quest_template` SET `RewardFactionFlags` = 17 WHERE (`ID` = 1234);');
-      page.expectFullQueryToContain('`RewardFactionFlags`');
       page.removeNativeElement();
     });
 

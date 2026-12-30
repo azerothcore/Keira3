@@ -430,7 +430,7 @@
       "REWARD_SPELL": "任务日志中任务完成时显示的法术。请注意，如果RewardSpell为非零，则不会施放此法术。",
       "REWARD_HONOR": "完成任务获得荣誉击杀（荣誉值）",
       "REWARD_FACTIONS_TOOLTIP": "任务增加（或减少）声望的势力ID。",
-      "REWARD_FACTION_FLAGS": "位掩码，每个奖励阵营对应一位（RewardFactionID1为1，直到RewardFactionID5为16）。如果设置了该位，客户端不会列出该阵营盟友的声望奖励。此字段只影响客户端的显示：若要让服务器不给予这些声望，请使用SpecialFlags 64。",
+      "REWARD_FACTION_FLAGS": "位掩码，每个奖励阵营对应一位（RewardFactionID1为1，直到RewardFactionID5为16）。如果设置了该位，任务不会给予该阵营盟友的声望。SpecialFlags 64对所有奖励阵营起同样的作用。",
       "REQUIRED_FACTION": "接受任务所需的阵营，当引用任务所需的阵营ID时，它是选择器中左侧的'ID'列，更多信息请查看wiki中的'faction'。",
       "REQUIRED_CREATURE_OR_GAMEOBJECT": "任务目标所需的生物或游戏对象",
       "REQUIRED_CREATURE_OR_GAMEOBJECT_COUNT": "完成目标所需的数量。",
