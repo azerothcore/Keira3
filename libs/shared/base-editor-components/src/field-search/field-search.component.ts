@@ -16,7 +16,6 @@ import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, fromEvent } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BsModalService } from 'ngx-bootstrap/modal';
 import { ElectronService } from '@keira/shared/common-services';
 
 /** Sent by the "Find" entry of the application menu (`main.ts`). */
@@ -34,14 +33,12 @@ export class FieldSearchComponent implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly electronService = inject(ElectronService);
-  private readonly modalService = inject(BsModalService);
   private readonly injector = inject(Injector);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly opened = signal(false);
   private readonly pageHasFields = signal(false);
-  private returnFocusTo: Element | null = null;
+  private returnFocusTo: HTMLElement | null = null;
 
   /** Stays open across editors, but only shows on the pages that have fields to search. */
   readonly visible = computed(() => this.opened() && this.pageHasFields());
@@ -71,10 +68,14 @@ export class FieldSearchComponent implements OnDestroy {
   close(): void {
     this.clear();
     this.opened.set(false);
-    if (this.returnFocusTo instanceof HTMLElement) {
-      this.returnFocusTo.focus({ preventScroll: true });
-    }
+    this.returnFocusTo?.focus({ preventScroll: true });
     this.returnFocusTo = null;
+  }
+
+  onFocusIn({ currentTarget, relatedTarget }: FocusEvent): void {
+    if (relatedTarget instanceof HTMLElement && !(currentTarget as HTMLElement).contains(relatedTarget)) {
+      this.returnFocusTo = relatedTarget;
+    }
   }
 
   onInput(value: string): void {
@@ -87,7 +88,9 @@ export class FieldSearchComponent implements OnDestroy {
   };
 
   private onKeydown(event: KeyboardEvent): void {
-    const isFind = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
+    // On a non-Latin layout, such as Russian, the F key types another letter.
+    const isF = event.key.toLowerCase() === 'f' || (event.code === 'KeyF' && !/^[a-z]$/i.test(event.key));
+    const isFind = isF && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
     if (isFind && !event.defaultPrevented && this.open()) {
       event.preventDefault();
     }
@@ -95,13 +98,9 @@ export class FieldSearchComponent implements OnDestroy {
 
   /** Returns false, changing nothing, when there are no fields to search or a modal covers them. */
   private open(): boolean {
-    if (this.modalService.getModalsCount() > 0 || !this.findEditorField()) {
+    // ngx-bootstrap sets this class for modals of BsModalService and of the bsModal directive alike.
+    if (this.document.body.classList.contains('modal-open') || !this.findEditorField()) {
       return false;
-    }
-
-    const focused = this.document.activeElement;
-    if (!this.host.nativeElement.contains(focused)) {
-      this.returnFocusTo = focused;
     }
 
     this.opened.set(true);

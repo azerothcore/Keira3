@@ -5,7 +5,6 @@ import { provideLocationMocks } from '@angular/common/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { BsModalService } from 'ngx-bootstrap/modal';
 import { ElectronService } from '@keira/shared/common-services';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { FieldSearchComponent } from './field-search.component';
@@ -41,12 +40,10 @@ describe(FieldSearchComponent.name, () => {
   let looseLabel: HTMLElement;
   let scrollIntoView: ReturnType<typeof vi.fn>;
   let isElectron: boolean;
-  let modalsCount: number;
   const ipcRenderer = { on: vi.fn(), removeListener: vi.fn() };
 
   beforeEach(() => {
     isElectron = false;
-    modalsCount = 0;
     ipcRenderer.on.mockClear();
     ipcRenderer.removeListener.mockClear();
 
@@ -58,7 +55,6 @@ describe(FieldSearchComponent.name, () => {
         provideRouter([{ path: 'other-editor', children: [] }]),
         provideLocationMocks(),
         { provide: ElectronService, useValue: { isElectron: () => isElectron, ipcRenderer } },
-        { provide: BsModalService, useValue: { getModalsCount: () => modalsCount } },
       ],
     }).compileComponents();
 
@@ -95,6 +91,7 @@ describe(FieldSearchComponent.name, () => {
 
   afterEach(() => {
     pageContent.remove();
+    document.body.classList.remove('modal-open');
     vi.restoreAllMocks();
     delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
     delete (HTMLElement.prototype as { getClientRects?: unknown }).getClientRects;
@@ -286,13 +283,27 @@ describe(FieldSearchComponent.name, () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it('should not fail on closing when nothing had the focus before', () => {
-    vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null);
+  it('should give the focus back to the field used last while the box was open', () => {
+    const [first, last] = [document.createElement('input'), document.createElement('input')];
+    entryGroup.append(first);
+    nameGroup.append(last);
+    first.focus();
+    const { page } = setupOpened();
+
+    last.focus();
+    page.closeBtn.focus();
+    page.clickElement(page.closeBtn);
+
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('should close without giving the focus to anything when nothing had it before', () => {
     const { page } = setupOpened();
 
     page.clickElement(page.closeBtn);
 
     expect(page.box).toBeFalsy();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('should hide on a page without editor fields, and come back with the next editor', () => {
@@ -312,7 +323,7 @@ describe(FieldSearchComponent.name, () => {
   });
 
   describe('Ctrl+F in a browser', () => {
-    for (const init of [{ ctrlKey: true }, { metaKey: true }, { ctrlKey: true, key: 'F' }]) {
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { ctrlKey: true, key: 'F' }, { ctrlKey: true, key: 'а', code: 'KeyF' }]) {
       it(`should open the box instead of the browser's own search (${JSON.stringify(init)})`, () => {
         const { page } = setup();
 
@@ -324,7 +335,13 @@ describe(FieldSearchComponent.name, () => {
       });
     }
 
-    for (const init of [{}, { ctrlKey: true, altKey: true }, { ctrlKey: true, shiftKey: true }, { ctrlKey: true, key: 'g' }]) {
+    for (const init of [
+      {},
+      { ctrlKey: true, altKey: true },
+      { ctrlKey: true, shiftKey: true },
+      { ctrlKey: true, key: 'g' },
+      { ctrlKey: true, key: 'u', code: 'KeyF' },
+    ]) {
       it(`should ignore other keys (${JSON.stringify(init)})`, () => {
         const { page } = setup();
 
@@ -358,7 +375,7 @@ describe(FieldSearchComponent.name, () => {
     });
 
     it('should not open the box under a modal', () => {
-      modalsCount = 1;
+      document.body.classList.add('modal-open');
       const { page } = setup();
 
       const event = pressFind();

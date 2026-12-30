@@ -1,5 +1,5 @@
 @if (visible()) {
-  <div class="field-search" role="search" (keydown.escape)="close()">
+  <div class="field-search" role="search" (keydown.escape)="close()" (focusin)="onFocusIn($event)">
     <input
       #searchInput
       id="field-search-input"
