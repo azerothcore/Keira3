@@ -92,6 +92,7 @@ export * from './flags/mechanic-immunities-mask';
 export * from './flags/npc-flags';
 export * from './flags/phase-mask';
 export * from './flags/quest-flags';
+export * from './flags/reward-faction-flags';
 export * from './flags/smart-event-flags';
 export * from './flags/socket-color';
 export * from './flags/spawn-mask';

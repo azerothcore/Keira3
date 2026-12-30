@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ALLOWABLE_RACES, QUEST_FLAGS, QUEST_INFO, QUEST_TYPE, QuestTemplate } from '@keira/shared/acore-world-model';
+import { ALLOWABLE_RACES, QUEST_FLAGS, QUEST_INFO, QUEST_TYPE, QuestTemplate, REWARD_FACTION_FLAGS } from '@keira/shared/acore-world-model';
 import { SingleRowEditorComponent } from '@keira/shared/base-abstract-classes';
 import { IconComponent, QueryOutputComponent, TopBarComponent } from '@keira/shared/base-editor-components';
 import {
@@ -51,4 +51,5 @@ export class QuestTemplateComponent extends SingleRowEditorComponent<QuestTempla
   readonly QUEST_TYPE = QUEST_TYPE;
   readonly ALLOWABLE_RACES = ALLOWABLE_RACES;
   readonly QUEST_INFO = QUEST_INFO;
+  readonly REWARD_FACTION_FLAGS = REWARD_FACTION_FLAGS;
 }
