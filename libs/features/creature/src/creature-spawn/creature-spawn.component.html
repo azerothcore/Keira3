@@ -155,6 +155,11 @@
               <input [formControlName]="'ScriptName'" id="ScriptName" class="form-control form-control-sm" />
             </div>
             <div class="form-group col-12 col-sm-6 col-md-4 col-lg-2 col-xl-2">
+              <label class="control-label" for="CreateObject">CreateObject</label>
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'CREATURE.SPAWN.CREATE_OBJECT' | translate"></i>
+              <input [formControlName]="'CreateObject'" id="CreateObject" type="number" class="form-control form-control-sm" />
+            </div>
+            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-2 col-xl-2">
               <label class="control-label" for="Comment">Comment</label>
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'CREATURE.SPAWN.COMMENT' | translate"></i>
               <input [formControlName]="'Comment'" id="Comment" class="form-control form-control-sm" />
@@ -209,6 +214,7 @@
               <ngx-datatable-column name="unitFlags" prop="unit_flags" [minWidth]="42" />
               <ngx-datatable-column name="dynFlags" prop="dynamicflags" [minWidth]="42" />
               <ngx-datatable-column name="ScriptName" prop="ScriptName" [minWidth]="80" />
+              <ngx-datatable-column name="CO" prop="CreateObject" [minWidth]="42" />
               <ngx-datatable-column name="Comment" prop="Comment" [minWidth]="42" />
             </ngx-datatable>
           </div>

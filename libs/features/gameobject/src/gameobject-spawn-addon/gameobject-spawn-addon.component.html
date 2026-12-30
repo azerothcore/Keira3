@@ -28,6 +28,26 @@
               <input [formControlName]="'guid'" id="guid" type="number" class="form-control form-control-sm" />
             </div>
             <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+              <label class="control-label" for="parent_rotation0">parent_rotation0</label>
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'GAMEOBJECT.SPAWN_ADDON.PARENT_ROTATION' | translate"></i>
+              <input [formControlName]="'parent_rotation0'" id="parent_rotation0" type="number" class="form-control form-control-sm" />
+            </div>
+            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+              <label class="control-label" for="parent_rotation1">parent_rotation1</label>
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'GAMEOBJECT.SPAWN_ADDON.PARENT_ROTATION' | translate"></i>
+              <input [formControlName]="'parent_rotation1'" id="parent_rotation1" type="number" class="form-control form-control-sm" />
+            </div>
+            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+              <label class="control-label" for="parent_rotation2">parent_rotation2</label>
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'GAMEOBJECT.SPAWN_ADDON.PARENT_ROTATION' | translate"></i>
+              <input [formControlName]="'parent_rotation2'" id="parent_rotation2" type="number" class="form-control form-control-sm" />
+            </div>
+            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+              <label class="control-label" for="parent_rotation3">parent_rotation3</label>
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'GAMEOBJECT.SPAWN_ADDON.PARENT_ROTATION' | translate"></i>
+              <input [formControlName]="'parent_rotation3'" id="parent_rotation3" type="number" class="form-control form-control-sm" />
+            </div>
+            <div class="form-group col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
               <label class="control-label" for="guid">invisibilityType</label>
               <keira-single-value-selector-btn
                 [control]="editorService.form.controls.invisibilityType"
@@ -81,6 +101,10 @@
                 </ng-template>
               </ngx-datatable-column>
               <ngx-datatable-column name="guid" prop="guid" [minWidth]="80" />
+              <ngx-datatable-column name="parent_rot.0" prop="parent_rotation0" [minWidth]="90" />
+              <ngx-datatable-column name="parent_rot.1" prop="parent_rotation1" [minWidth]="90" />
+              <ngx-datatable-column name="parent_rot.2" prop="parent_rotation2" [minWidth]="90" />
+              <ngx-datatable-column name="parent_rot.3" prop="parent_rotation3" [minWidth]="90" />
               <ngx-datatable-column name="invisibilityType" prop="invisibilityType" />
               <ngx-datatable-column name="invisibilityValue" prop="invisibilityValue" />
             </ngx-datatable>

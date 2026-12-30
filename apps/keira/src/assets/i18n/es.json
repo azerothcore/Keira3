@@ -343,6 +343,7 @@
       "EQUIPMENT_ID_TOOLTIP": "1 = uses the info set in equipment template 0 = no weapons equipped, -1 A random equip from the set of equips in creature_equip_template will be chosen.",
       "SPAWN_DIST_TOOLTIP": "Distancia máxima a la que puede aparecer la criatura desde su punto inicial. También controla qué tan lejos la criatura puede caminar desde su punto inicial de aparición si su 'MovementType' es igual a 1.",
       "SCRIPT_NAME": "El nombre en clave del script escrito en C++ que utilizará esta criatura, si existe claro está.",
+      "CREATE_OBJECT": "Cómo se obtuvo con el sniffer la posición de esta aparición. El servidor no lo usa. 0 = sin definir; 1 = la criatura ya estaba allí cuando se capturó, así que puede estar lejos de su punto de aparición real; 2 = se capturó mientras aparecía, así que lo más probable es que este sea su punto de aparición real; 3 = igual que 2, para criaturas que hace aparecer un script.",
       "GUID": "Enlazado con creature.guid (Identificador Único Global de la Criatura)",
       "PATH_ID": "En tal caso de que la criatura posea un movimiento guiado por waypoints por ejemplo, este campo calmacena el waypoint_data.id del camino que debe recorrer.",
       "MOUNT": "Identificador (ID) del modelo de la montura que será utilizada para que aparezca sobre la misma al spawnear. El valor que aquí se preste sustituye al valor del Campo de Unidad de Criatura, o sea UNIT_FIELD_MOUNTDISPLAYID.",
@@ -547,7 +548,8 @@
       "COMMENT": "Comentario"
     },
     "SPAWN_ADDON": {
-      "GUID": "Enlazado con gameobject.guid (El Identificador Único Global del Objeto)"
+      "GUID": "Enlazado con gameobject.guid (El Identificador Único Global del Objeto)",
+      "PARENT_ROTATION": "Rotación del camino que sigue un transporte, por ejemplo un ascensor. Los cuatro campos son x, y, z y w de un cuaternión, y sus cuadrados deben sumar 1. Si no, el servidor usa el valor predeterminado: 0, 0, 0, 1 (sin rotación)."
     },
     "TEMPLATE_ADDON": {
       "FACTION": "La facción del Objeto del juego, cuando se refiere al ID de Facción requerido, es la columna de la izquierda 'ID' en el selector, para más información consulta 'faction' en la wiki.",

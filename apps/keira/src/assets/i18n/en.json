@@ -343,6 +343,7 @@
       "EQUIPMENT_ID_TOOLTIP": "1 = uses the info set in equipment template 0 = no weapons equipped",
       "SPAWN_DIST_TOOLTIP": "The maximum distance that the creature may spawn from its spawn point. Also controls how far away the creature can walk from its spawn point if its MovementType = 1.",
       "SCRIPT_NAME": "The name of the C++ script that this creature uses, if any.",
+      "CREATE_OBJECT": "How the position of this spawn was sniffed. The server does not use it. 0 = not set; 1 = the creature was already there when it was sniffed, so it can be away from its real spawn point; 2 = it was sniffed while spawning, so this is most likely its real spawn point; 3 = same as 2, for creatures that a script spawns.",
       "GUID": "Link to creature.guid",
       "PATH_ID": "If the creature has waypoint pathed movement, contains the waypoint_data.id for the path the creature is to follow.",
       "MOUNT": "The model ID of the mount to be used to make the creature appear mounted. The value here overrides the value for the creature unit field UNIT_FIELD_MOUNTDISPLAYID.",
@@ -547,7 +548,8 @@
       "COMMENT": "Comment"
     },
     "SPAWN_ADDON": {
-      "GUID": "Link to gameobject.guid"
+      "GUID": "Link to gameobject.guid",
+      "PARENT_ROTATION": "Rotation of the path that a transport, for example an elevator, moves along. The four fields are the x, y, z and w of a quaternion, and their squares must add up to 1. Otherwise the server uses the default: 0, 0, 0, 1 (no rotation)."
     },
     "TEMPLATE_ADDON": {
       "FACTION": "The Gameobject's faction, when refering to the Faction ID required, it's the column on the left 'ID' in the selector, more information check 'faction' in the wiki.",

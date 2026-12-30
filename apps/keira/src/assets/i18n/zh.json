@@ -343,6 +343,7 @@
       "EQUIPMENT_ID_TOOLTIP": "1 = 使用装备模板中设置的信息 0 = 不装备武器",
       "SPAWN_DIST_TOOLTIP": "生物刷新点的刷新范围距离。如果MovementType = 1，就是生物刷新后可以走多远。",
       "SCRIPT_NAME": "此生物使用的C++脚本的名称(如果有的话)。",
+      "CREATE_OBJECT": "此刷新点的位置是如何通过抓包获得的。服务器不使用此字段。0 = 未设置；1 = 抓包时生物已经存在，因此可能偏离真实的刷新点；2 = 抓包时生物正在刷新，因此这很可能是它真实的刷新点；3 = 与2相同，用于由脚本生成的生物。",
       "GUID": "creature表中的guid字段",
       "PATH_ID": "如果该生物有航路点路径移动，则输入该生物要遵循的路径，取值自waypoint_data表中的id字段。",
       "MOUNT": "用于使生物显示为坐骑的坐骑的模型ID。此处的值会覆盖生物单位字段UNIT_FIELD_MOUNTDISPLAYID的值。",
@@ -547,7 +548,8 @@
       "COMMENT": "注释"
     },
     "SPAWN_ADDON": {
-      "GUID": "链接到gameobject表的guid字段"
+      "GUID": "链接到gameobject表的guid字段",
+      "PARENT_ROTATION": "运输工具（例如电梯）移动路径的旋转。这四个字段是四元数的x、y、z和w，它们的平方和必须等于1，否则服务器使用默认值：0, 0, 0, 1（无旋转）。"
     },
     "TEMPLATE_ADDON": {
       "FACTION": "游戏对象的阵营，当引用所需的阵营ID时，它是选择器中左侧的'ID'列，更多信息请查看wiki中的'faction'。",
