@@ -111,10 +111,6 @@
               <input [formControlName]="'AllowableRaces'" id="AllowableRaces" type="number" class="form-control form-control-sm" />
             </div>
             <div class="form-group col-12 col-sm-6 col-md-5 col-lg-4 col-xl-2">
-              <label class="control-label" for="Unknown0">Unknown0</label>
-              <input [formControlName]="'Unknown0'" id="Unknown0" type="number" class="form-control form-control-sm" />
-            </div>
-            <div class="form-group col-12 col-sm-6 col-md-5 col-lg-4 col-xl-2">
               <label class="control-label" for="RequiredPlayerKills">RequiredPlayerKills</label>
               <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'QUEST.TEMPLATE.REQUIRED_PLAYER_KILLS' | translate"></i>
               <input
@@ -509,6 +505,16 @@
                 </div>
               </div>
             }
+            <div class="form-group col-12 col-sm-6 col-md-5 col-lg-4 col-xl-2">
+              <label class="control-label" for="RewardFactionFlags">RewardFactionFlags</label>
+              <keira-flags-selector-btn
+                [control]="editorService.form.controls.RewardFactionFlags"
+                [disabled]="editorService.form.controls.RewardFactionFlags.disabled"
+                [config]="{ flags: REWARD_FACTION_FLAGS, name: 'RewardFactionFlags' }"
+              />
+              <i class="fas fa-info-circle ms-1" placement="auto" [tooltip]="'QUEST.TEMPLATE.REWARD_FACTION_FLAGS' | translate"></i>
+              <input [formControlName]="'RewardFactionFlags'" id="RewardFactionFlags" type="number" class="form-control form-control-sm" />
+            </div>
           </div>
         </div>
       </form>

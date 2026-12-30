@@ -79,6 +79,7 @@ export class QuestTemplate extends TableRow {
   RewardFactionID5: number = 0;
   RewardFactionValue5: number = 0;
   RewardFactionOverride5: number = 0;
+  RewardFactionFlags: number = 0;
   TimeAllowed: number = 0;
   AllowableRaces: number = 0;
   LogTitle: string = '';
@@ -106,7 +107,6 @@ export class QuestTemplate extends TableRow {
   RequiredItemCount4: number = 0;
   RequiredItemCount5: number = 0;
   RequiredItemCount6: number = 0;
-  Unknown0: number = 0;
   ObjectiveText1: string = '';
   ObjectiveText2: string = '';
   ObjectiveText3: string = '';

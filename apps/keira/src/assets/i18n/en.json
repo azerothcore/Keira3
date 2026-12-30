@@ -430,6 +430,7 @@
       "REWARD_SPELL": "Spell that is shown to be casted on quest completion in the quest log. Note that this spell will NOT be casted if RewardSpell is non-zero.",
       "REWARD_HONOR": "Number of honorable kill honor rewarded for completing this quest",
       "REWARD_FACTIONS_TOOLTIP": "Faction ID for which the quest adds (or subtracts) reputation points.",
+      "REWARD_FACTION_FLAGS": "Bitmask with one bit per reward faction (1 for RewardFactionID1, up to 16 for RewardFactionID5). If the bit is set, the client does not list reputation gains with the allies of that faction. It only changes what the client lists: to stop the server from giving that reputation, use SpecialFlags 64.",
       "REQUIRED_FACTION": "Required Faction to be able to pick up the quest, when refering to the Quest Faction ID required, it's the column on the left 'ID' in the selector, more information check 'faction' in the wiki.",
       "REQUIRED_CREATURE_OR_GAMEOBJECT": "Required Creature or Gameobject for the quest objective",
       "REQUIRED_CREATURE_OR_GAMEOBJECT_COUNT": "The amount required to complete the objective.",

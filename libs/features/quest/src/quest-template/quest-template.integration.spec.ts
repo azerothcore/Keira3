@@ -38,14 +38,14 @@ describe('QuestTemplate integration tests', () => {
     '`POIContinent`, `POIx`, `POIy`, `POIPriority`, `RewardTitle`, `RewardTalents`, `RewardArenaPoints`, ' +
     '`RewardFactionID1`, `RewardFactionValue1`, `RewardFactionOverride1`, `RewardFactionID2`, `RewardFactionValue2`, `RewardFactionOverride2`, ' +
     '`RewardFactionID3`, `RewardFactionValue3`, `RewardFactionOverride3`, `RewardFactionID4`, `RewardFactionValue4`, `RewardFactionOverride4`, ' +
-    '`RewardFactionID5`, `RewardFactionValue5`, `RewardFactionOverride5`, `TimeAllowed`, `AllowableRaces`, `LogTitle`, ' +
+    '`RewardFactionID5`, `RewardFactionValue5`, `RewardFactionOverride5`, `RewardFactionFlags`, `TimeAllowed`, `AllowableRaces`, `LogTitle`, ' +
     '`LogDescription`, `QuestDescription`, `AreaDescription`, `QuestCompletionLog`, ' +
     '`RequiredNpcOrGo1`, `RequiredNpcOrGo2`, `RequiredNpcOrGo3`, `RequiredNpcOrGo4`, ' +
     '`RequiredNpcOrGoCount1`, `RequiredNpcOrGoCount2`, `RequiredNpcOrGoCount3`, `RequiredNpcOrGoCount4`, ' +
     '`RequiredItemId1`, `RequiredItemId2`, `RequiredItemId3`, `RequiredItemId4`, `RequiredItemId5`, `RequiredItemId6`, ' +
     '`RequiredItemCount1`, `RequiredItemCount2`, `RequiredItemCount3`, `RequiredItemCount4`, `RequiredItemCount5`, `RequiredItemCount6`, ' +
-    '`Unknown0`, `ObjectiveText1`, `ObjectiveText2`, `ObjectiveText3`, `ObjectiveText4`, `VerifiedBuild`) VALUES\n' +
-    "(1234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', 0);";
+    '`ObjectiveText1`, `ObjectiveText2`, `ObjectiveText3`, `ObjectiveText4`, `VerifiedBuild`) VALUES\n' +
+    "(1234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', 0);";
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -168,13 +168,13 @@ describe('QuestTemplate integration tests', () => {
         '`RewardFactionOverride1` = 58, `RewardFactionID2` = 59, `RewardFactionValue2` = 60, `RewardFactionOverride2` = 61, ' +
         '`RewardFactionID3` = 62, `RewardFactionValue3` = 63, `RewardFactionOverride3` = 64, `RewardFactionID4` = 65, ' +
         '`RewardFactionValue4` = 66, `RewardFactionOverride4` = 67, `RewardFactionID5` = 68, `RewardFactionValue5` = 69, ' +
-        '`RewardFactionOverride5` = 70, `TimeAllowed` = 71, `AllowableRaces` = 72, ' +
-        "`LogTitle` = '73', `LogDescription` = '74', `QuestDescription` = '75', `AreaDescription` = '76'," +
-        " `QuestCompletionLog` = '77', `RequiredNpcOrGo1` = 78, `RequiredNpcOrGo2` = 79, `RequiredNpcOrGo3` = 80, " +
-        '`RequiredNpcOrGo4` = 81, `RequiredNpcOrGoCount1` = 82, `RequiredNpcOrGoCount2` = 83, `RequiredNpcOrGoCount3` = 84, ' +
-        '`RequiredNpcOrGoCount4` = 85, `RequiredItemId1` = 86, `RequiredItemId2` = 87, `RequiredItemId3` = 88, `RequiredItemId4` = 89, ' +
-        '`RequiredItemId5` = 90, `RequiredItemId6` = 91, `RequiredItemCount1` = 92, `RequiredItemCount2` = 93, `RequiredItemCount3` = 94,' +
-        " `RequiredItemCount4` = 95, `RequiredItemCount5` = 96, `RequiredItemCount6` = 97, `Unknown0` = 98, `ObjectiveText1` = '99', " +
+        '`RewardFactionOverride5` = 70, `RewardFactionFlags` = 71, `TimeAllowed` = 72, `AllowableRaces` = 73, ' +
+        "`LogTitle` = '74', `LogDescription` = '75', `QuestDescription` = '76', `AreaDescription` = '77'," +
+        " `QuestCompletionLog` = '78', `RequiredNpcOrGo1` = 79, `RequiredNpcOrGo2` = 80, `RequiredNpcOrGo3` = 81, " +
+        '`RequiredNpcOrGo4` = 82, `RequiredNpcOrGoCount1` = 83, `RequiredNpcOrGoCount2` = 84, `RequiredNpcOrGoCount3` = 85, ' +
+        '`RequiredNpcOrGoCount4` = 86, `RequiredItemId1` = 87, `RequiredItemId2` = 88, `RequiredItemId3` = 89, `RequiredItemId4` = 90, ' +
+        '`RequiredItemId5` = 91, `RequiredItemId6` = 92, `RequiredItemCount1` = 93, `RequiredItemCount2` = 94, `RequiredItemCount3` = 95,' +
+        " `RequiredItemCount4` = 96, `RequiredItemCount5` = 97, `RequiredItemCount6` = 98, `ObjectiveText1` = '99', " +
         "`ObjectiveText2` = '100', `ObjectiveText3` = '101', `ObjectiveText4` = '102' WHERE (`ID` = 1234);";
       querySpy.mockClear();
 
@@ -212,6 +212,17 @@ describe('QuestTemplate integration tests', () => {
       page.expectDiffQueryToContain('UPDATE `quest_template` SET `Flags` = 4100 WHERE (`ID` = 1234);');
       // Note: full query check has been shortened here because the table is too big.
       page.expectFullQueryToContain('4100');
+      page.removeNativeElement();
+    });
+
+    it('changing RewardFactionFlags via FlagsSelector should correctly work', async () => {
+      const { page } = setup(false);
+
+      const result = await page.openFlagsAndToggle('RewardFactionFlags', [0, 4]);
+
+      expect(result).toBe(17);
+      page.expectDiffQueryToContain('UPDATE `quest_template` SET `RewardFactionFlags` = 17 WHERE (`ID` = 1234);');
+      page.expectFullQueryToContain('`RewardFactionFlags`');
       page.removeNativeElement();
     });
 
