@@ -5,6 +5,8 @@ import { provideLocationMocks } from '@angular/common/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { ElectronService } from '@keira/shared/common-services';
 import { PageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { FieldSearchComponent } from './field-search.component';
 
@@ -18,24 +20,36 @@ describe(FieldSearchComponent.name, () => {
   }
 
   class Page extends PageObject<TestHostComponent> {
+    get box(): HTMLElement | null {
+      return this.query<HTMLElement>('.field-search', false);
+    }
     get input(): HTMLInputElement {
       return this.query<HTMLInputElement>('#field-search-input');
     }
     get count(): HTMLElement | null {
       return this.query<HTMLElement>('#field-search-count', false);
     }
-    get clearBtn(): HTMLButtonElement | null {
-      return this.query<HTMLButtonElement>('#field-search-clear-btn', false);
+    get closeBtn(): HTMLButtonElement {
+      return this.query<HTMLButtonElement>('#field-search-close-btn');
     }
   }
 
   let pageContent: HTMLElement;
+  let editForm: HTMLElement;
   let entryGroup: HTMLElement;
   let nameGroup: HTMLElement;
   let looseLabel: HTMLElement;
   let scrollIntoView: ReturnType<typeof vi.fn>;
+  let isElectron: boolean;
+  let modalsCount: number;
+  const ipcRenderer = { on: vi.fn(), removeListener: vi.fn() };
 
   beforeEach(() => {
+    isElectron = false;
+    modalsCount = 0;
+    ipcRenderer.on.mockClear();
+    ipcRenderer.removeListener.mockClear();
+
     TestBed.configureTestingModule({
       imports: [FieldSearchComponent, TestHostComponent, TranslateTestingModule],
       providers: [
@@ -43,11 +57,15 @@ describe(FieldSearchComponent.name, () => {
         provideNoopAnimations(),
         provideRouter([{ path: 'other-editor', children: [] }]),
         provideLocationMocks(),
+        { provide: ElectronService, useValue: { isElectron: () => isElectron, ipcRenderer } },
+        { provide: BsModalService, useValue: { getModalsCount: () => modalsCount } },
       ],
     }).compileComponents();
 
     pageContent = document.createElement('main');
     pageContent.className = 'page-content';
+    editForm = document.createElement('form');
+    editForm.className = 'edit-form';
 
     entryGroup = document.createElement('div');
     entryGroup.className = 'form-group';
@@ -61,7 +79,8 @@ describe(FieldSearchComponent.name, () => {
     looseLabel.className = 'control-label';
     looseLabel.textContent = 'orphan';
 
-    pageContent.append(entryGroup, nameGroup, looseLabel);
+    editForm.append(entryGroup, nameGroup, looseLabel);
+    pageContent.append(editForm);
     document.body.append(pageContent);
 
     // vi.spyOn can't override these on jsdom; assign them directly instead.
@@ -89,6 +108,19 @@ describe(FieldSearchComponent.name, () => {
     return { fixture, host, page };
   };
 
+  const pressFind = (init: KeyboardEventInit = { ctrlKey: true }): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key: 'f', bubbles: true, cancelable: true, ...init });
+    document.body.dispatchEvent(event);
+    return event;
+  };
+
+  const setupOpened = () => {
+    const result = setup();
+    pressFind();
+    result.page.detectChanges();
+    return result;
+  };
+
   const MATCH_CLASS = 'keira-field-search-match';
 
   it('should be created', () => {
@@ -96,14 +128,14 @@ describe(FieldSearchComponent.name, () => {
     expect(page).toBeTruthy();
   });
 
-  it('should show neither the count nor the clear button while the term is empty', () => {
-    const { page } = setup();
+  it('should show the close button but no count while the term is empty', () => {
+    const { page } = setupOpened();
     expect(page.count).toBeFalsy();
-    expect(page.clearBtn).toBeFalsy();
+    expect(page.closeBtn.getAttribute('aria-label')).toBe('FIELD_SEARCH.CLOSE');
   });
 
   it('should highlight only the .form-group of a matching label (case-insensitive), and scroll it into view', () => {
-    const { page } = setup();
+    const { page } = setupOpened();
 
     page.setInputValue(page.input, 'ENT');
     page.detectChanges();
@@ -115,7 +147,7 @@ describe(FieldSearchComponent.name, () => {
   });
 
   it('should scroll to the first rendered match, skipping one hidden inside e.g. an inactive tab', () => {
-    const { page } = setup();
+    const { page } = setupOpened();
     entryGroup.querySelector('.control-label')!.getClientRects = vi.fn(() => [] as unknown as DOMRectList);
 
     page.setInputValue(page.input, 'e');
@@ -126,7 +158,7 @@ describe(FieldSearchComponent.name, () => {
   });
 
   it('should highlight the label itself when it has no .form-group ancestor', () => {
-    const { page } = setup();
+    const { page } = setupOpened();
 
     page.setInputValue(page.input, 'orphan');
     page.detectChanges();
@@ -134,19 +166,18 @@ describe(FieldSearchComponent.name, () => {
     expect(looseLabel.classList).toContain(MATCH_CLASS);
   });
 
-  it('should show the match count and the clear button once there is a term', () => {
-    const { page } = setup();
+  it('should show the match count once there is a term', () => {
+    const { page } = setupOpened();
 
     page.setInputValue(page.input, 'e');
     page.detectChanges();
 
     expect(page.count?.textContent).toContain('2 found');
-    expect(page.clearBtn).toBeTruthy();
     expect(scrollIntoView.mock.contexts).toEqual([entryGroup.querySelector('.control-label')]);
   });
 
   it('should show a count of 0 when nothing matches', () => {
-    const { page } = setup();
+    const { page } = setupOpened();
 
     page.setInputValue(page.input, 'does-not-exist');
     page.detectChanges();
@@ -157,7 +188,7 @@ describe(FieldSearchComponent.name, () => {
   });
 
   it('should re-run the search (clearing stale highlights first) on every keystroke', () => {
-    const { page } = setup();
+    const { page } = setupOpened();
 
     page.setInputValue(page.input, 'entry');
     page.detectChanges();
@@ -169,23 +200,44 @@ describe(FieldSearchComponent.name, () => {
     expect(nameGroup.classList).toContain(MATCH_CLASS);
   });
 
-  it('clicking the clear button should reset the term and remove every highlight', async () => {
-    const { page } = setup();
+  const closeActions: [string, (page: Page) => void][] = [
+    ['clicking the X', (page) => page.clickElement(page.closeBtn)],
+    [
+      'pressing Escape in the box',
+      (page) => {
+        page.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        page.detectChanges();
+      },
+    ],
+  ];
 
-    page.setInputValue(page.input, 'entry');
-    page.detectChanges();
-    expect(entryGroup.classList).toContain(MATCH_CLASS);
+  for (const [name, closeBox] of closeActions) {
+    it(`${name} should hide the box, remove every highlight and give the focus back`, () => {
+      const field = document.createElement('input');
+      entryGroup.append(field);
+      field.focus();
+      const { page } = setupOpened();
+      expect(document.activeElement).toBe(page.input);
 
-    page.clickElement(page.clearBtn!);
-    await page.whenStable(); // NgModel writes the model -> view value back in a microtask
+      page.setInputValue(page.input, 'entry');
+      page.detectChanges();
+      expect(entryGroup.classList).toContain(MATCH_CLASS);
 
-    expect(page.input.value).toBe('');
-    expect(entryGroup.classList).not.toContain(MATCH_CLASS);
-    expect(page.count).toBeFalsy();
-  });
+      closeBox(page);
+
+      expect(page.box).toBeFalsy();
+      expect(entryGroup.classList).not.toContain(MATCH_CLASS);
+      expect(document.activeElement).toBe(field);
+
+      pressFind();
+      page.detectChanges();
+      expect(page.input.value).toBe('');
+      expect(page.count).toBeFalsy();
+    });
+  }
 
   it('destroying the component should remove any leftover highlight', () => {
-    const { page, fixture } = setup();
+    const { page, fixture } = setupOpened();
 
     page.setInputValue(page.input, 'entry');
     page.detectChanges();
@@ -196,8 +248,8 @@ describe(FieldSearchComponent.name, () => {
     expect(entryGroup.classList).not.toContain(MATCH_CLASS);
   });
 
-  it('navigating to another editor should clear the term and remove every highlight', async () => {
-    const { page, fixture } = setup();
+  it('navigating to another editor should keep the box open, clear the term and remove every highlight', async () => {
+    const { page, fixture } = setupOpened();
 
     page.setInputValue(page.input, 'entry');
     page.detectChanges();
@@ -209,5 +261,145 @@ describe(FieldSearchComponent.name, () => {
     expect(page.input.value).toBe('');
     expect(entryGroup.classList).not.toContain(MATCH_CLASS);
     expect(page.count).toBeFalsy();
+  });
+
+  it('should be hidden at first', () => {
+    const { page } = setup();
+    expect(page.box).toBeFalsy();
+  });
+
+  it('should select the text when it is already open, and still give the focus back to the field used before', () => {
+    const field = document.createElement('input');
+    entryGroup.append(field);
+    field.focus();
+    const { page } = setupOpened();
+    page.setInputValue(page.input, 'entry');
+    page.input.setSelectionRange(5, 5);
+
+    pressFind();
+    page.detectChanges();
+
+    expect(document.activeElement).toBe(page.input);
+    expect([page.input.selectionStart, page.input.selectionEnd]).toEqual([0, 5]);
+
+    page.clickElement(page.closeBtn);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('should not fail on closing when nothing had the focus before', () => {
+    vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null);
+    const { page } = setupOpened();
+
+    page.clickElement(page.closeBtn);
+
+    expect(page.box).toBeFalsy();
+  });
+
+  it('should hide on a page without editor fields, and come back with the next editor', () => {
+    const { page, fixture } = setupOpened();
+
+    editForm.remove();
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    page.detectChanges();
+    page.detectChanges();
+    expect(page.box).toBeFalsy();
+
+    pageContent.append(editForm);
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    page.detectChanges();
+    page.detectChanges();
+    expect(page.box).toBeTruthy();
+  });
+
+  describe('Ctrl+F in a browser', () => {
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { ctrlKey: true, key: 'F' }]) {
+      it(`should open the box instead of the browser's own search (${JSON.stringify(init)})`, () => {
+        const { page } = setup();
+
+        const event = pressFind(init);
+        page.detectChanges();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(page.input);
+      });
+    }
+
+    for (const init of [{}, { ctrlKey: true, altKey: true }, { ctrlKey: true, shiftKey: true }, { ctrlKey: true, key: 'g' }]) {
+      it(`should ignore other keys (${JSON.stringify(init)})`, () => {
+        const { page } = setup();
+
+        const event = pressFind(init);
+        page.detectChanges();
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(page.box).toBeFalsy();
+      });
+    }
+
+    it('should leave the event alone when something else handled it', () => {
+      const { page } = setup();
+      document.body.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+
+      pressFind();
+      page.detectChanges();
+
+      expect(page.box).toBeFalsy();
+    });
+
+    it("should keep the browser's own search on a page whose labels are not editor fields", () => {
+      editForm.classList.remove('edit-form');
+      const { page } = setup();
+
+      const event = pressFind();
+      page.detectChanges();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(page.box).toBeFalsy();
+    });
+
+    it('should not open the box under a modal', () => {
+      modalsCount = 1;
+      const { page } = setup();
+
+      const event = pressFind();
+      page.detectChanges();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(page.box).toBeFalsy();
+    });
+
+    it('should stop listening once destroyed', () => {
+      const { fixture } = setup();
+      fixture.destroy();
+      expect(pressFind().defaultPrevented).toBe(false);
+    });
+  });
+
+  describe('Find in the Electron menu', () => {
+    beforeEach(() => (isElectron = true));
+
+    it('should open the box and leave the key to the menu', () => {
+      const { page } = setup();
+
+      expect(pressFind().defaultPrevented).toBe(false);
+      page.detectChanges();
+      expect(page.box).toBeFalsy();
+
+      const [channel, listener] = ipcRenderer.on.mock.calls[0];
+      expect(channel).toBe('field-search:find');
+      listener();
+      page.detectChanges();
+
+      expect(document.activeElement).toBe(page.input);
+    });
+
+    it('should stop listening once destroyed', () => {
+      const { fixture } = setup();
+      const [channel, listener] = ipcRenderer.on.mock.calls[0];
+
+      fixture.destroy();
+
+      expect(ipcRenderer.removeListener).toHaveBeenCalledWith(channel, listener);
+    });
   });
 });
