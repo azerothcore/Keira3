@@ -24,7 +24,7 @@ export class GameTeleComponent extends SingleRowEditorComponent<GameTele> {
   readonly mapPoints = computed<MapPoint[]>(() => {
     this._formChange();
     const val = this.editorService.form.getRawValue();
-    if (!val.map) return [];
+    if (val.map === null) return [];
     return [
       {
         mapId: val.map,

@@ -6,6 +6,7 @@ import { GameTele } from '@keira/shared/acore-world-model';
 import { MysqlQueryService, SqliteQueryService, SqliteService } from '@keira/shared/db-layer';
 import { EditorPageObject, TranslateTestingModule } from '@keira/shared/test-utils';
 import { ModalDirective } from 'ngx-bootstrap/modal';
+import { tickAsync } from 'ngx-page-object-model';
 import { ToastrModule } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import { instance, mock } from 'ts-mockito';
@@ -13,7 +14,14 @@ import { GameTeleComponent } from './game-tele.component';
 import { GameTeleHandlerService } from '../game-tele-handler.service';
 
 describe('GameTele integration tests', () => {
-  class GameTelePage extends EditorPageObject<GameTeleComponent> {}
+  class GameTelePage extends EditorPageObject<GameTeleComponent> {
+    unmappedMapTitles(): string[] {
+      return this.getAllDebugElementsByTestId('unmapped-map-title').map((title) => title.nativeElement.textContent.trim());
+    }
+    isNoMapDataShown(): boolean {
+      return this.getAllDebugElementsByTestId('no-map-data').length > 0;
+    }
+  }
   // Constants
   const id = 1;
 
@@ -194,6 +202,25 @@ describe('GameTele integration tests', () => {
 
       expect(result).toBe('530');
       page.expectDiffQueryToContain('`map` = 530');
+    });
+
+    it('shows the location on map 0', async () => {
+      const { page } = setup(false);
+      await tickAsync();
+      await page.whenReady();
+
+      expect(page.unmappedMapTitles()).toEqual(['Mock Map (0)']);
+      expect(page.isNoMapDataShown()).toBe(false);
+    });
+
+    it('shows no location while the map field is empty', async () => {
+      const { page } = setup(false);
+      page.setInputValueById('map', '');
+      await tickAsync();
+      await page.whenReady();
+
+      expect(page.unmappedMapTitles()).toEqual([]);
+      expect(page.isNoMapDataShown()).toBe(true);
     });
   });
 });
