@@ -12,7 +12,9 @@
     "main.js.map",
     "unsaved-work-dialog-texts.model.js",
     "unsaved-work-dialog-texts.model.js.map",
-    "mpq-worker/**/*.js"
+    "mpq-worker/**/*.js",
+    "!node_modules/@nx/**",
+    "!node_modules/ssh2/lib/protocol/crypto/build/**"
   ],
   "win": {
     "target": ["portable"]
@@ -20,7 +22,8 @@
   "mac": {
     "identity": "-",
     "hardenedRuntime": false,
-    "target": ["dmg"]
+    "target": [{ "target": "dmg", "arch": ["universal"] }],
+    "x64ArchFiles": "**/@jamiephan/stormlib/prebuilds/darwin-*/*.node"
   },
   "linux": {
     "category": "Development",

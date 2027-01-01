@@ -79,20 +79,8 @@ jobs:
 
   build-on-mac:
     needs: get-package-version
-    name: Build the Mac ${{ matrix.arch }} release assets
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-26-intel # it's the most recent version still running on Intel, we keep it for retro-compatibility
-            arch: x64
-            dmg_suffix: ''
-            asset_suffix: MAC
-          - os: macos-15
-            arch: arm64
-            dmg_suffix: '-arm64'
-            asset_suffix: MAC.arm64
+    name: Build the Mac release assets
+    runs-on: macos-15
     env:
       APP_NAME: ${{ needs.get-package-version.outputs.app_name }}
       VERSION: ${{ needs.get-package-version.outputs.version }}
@@ -111,12 +99,12 @@ jobs:
         run: npm run electron:mac:ci
       - name: Prepare release assets
         run: |
-          mv "release/${APP_NAME}-${VERSION}${{ matrix.dmg_suffix }}.dmg" "${ASSET_BASE}.${{ matrix.asset_suffix }}.dmg"
+          mv "release/${APP_NAME}-${VERSION}-universal.dmg" "${ASSET_BASE}.MAC.universal.dmg"
       - name: Upload assets
         uses: actions/upload-artifact@v7
         with:
-          name: mac-${{ matrix.arch }}-assets
-          path: '*.dmg'
+          name: mac-assets
+          path: '*.MAC.*'
           if-no-files-found: error
 
   build-on-windows:
@@ -162,16 +150,29 @@ jobs:
         with:
           path: assets
           merge-multiple: true
-      - name: Generate checksums
-        working-directory: assets
-        run: sha256sum -- * > "${RUNNER_TEMP}/SHA256SUMS.txt" && mv "${RUNNER_TEMP}/SHA256SUMS.txt" .
-      - name: Create Release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ needs.get-package-version.outputs.version }}
-          name: ${{ needs.get-package-version.outputs.version }}
-          draft: true
-          prerelease: false
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          files: assets/*
+      # A rerun on an existing draft keeps its title and notes, which may be edited by hand
+      - name: Create or update the draft
+        shell: bash # with pipefail
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.get-package-version.outputs.version }}
+          ASSET_BASE: ${{ needs.get-package-version.outputs.fix_app_name }}-${{ needs.get-package-version.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+          IS_DRAFT=$(gh release list --limit 100 --json tagName,isDraft --jq ".[] | select(.tagName == \"${TAG}\") | .isDraft")
+          case "$IS_DRAFT" in
+            '') gh release create "$TAG" --draft --title "$TAG" --generate-notes --target "$GITHUB_SHA" ;;
+            true) gh release edit "$TAG" --target "$GITHUB_SHA" ;;
+            *)
+              echo "::error::Release ${TAG} is published or has more than one draft, refusing to change it"
+              exit 1
+              ;;
+          esac
+          gh release upload "$TAG" assets/* --clobber
+          # Files of this version that the run didn't build, for example after a rename
+          gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r NAME; do
+            if [[ "$NAME" =~ ^"$ASSET_BASE".(LINUX|MAC|WINDOWS). && ! -e "assets/$NAME" ]]; then
+              gh release delete-asset "$TAG" "$NAME" --yes
+            fi
+          done
