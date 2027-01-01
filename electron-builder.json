@@ -20,7 +20,8 @@
   "mac": {
     "identity": "-",
     "hardenedRuntime": false,
-    "target": ["dmg"]
+    "target": [{ "target": "dmg", "arch": ["universal"] }],
+    "x64ArchFiles": "**/@jamiephan/stormlib/prebuilds/darwin-*/*.node"
   },
   "linux": {
     "category": "Development",

@@ -1,0 +1,62 @@
+name: tmp-mac-universal
+on:
+  push:
+    branches: ['ci/mac-universal-release']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=optional
+      - run: npm run electron:mac:ci
+      - run: ls -la release && mv release/Keira3-*-universal.dmg Keira.MAC.universal.dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-assets
+          path: '*.MAC.*'
+          compression-level: 0
+          retention-days: 3
+  check:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Check architectures, native modules and startup
+        run: |
+          uname -m; ls -la assets
+          hdiutil attach assets/*.dmg -nobrowse -mountpoint /tmp/dmg >/dev/null
+          cp -R /tmp/dmg/Keira3.app /tmp/Keira3.app
+          cd /tmp/Keira3.app; du -sh .
+          codesign --verify --deep --strict --verbose=2 . 2>&1 | tail -3
+          find . -type f \( -perm -u+x -o -name '*.node' -o -name '*.dylib' \) | while read -r f; do a=$(lipo -archs "$f" 2>/dev/null) && echo "$a  $f"; done
+          ls Contents/Resources
+          cat > /tmp/check.js <<'J'
+          const base = process.argv[2] + '/node_modules/';
+          console.log(process.arch, 'electron', process.versions.electron);
+          const sqlite = require(base + 'sqlite3');
+          new sqlite.Database(':memory:').get('select sqlite_version() v', (e, r) => { if (e) throw e; console.log('sqlite3', r.v); });
+          console.log('stormlib', Object.keys(require(base + '@jamiephan/stormlib')).length, 'exports');
+          for (const m of ['cpu-features/build/Release/cpufeatures.node', 'ssh2/lib/protocol/crypto/build/Release/sshcrypto.node']) {
+            console.log(m, Object.keys(require(base + m)).length, 'exports');
+          }
+          J
+          R=Contents/Resources; A=$R/app.asar; [ -e "$A" ] || A=$R/app-$(uname -m | sed s/x86_64/x64/).asar
+          ELECTRON_RUN_AS_NODE=1 Contents/MacOS/Keira3 /tmp/check.js "$PWD/$A"
+          Contents/MacOS/Keira3 --remote-debugging-port=9333 > /tmp/app.log 2>&1 &
+          PID=$!; sleep 30
+          kill -0 $PID && echo "app is running"; curl -s http://127.0.0.1:9333/json/list; cat /tmp/app.log
+          curl -s http://127.0.0.1:9333/json/list | grep -q '"type": "page"'
+          kill $PID

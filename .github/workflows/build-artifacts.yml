@@ -26,7 +26,7 @@ jobs:
               release/*.deb
               release/*.rpm
               release/*.snap
-          - platform: mac-arm64
+          - platform: mac-universal
             os: macos-15
             script: electron:mac:ci
             files: release/*.dmg
