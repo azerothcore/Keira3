@@ -97,9 +97,13 @@ jobs:
         run: npm ci --include=optional
       - name: Build project
         run: npm run electron:mac:ci
+      - name: Build the Intel and Apple Silicon files
+        run: npx electron-builder build --mac dmg:x64 dmg:arm64 --publish=never
       - name: Prepare release assets
         run: |
           mv "release/${APP_NAME}-${VERSION}-universal.dmg" "${ASSET_BASE}.MAC.universal.dmg"
+          mv "release/${APP_NAME}-${VERSION}.dmg" "${ASSET_BASE}.MAC.intel.dmg"
+          mv "release/${APP_NAME}-${VERSION}-arm64.dmg" "${ASSET_BASE}.MAC.arm.dmg"
       - name: Upload assets
         uses: actions/upload-artifact@v7
         with:
