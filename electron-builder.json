@@ -12,7 +12,8 @@
     "main.js.map",
     "unsaved-work-dialog-texts.model.js",
     "unsaved-work-dialog-texts.model.js.map",
-    "mpq-worker/**/*.js"
+    "mpq-worker/**/*.js",
+    "!node_modules/@nx/**"
   ],
   "win": {
     "target": ["portable"]

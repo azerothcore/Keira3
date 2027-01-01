@@ -152,6 +152,7 @@ jobs:
           merge-multiple: true
       # A rerun on an existing draft keeps its title and notes, which may be edited by hand
       - name: Create or update the draft
+        shell: bash # with pipefail
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -161,7 +162,7 @@ jobs:
           TAG="v${VERSION}"
           IS_DRAFT=$(gh release list --limit 100 --json tagName,isDraft --jq ".[] | select(.tagName == \"${TAG}\") | .isDraft")
           case "$IS_DRAFT" in
-            '') gh release create "$TAG" --draft --title "$VERSION" --generate-notes --target "$GITHUB_SHA" ;;
+            '') gh release create "$TAG" --draft --title "$TAG" --generate-notes --target "$GITHUB_SHA" ;;
             true) gh release edit "$TAG" --target "$GITHUB_SHA" ;;
             *)
               echo "::error::Release ${TAG} is published or has more than one draft, refusing to change it"
