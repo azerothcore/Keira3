@@ -49,9 +49,8 @@ jobs:
           const sqlite = require(base + 'sqlite3');
           new sqlite.Database(':memory:').get('select sqlite_version() v', (e, r) => { if (e) throw e; console.log('sqlite3', r.v); });
           console.log('stormlib', Object.keys(require(base + '@jamiephan/stormlib')).length, 'exports');
-          for (const m of ['cpu-features/build/Release/cpufeatures.node', 'ssh2/lib/protocol/crypto/build/Release/sshcrypto.node']) {
-            console.log(m, Object.keys(require(base + m)).length, 'exports');
-          }
+          console.log('cpu-features', JSON.stringify(require(base + 'cpu-features')()).slice(0, 80));
+          console.log('ssh2', typeof require(base + 'ssh2').Client, 'mysql2', typeof require(base + 'mysql2').createConnection);
           J
           R=Contents/Resources; A=$R/app.asar; [ -e "$A" ] || A=$R/app-$(uname -m | sed s/x86_64/x64/).asar
           ELECTRON_RUN_AS_NODE=1 Contents/MacOS/Keira3 /tmp/check.js "$PWD/$A"

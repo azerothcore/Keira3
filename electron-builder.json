@@ -13,7 +13,8 @@
     "unsaved-work-dialog-texts.model.js",
     "unsaved-work-dialog-texts.model.js.map",
     "mpq-worker/**/*.js",
-    "!node_modules/@nx/**"
+    "!node_modules/@nx/**",
+    "!node_modules/ssh2/lib/protocol/crypto/build/**"
   ],
   "win": {
     "target": ["portable"]
