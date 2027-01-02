@@ -263,7 +263,7 @@ SAI_ACTION_PARAM1_NAMES[SAI_ACTIONS.ACTIVATE_GOBJECT] = 'Alternative';
 SAI_ACTION_PARAM2_NAMES[SAI_ACTIONS.ACTIVATE_GOBJECT] = 'ResetTime';
 SAI_ACTION_PARAM1_TOOLTIPS[SAI_ACTIONS.ACTIVATE_GOBJECT] = '0 or 1: 1 = opens the door or button in its alternative state';
 SAI_ACTION_PARAM2_TOOLTIPS[SAI_ACTIONS.ACTIVATE_GOBJECT] =
-  'Time in milliseconds until the gameobject resets, for example until a door closes again. 0 = auto close time of the gameobject template. A door or button whose template has no auto close time never resets, even with a time set here.';
+  'Time in milliseconds until a door, button or goober resets, for example until a door closes again. 0 = auto close time of the gameobject template. A door or button whose template has no auto close time never resets, even with a time set here.';
 
 // SMART_ACTION_RANDOM_EMOTE
 SAI_ACTION_TOOLTIPS[SAI_ACTIONS.RANDOM_EMOTE] =
