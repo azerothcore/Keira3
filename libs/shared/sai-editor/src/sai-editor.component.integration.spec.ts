@@ -725,6 +725,12 @@ describe('SaiEditorComponent integration tests', () => {
       expect(page.action4Name.innerText).toContain('EmoteId4');
       expect(page.action5Name.innerText).toContain('EmoteId5');
       expect(page.action6Name.innerText).toContain('EmoteId6');
+
+      page.setSelectValueById('action_type', SAI_ACTIONS.ACTIVATE_GOBJECT);
+
+      expect(page.action1Name.innerText).toContain('Alternative');
+      expect(page.action2Name.innerText).toContain('ResetTime');
+      expect(page.action3Name.innerText).toContain('param3');
     });
 
     it('should show flags selectors for SMART_ACTION_CAST', () => {
