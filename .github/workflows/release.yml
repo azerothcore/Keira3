@@ -80,7 +80,7 @@ jobs:
   build-on-mac:
     needs: get-package-version
     name: Build the Mac release assets
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       APP_NAME: ${{ needs.get-package-version.outputs.app_name }}
       VERSION: ${{ needs.get-package-version.outputs.version }}
